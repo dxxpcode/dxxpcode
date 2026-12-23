@@ -5191,3 +5191,10 @@ html[data-theme="dark"] .selector-option.active > svg.permission-option-icon,
 html[data-theme="dark"] .selector-option:hover > svg.permission-option-icon {
   color: white;
 }
+
+.selector-popover {
+  background: rgb(249 250 250 / 0.96);
+}
+html[data-theme="dark"] .selector-popover {
+  background: rgb(35 40 48 / 0.97);
+}
