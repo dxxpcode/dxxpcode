@@ -5198,3 +5198,120 @@ html[data-theme="dark"] .selector-option:hover > svg.permission-option-icon {
 html[data-theme="dark"] .selector-popover {
   background: rgb(35 40 48 / 0.97);
 }
+
+/* Compact macOS menu anatomy: leading check column, single-line rows, restrained sections. */
+.selector-unified-popover {
+  width: min(332px, 100%);
+}
+.permission-popover {
+  width: min(292px, 100%);
+}
+.selector-popover {
+  padding: 4px;
+  border-radius: 11px;
+}
+.selector-heading {
+  padding: 6px 8px 5px;
+  color: rgb(18 26 26 / 0.46);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.selector-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  color: #007aff;
+}
+.selector-option {
+  gap: 6px;
+  min-height: 27px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.selector-option > svg:not(.provider-icon) {
+  margin-left: 0;
+}
+.selector-option .provider-icon {
+  width: 13px;
+  height: 13px;
+}
+.selector-models {
+  max-height: 210px;
+}
+.selector-custom {
+  min-height: 27px;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.selector-effort-heading {
+  margin-top: 3px;
+  border-top: 1px solid rgb(31 52 52 / 0.055);
+}
+.selector-effort-row {
+  min-height: 26px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.selector-effort-row .selector-option-meter {
+  width: 17px;
+  transform: scale(0.82);
+  transform-origin: center;
+}
+.selector-effort-desc,
+.permission-option-desc,
+.selector-footnote {
+  display: none;
+}
+.permission-option {
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 4px 7px;
+}
+.permission-option-body {
+  display: block;
+}
+.permission-option-icon {
+  width: 13px;
+  height: 13px;
+  margin-top: 0;
+}
+.selector-footer {
+  margin-top: 3px;
+  padding-top: 3px;
+}
+html[data-theme="dark"] .selector-check {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .selector-effort-heading {
+  border-top-color: rgb(255 255 255 / 0.075);
+}
+.selector-option.active .selector-check,
+.selector-option:hover .selector-check {
+  color: white;
+}
+
+.composer-selector,
+.permission-selector {
+  position: relative;
+}
+.selector-efforts .selector-option[aria-selected="true"] {
+  background: transparent;
+}
+.selector-auto {
+  margin-top: 0;
+  border-top: none;
+  border-radius: 6px;
+}
+.selector-unified-popover {
+  width: 332px;
+  max-width: calc(100vw - 32px);
+}
+.permission-popover {
+  width: 292px;
+  max-width: calc(100vw - 32px);
+}

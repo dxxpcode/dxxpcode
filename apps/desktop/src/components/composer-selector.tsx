@@ -167,9 +167,9 @@ export function ComposerSelector({
                 className={`selector-option${index === modelIndex ? " active" : ""}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setActiveModel(value)} onClick={() => chooseModel(value)}>
+                <span className="selector-check">{value === model && <Check size={12} aria-hidden="true" />}</span>
                 <ProviderIcon icon={providerIconKey(provider, value)} />
                 <span className="selector-option-text">{displayModel(value)}</span>
-                {value === model && <Check size={14} aria-hidden="true" />}
               </button>
             ))}
             {!filtered.length && <div className="selector-empty" role="status">No matching models</div>}
@@ -189,10 +189,10 @@ export function ComposerSelector({
                 title={option.description}
                 className={`selector-option selector-effort-row${option.value === "auto (Jev)" ? " selector-auto" : ""}`}
                 onFocus={() => setActiveEffort(option.value)} onClick={() => chooseEffort(option.value)}>
+                <span className="selector-check">{option.value === effort && <Check size={12} aria-hidden="true" />}</span>
                 <span className="selector-option-meter"><EffortMeter value={option.value} /></span>
                 <span className="selector-option-text">{option.label}</span>
                 <span className="selector-effort-desc">{option.description}</span>
-                {option.value === effort && <Check size={14} aria-hidden="true" />}
               </button>
             ))}
           </div>

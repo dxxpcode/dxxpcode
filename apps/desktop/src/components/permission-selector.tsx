@@ -108,17 +108,18 @@ export function PermissionSelector({ mode, plan, disabled, planLocked, onChange,
                   type="button" role="option" tabIndex={o.value === active ? 0 : -1}
                   aria-selected={o.value === current}
                   aria-disabled={locked(o.value) || undefined}
-                  title={locked(o.value) ? "Available after this run" : undefined}
+                  aria-label={`${o.label} — ${o.description}`}
+                  title={locked(o.value) ? "Available after this run" : o.description}
                   className={`selector-option permission-option${o.value === active ? " active" : ""}`}
                   onMouseEnter={() => setActive(o.value)}
                   onFocus={() => setActive(o.value)}
                   onClick={() => choose(o.value)}>
-                  <RowIcon size={15} strokeWidth={1.8} aria-hidden="true" className="permission-option-icon" />
+                  <span className="selector-check">{o.value === current && <Check size={12} aria-hidden="true" />}</span>
+                  <RowIcon size={13} strokeWidth={1.8} aria-hidden="true" className="permission-option-icon" />
                   <span className="permission-option-body">
                     <span className="selector-option-text">{o.label}</span>
                     <span className="permission-option-desc">{o.description}</span>
                   </span>
-                  {o.value === current && <Check size={14} aria-hidden="true" />}
                 </button>
               );
             })}
