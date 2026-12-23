@@ -3765,3 +3765,58 @@ html[data-theme="dark"] .rail-sessrow:hover,
 html[data-theme="dark"] .rail-focusrow:hover {
   background: rgb(255 255 255 / 0.075);
 }
+
+/* Header context pills: compact native controls rather than chunky rectangular badges. */
+.workspace-branch,
+.workspace-state {
+  height: 22px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid rgb(31 52 52 / 0.045);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.30);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  color: rgb(35 45 45 / 0.60);
+  font-size: 10.5px;
+  font-weight: 450;
+  line-height: 20px;
+  letter-spacing: -0.002em;
+}
+.workspace-branch {
+  max-width: 190px;
+  gap: 5px;
+}
+.workspace-branch svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  color: rgb(35 45 45 / 0.42);
+  stroke-width: 1.8;
+}
+.workspace-state {
+  flex: none;
+  gap: 5px;
+}
+.workspace-state::before {
+  width: 5px;
+  height: 5px;
+  background: #30d158;
+  box-shadow: 0 0 0 2px rgb(48 209 88 / 0.10);
+}
+html[data-theme="dark"] .workspace-branch,
+html[data-theme="dark"] .workspace-state {
+  border-color: rgb(255 255 255 / 0.075);
+  background: rgb(255 255 255 / 0.055);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  color: rgb(255 255 255 / 0.56);
+}
+html[data-theme="dark"] .workspace-branch svg {
+  color: rgb(255 255 255 / 0.38);
+}
+
+html[data-theme="dark"] .workspace-branch,
+html[data-theme="dark"] .workspace-state {
+  border-color: rgb(255 255 255 / 0.095);
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.66);
+}
