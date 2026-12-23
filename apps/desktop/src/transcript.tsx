@@ -245,12 +245,14 @@ function TGroupImpl({ seg, running, lastIdx, onCmd }: { seg: Grouped[]; running:
   useEffect(() => {
     setOpen(anyPending || seg.length === 1);
   }, [anyPending, seg.length]);
-  // A single tool stays as one quiet line; a finished run collapses to "N tools".
-  if (seg.length === 1) {
-    const it = seg[0];
+  // Short runs remain visible as individual activity pills, matching the
+  // workspace's role/activity hierarchy; larger runs collapse progressively.
+  if (seg.length <= 3) {
     return (
-      <div className="tgroup">
-        <ItemView item={it.item} onCmd={onCmd} />
+      <div className="tgroup expanded-tools">
+        {seg.map((it) => (
+          <ItemView key={it.idx} item={it.item} onCmd={onCmd} />
+        ))}
       </div>
     );
   }

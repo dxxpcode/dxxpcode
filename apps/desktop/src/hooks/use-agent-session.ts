@@ -339,6 +339,8 @@ export function useAgentSession(queueKey: string | null) {
         push({ k: "note", text: `compacted context — ${ev.blocks} old result(s) summarized` });
         break;
       case "approval": {
+        flushText();
+        closeThink();
         const task = ev.kind === "plan" ? activeTask.current : undefined;
         setApprovals((prev) => [
           ...prev,
@@ -355,6 +357,8 @@ export function useAgentSession(queueKey: string | null) {
         break;
       }
       case "diff_review":
+        flushText();
+        closeThink();
         setDiffs((prev) => [
           ...prev,
           { id: Number(ev.id), path: String(ev.path), diff: String(ev.diff) },

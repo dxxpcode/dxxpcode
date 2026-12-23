@@ -20,7 +20,6 @@ interface DiffReview {
 export function AgentConversation({
   ready,
   bootGone,
-  idle,
   items,
   approvals,
   diffs,
@@ -31,7 +30,6 @@ export function AgentConversation({
 }: {
   ready: ReadyInfo | null;
   bootGone: boolean;
-  idle: boolean;
   items: Item[];
   approvals: Approval[];
   diffs: DiffReview[];
@@ -79,14 +77,6 @@ export function AgentConversation({
         <div className={`agent-boot${ready ? " out" : ""}`} role="status">
           <Logo className="agent-boot-mark" />
           <span>Starting DxxpCode</span>
-        </div>
-      )}
-
-      {idle && ready && bootGone && (
-        <div className="agent-empty">
-          <Logo className="agent-empty-mark" />
-          <h1>What should we build?</h1>
-          <p>{ready.project.name} is ready.</p>
         </div>
       )}
 

@@ -4,8 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2 } from "lucide-react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import QRCode from "qrcode";
@@ -42,8 +41,7 @@ const ART_PIECES = [
 
 const send = (cmd: object) => invoke("pty_write", { data: JSON.stringify(cmd) + "\n" });
 
-const win = getCurrentWindow();
-// macOS gets native overlay traffic lights; Linux/Windows need our own.
+// macOS uses native overlay traffic lights positioned inside the floating thread panel.
 const IS_MAC = navigator.userAgent.includes("Macintosh");
 
 interface Ev { type: string; [k: string]: unknown }
@@ -1002,25 +1000,32 @@ export default function App() {
       )}
       {ready && !setupOpen && (
         <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
+          {railOpen && (
+            <div className="rail-hero" aria-hidden="true">
+              <svg viewBox="0 0 210 78" fill="none">
+                <path d="M18 54c22-17 41-22 62-15 18 6 31 4 48-9 18-14 42-12 64 5" />
+                <path d="M10 63c28-12 52-12 73 0 20 11 42 9 65-5 18-11 34-10 52 2" />
+                <path d="M44 27c5-7 12-7 17 0M68 22c4-6 10-6 14 0M151 18c4-6 10-6 14 0" />
+                <circle cx="184" cy="18" r="8" />
+              </svg>
+            </div>
+          )}
           <div className="rail-brand" data-tauri-drag-region>
-            <span className="rail-title">Sessions</span>
+            <span className="rail-title">Thread list</span>
             {railOpen && (
-              <Button variant="ghost" size="icon" className="rail-toggle" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => setRailOpen(false)}>
-                <PanelLeft size={15} />
-              </Button>
+              <div className="rail-actions">
+                <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
+                  <Plus size={14} />
+                </Button>
+                <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="Search sessions" title={IS_MAC ? "Search sessions (⌘K)" : "Search sessions (Ctrl K)"} onClick={() => setPalOpen(true)}>
+                  <Search size={14} />
+                </Button>
+                <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => setRailOpen(false)}>
+                  <PanelLeft size={14} />
+                </Button>
+              </div>
             )}
           </div>
-          <nav className="rail-head" aria-label="Session actions">
-            <Button variant="ghost" className="rail-navrow rail-new" onClick={() => cmd("/new")}>
-              <Plus size={15} />
-              <span>New session</span>
-            </Button>
-            <Button variant="ghost" className="rail-search" onClick={() => setPalOpen(true)}>
-              <Search size={14} />
-              <span>Search</span>
-              <kbd className="rail-shortcut">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
-            </Button>
-          </nav>
           {!railOpen && (
             <nav className="rail-strip" aria-label="Session actions">
               <Button
@@ -1045,25 +1050,10 @@ export default function App() {
             </nav>
           )}
           <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
-            <div className="rail-workspace">
-              <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
-                <span className="rail-workspace-icon"><Folder size={15} /></span>
-                <span className="rail-workspace-copy">
-                  <span className="rail-workspace-title truncate">{ready.project.name}</span>
-                  <span className="rail-workspace-meta truncate">
-                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"} · {ready.model}
-                  </span>
-                </span>
-                {projectExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </Button>
-              <Button variant="ghost" size="icon" className="rail-workspace-open" aria-label="Open a project" title="Open a project" onClick={openProject}>
-                <ExternalLink size={13} />
-              </Button>
-            </div>
             {attentionItems.length > 0 && (
               <>
                 <div className="rail-section-head rail-inbox-head">
-                  <span>Attention</span>
+                  <span>Current focus</span>
                   <span className="rail-inbox-count">{attentionItems.length}</span>
                 </div>
                 <div className="rail-inbox">
@@ -1131,9 +1121,21 @@ export default function App() {
               </div>
             )}
             <div className="rail-section-head">
-              <span>Sessions</span>
-              <Button variant="ghost" size="icon" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
-                <Plus size={14} />
+              <span>Projects</span>
+            </div>
+            <div className="rail-workspace">
+              <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
+                <span className="rail-workspace-icon"><Folder size={15} /></span>
+                <span className="rail-workspace-copy">
+                  <span className="rail-workspace-title truncate">{ready.project.name}</span>
+                  <span className="rail-workspace-meta truncate">
+                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"} · {ready.model}
+                  </span>
+                </span>
+                {projectExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              </Button>
+              <Button variant="ghost" size="icon" className="rail-workspace-open" aria-label="Open a project" title="Open a project" onClick={openProject}>
+                <ExternalLink size={13} />
               </Button>
             </div>
             <div id="workspace-sessions" className="rail-sessions" hidden={!projectExpanded}>
@@ -1338,7 +1340,7 @@ export default function App() {
           />
         </aside>
       )}
-      <div className={`main${idle ? " idle" : ""}`}>
+      <div className={`main${idle ? " idle" : ""}${pendingApprovals.length + pendingDiffs.length > 0 ? " has-review" : ""}`}>
       <header className={`header${IS_MAC ? " mac" : ""}`} data-tauri-drag-region>
         <div className="hctx workspace-heading" data-tauri-drag-region>
           {!setupOpen && !ready && <Logo className="logo-mark" />}
@@ -1351,16 +1353,25 @@ export default function App() {
           )}
         </div>
         <span className="spacer" />
-        {ready && !IS_MAC && (
-          <div className="hact">
-            <Button variant="ghost" size="icon" title="Minimize" aria-label="Minimize window" onClick={() => void win.minimize()}>
-              <Minus size={14} />
+        {ready && (
+          <div className="hact header-actions">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="header-action"
+              aria-label="Review pending changes"
+              title="Review pending changes"
+              disabled={pendingApprovals.length + pendingDiffs.length === 0}
+              onClick={() => scrollToReview(pendingApprovals.length > 0 ? "approval" : "diff")}
+            >
+              <Files size={14} />
+              {pendingApprovals.length + pendingDiffs.length > 0 && <span className="header-badge">{pendingApprovals.length + pendingDiffs.length}</span>}
             </Button>
-            <Button variant="ghost" size="icon" title="Maximize" aria-label="Maximize window" onClick={() => void win.toggleMaximize()}>
-              <Square size={12} />
+            <Button variant="ghost" size="icon" className="header-action" aria-label="Open sessions" title={IS_MAC ? "Open sessions (⌘K)" : "Open sessions (Ctrl K)"} onClick={() => setPalOpen(true)}>
+              <LayoutGrid size={14} />
             </Button>
-            <Button variant="ghost" size="icon" title="Close" aria-label="Close window" className="win-close" onClick={() => void win.close()}>
-              <X size={14} />
+            <Button variant="ghost" size="icon" className="header-action" aria-label="Settings" title={IS_MAC ? "Settings (⌘,)" : "Settings (Ctrl ,)"} onClick={() => cmd("/settings")}>
+              <SlidersHorizontal size={14} />
             </Button>
           </div>
         )}
@@ -1498,8 +1509,7 @@ export default function App() {
         <AgentConversation
           ready={ready}
           bootGone={bootGone}
-          idle={idle}
-          items={items}
+            items={items}
           approvals={approvals}
           diffs={diffs}
           running={running}
@@ -1589,14 +1599,14 @@ export default function App() {
         waitingForReview={approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)}
       />
         </div>
-        <ReviewPane
-          approvals={approvals}
-          diffs={diffs}
-          onAnswer={answer}
-          onDecideDiff={decideDiff}
-        />
       </div>
       </div>
+      <ReviewPane
+        approvals={approvals}
+        diffs={diffs}
+        onAnswer={answer}
+        onDecideDiff={decideDiff}
+      />
     </div>
   );
 }

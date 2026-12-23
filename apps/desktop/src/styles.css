@@ -507,7 +507,7 @@ button { transition: color var(--duration-fast) var(--ease), background-color va
 .theme-opts .eff-pill { padding: 3px 10px; font-size: 10.5px; }
 /* Frameless window: header is the drag surface (via data-tauri-drag-region) */
 .header { user-select: none; }
-.header.mac { padding-left: 20px; } /* frameless window — no traffic lights */
+.header.mac { padding-left: 20px; }
 /* Right zone: action rail */
 .hact { display: flex; align-items: center; gap: 4px; }
 .win-close:hover { color: #e5484d !important; background: rgba(229,72,77,.1) !important; }
@@ -1319,25 +1319,6 @@ html[data-platform="linux"] .app:not(.has-art) .rail {
 }
 .agent-boot.out { opacity: 0; transform: scale(0.98); }
 .agent-boot-mark { width: 30px; height: auto; color: var(--dim); }
-.agent-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0 24px 30px;
-  text-align: center;
-  color: var(--dim);
-}
-.agent-empty-mark { width: 32px; height: auto; color: var(--faint); margin-bottom: 4px; }
-.agent-empty h1 {
-  margin: 0;
-  color: var(--text);
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-}
-.agent-empty p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--faint); }
 .main.idle .agent-conversation {
   flex: 0 1 auto;
   margin-top: auto;
@@ -2251,11 +2232,8 @@ html[data-platform="linux"] body {
 
 .app:not(.has-art) {
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 72% 46% at 18% 0%, rgb(119 184 231 / 0.18), transparent 64%),
-    radial-gradient(ellipse 64% 42% at 96% 100%, rgb(95 154 124 / 0.16), transparent 68%),
-    linear-gradient(135deg, rgb(250 251 252 / 0.76), rgb(232 239 243 / 0.58));
-  backdrop-filter: blur(44px) saturate(1.48);
+  background: transparent;
+  backdrop-filter: none;
 }
 html[data-platform="linux"] .app:not(.has-art) {
   background:
@@ -2406,18 +2384,6 @@ html[data-platform="windows"] .header {
   max-width: 620px;
   font-size: 15px;
   line-height: 1.7;
-}
-.agent-empty {
-  padding-top: 5vh;
-}
-.agent-empty h1 {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.032em;
-}
-.agent-empty-mark {
-  width: 30px;
-  opacity: 0.72;
 }
 .agent-activity {
   justify-content: center;
@@ -2611,6 +2577,267 @@ html[data-platform="windows"] .header {
   z-index: 3;
 }
 
+/* Tivano reference: floating primary window plus detached contextual panels. */
+.rail {
+  margin: 28px 0 28px 28px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.46);
+  border-right: none;
+  border-radius: 18px 0 0 18px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.24));
+  box-shadow: 0 24px 70px rgb(24 72 104 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.48);
+  backdrop-filter: blur(52px) saturate(1.52);
+}
+.main {
+  position: relative;
+  margin: 28px 28px 28px 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.42);
+  border-left: 1px solid rgb(0 0 0 / 0.045);
+  border-radius: 0 18px 18px 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.17));
+  box-shadow: 0 24px 70px rgb(24 72 104 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.43);
+  backdrop-filter: blur(52px) saturate(1.5);
+}
+.main.has-review {
+  margin-right: 0;
+}
+.workspace-body,
+.center-pane,
+.agent-conversation,
+.agent-composer {
+  background: transparent;
+}
+.header {
+  height: 56px;
+  padding: 0 18px 0 22px;
+  border-bottom: 1px solid rgb(0 0 0 / 0.055);
+  background: rgb(255 255 255 / 0.08);
+}
+.workspace-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+.workspace-branch,
+.workspace-state {
+  height: 23px;
+  border-color: rgb(255 255 255 / 0.36);
+  background: rgb(255 255 255 / 0.25);
+  font-size: 11px;
+}
+.header-actions {
+  gap: 7px;
+}
+.header-action {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  color: var(--dim);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30);
+}
+.header-action:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.44);
+  color: var(--text);
+}
+.header-action:disabled {
+  opacity: 0.46;
+}
+.header-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--system-blue);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+}
+.rail-brand {
+  height: 52px;
+  align-items: flex-end;
+  padding: 0 12px 12px 20px;
+}
+.rail-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.rail-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rail-iconbtn {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  color: var(--dim);
+}
+.rail-iconbtn:hover {
+  background: rgb(255 255 255 / 0.34);
+  color: var(--text);
+}
+.rail-list {
+  padding: 0 12px 10px;
+}
+.rail-workspace {
+  margin: 4px 0 12px;
+  padding: 2px 3px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.rail-workspace:hover {
+  background: rgb(255 255 255 / 0.20);
+}
+.rail-workspace-main {
+  min-height: 30px;
+  gap: 7px;
+  padding: 2px 3px;
+}
+.rail-workspace-icon {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  color: var(--dim);
+}
+.rail-workspace-title {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.rail-workspace-meta {
+  font-size: 10.5px;
+}
+.rail-workspace-open {
+  width: 22px;
+  height: 22px;
+}
+.rail-section-head,
+.rail .pal-group-label {
+  padding-left: 4px;
+  color: color-mix(in srgb, var(--dim) 76%, transparent);
+  font-size: 11px;
+  font-weight: 500;
+}
+.rail-sessions .pal-group-label {
+  display: none;
+}
+.rail-sessrow {
+  min-height: 31px;
+  margin: 1px 0;
+  border-radius: 8px;
+}
+.rail-sesspick {
+  min-height: 31px;
+  padding-left: 5px;
+}
+.rail-sesstitle {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.rail-sessmeta {
+  font-size: 10.5px;
+  line-height: 1.25;
+}
+.rail-sessrow:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.rail-sessrow[data-active] {
+  background: rgb(255 255 255 / 0.38);
+  box-shadow: inset 2px 0 0 var(--system-blue), inset 0 1px 0 rgb(255 255 255 / 0.26);
+}
+.rail-inbox-item {
+  min-height: 34px;
+  border-radius: 8px;
+}
+.rail-inbox-icon {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+}
+.rail-footer {
+  border-top-color: rgb(0 0 0 / 0.055);
+  background: rgb(255 255 255 / 0.06);
+}
+.rail-footer .rail-navrow {
+  height: 36px;
+  font-size: 12.5px;
+}
+.review-pane {
+  width: min(430px, 31vw);
+  max-height: calc(100% - 56px);
+  align-self: flex-start;
+  margin: 28px 28px 28px 20px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.44);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.30));
+  box-shadow: 0 24px 70px rgb(24 72 104 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.52);
+  backdrop-filter: blur(52px) saturate(1.52);
+}
+.review-pane-head {
+  height: 46px;
+  padding: 0 15px;
+  border-bottom: 1px solid rgb(0 0 0 / 0.045);
+}
+.review-pane-list {
+  padding: 10px 11px 12px;
+}
+.review-pane .agent-review {
+  border-color: rgb(255 255 255 / 0.34);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 8px 22px rgb(50 75 90 / 0.06);
+}
+.usermsg {
+  padding: 9px 22px;
+  border: 1px solid rgb(255 255 255 / 0.38);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 7px 22px rgb(45 85 108 / 0.06);
+}
+.tg-summary {
+  min-height: 29px;
+  padding: 6px 12px;
+  border-color: rgb(255 255 255 / 0.34);
+  background: rgb(255 255 255 / 0.30);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30);
+}
+.tg-body,
+.card,
+.reply-section {
+  border: 1px solid rgb(255 255 255 / 0.30);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.27);
+}
+.agent-inputbox {
+  border-color: rgb(255 255 255 / 0.46);
+  border-radius: 19px;
+  background: rgb(255 255 255 / 0.43);
+  box-shadow: 0 14px 42px rgb(34 78 103 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.52);
+}
+.agent-inputbox:focus-within {
+  border-color: rgb(255 255 255 / 0.68);
+  background: rgb(255 255 255 / 0.54);
+}
+.agent-context-tray {
+  border-color: rgb(255 255 255 / 0.30);
+  background: rgb(255 255 255 / 0.25);
+}
+
 html[data-theme="dark"] {
   --system-blue: #0a84ff;
   --glass-line: rgb(255 255 255 / 0.16);
@@ -2622,245 +2849,138 @@ html[data-theme="dark"] {
   --glass-shadow: 0 24px 70px rgb(0 0 0 / 0.30), inset 0 1px 0 rgb(255 255 255 / 0.10);
 }
 html[data-theme="dark"] .app:not(.has-art) {
-  background:
-    radial-gradient(ellipse 72% 46% at 18% 0%, rgb(40 94 142 / 0.20), transparent 64%),
-    radial-gradient(ellipse 64% 42% at 96% 100%, rgb(35 92 74 / 0.16), transparent 68%),
-    linear-gradient(135deg, rgb(23 26 30 / 0.84), rgb(12 14 17 / 0.72));
+  background: rgb(7 15 21 / 0.18);
 }
-html[data-theme="dark"] html[data-platform="linux"] .app:not(.has-art),
-html[data-theme="dark"] .app:not(.has-art) {
-  background:
-    radial-gradient(ellipse 72% 46% at 18% 0%, rgb(40 94 142 / 0.20), transparent 64%),
-    radial-gradient(ellipse 64% 42% at 96% 100%, rgb(35 92 74 / 0.16), transparent 68%),
-    linear-gradient(135deg, #171a1e, #0c0e11);
+html[data-theme="dark"] .rail,
+html[data-theme="dark"] .main,
+html[data-theme="dark"] .review-pane {
+  border-color: rgb(255 255 255 / 0.15);
+  background: linear-gradient(180deg, rgb(35 40 48 / 0.66), rgb(20 24 30 / 0.48));
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.10);
 }
-html[data-theme="dark"] .rail-new,
-html[data-theme="dark"] .rail-workspace,
-html[data-theme="dark"] .agent-inputbox,
-html[data-theme="dark"] .agent-context-tray,
-html[data-theme="dark"] .agent-suggestions,
-html[data-theme="dark"] .agent-queue,
-html[data-theme="dark"] .selector-popover,
-html[data-theme="dark"] .permission-popover,
-html[data-theme="dark"] .desktop-dialog,
-html[data-theme="dark"] .menu-card {
-  background: var(--glass-control);
+html[data-theme="dark"] .main {
+  border-left-color: rgb(255 255 255 / 0.08);
 }
-html[data-theme="dark"] .rail-search,
-html[data-theme="dark"] .rail-sessrow:hover {
+html[data-theme="dark"] .header {
+  border-bottom-color: rgb(255 255 255 / 0.075);
+  background: rgb(255 255 255 / 0.025);
+}
+html[data-theme="dark"] .header-action,
+html[data-theme="dark"] .workspace-branch,
+html[data-theme="dark"] .workspace-state,
+html[data-theme="dark"] .usermsg,
+html[data-theme="dark"] .tg-summary,
+html[data-theme="dark"] .tg-body,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .reply-section,
+html[data-theme="dark"] .agent-context-tray {
+  border-color: rgb(255 255 255 / 0.12);
+  background-color: rgb(255 255 255 / 0.075);
+}
+html[data-theme="dark"] .rail-workspace:hover,
+html[data-theme="dark"] .rail-sessrow:hover,
+html[data-theme="dark"] .rail-iconbtn:hover {
   background: rgb(255 255 255 / 0.065);
 }
 html[data-theme="dark"] .rail-sessrow[data-active] {
-  background: rgb(255 255 255 / 0.105);
-  box-shadow: inset 2px 0 0 var(--system-blue), inset 0 1px 0 rgb(255 255 255 / 0.07);
-}
-html[data-theme="dark"] .rail-workspace-icon,
-html[data-theme="dark"] .selector-unified:hover:not(:disabled),
-html[data-theme="dark"] .selector-unified[aria-expanded="true"],
-html[data-theme="dark"] .permission-trigger:hover:not(:disabled),
-html[data-theme="dark"] .permission-trigger[aria-expanded="true"] {
-  background: rgb(255 255 255 / 0.09);
-}
-html[data-theme="dark"] .review-pane {
-  background: rgb(10 12 15 / 0.24);
-}
-html[data-theme="dark"] .review-pane .agent-review {
-  background: rgb(255 255 255 / 0.075);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 28px rgb(0 0 0 / 0.14);
-}
-html[data-theme="dark"] .review-pane .agent-review-icon,
-html[data-theme="dark"] .review-pane .agent-review-diff {
-  background: rgb(255 255 255 / 0.075);
-}
-html[data-theme="dark"] .reply .text pre,
-html[data-theme="dark"] .text pre {
-  border-color: rgb(255 255 255 / 0.10);
-  background: rgb(255 255 255 / 0.065);
-}
-html[data-theme="dark"] .agent-inputbox:focus-within {
-  background: rgb(39 43 49 / 0.70);
-  border-color: rgb(255 255 255 / 0.24);
-}
-html[data-theme="dark"] .agent-submit:disabled {
-  background: rgb(255 255 255 / 0.08);
-  border-color: rgb(255 255 255 / 0.08);
-}
-html[data-theme="dark"] .sesspal {
-  background: rgb(0 0 0 / 0.32);
-}
-html[data-theme="dark"] .setup-provider,
-html[data-theme="dark"] .setup-project,
-html[data-theme="dark"] .setup-input {
-  border-color: rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.065);
-}
-html[data-theme="dark"] .setup-provider[data-selected] {
-  border-color: color-mix(in srgb, var(--system-blue) 58%, transparent);
-  background: color-mix(in srgb, var(--system-blue) 13%, transparent);
-}
-html[data-theme="dark"] .agent-control-divider {
   background: rgb(255 255 255 / 0.12);
 }
-
-@container workspace (max-width: 860px) {
-  .review-pane {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 5;
-    width: min(340px, calc(100% - 42px));
-    box-shadow: -24px 0 60px rgb(0 0 0 / 0.12);
-  }
-  .agent-conversation {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
+html[data-theme="dark"] .review-pane .agent-review {
+  background: rgb(255 255 255 / 0.08);
 }
 
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .app:not(.has-art),
-  html[data-theme="dark"] .app:not(.has-art) {
-    background: var(--bg);
-    backdrop-filter: none;
-  }
-  .app:not(.has-art) .rail,
-  .review-pane,
-  .agent-inputbox,
-  .agent-context-tray,
-  .agent-suggestions,
-  .agent-queue,
-  .desktop-dialog,
-  .menu-card,
-  .selector-popover,
-  .permission-popover,
-  .review-pane .agent-review {
-    background: var(--surface);
-    backdrop-filter: none;
-  }
-}
 
-/* Unified titlebar and sidebar hierarchy */
-.rail-brand {
-  height: 72px;
+/* Reference chrome details: fine line artwork, nested project threads, and full-width composer. */
+.rail-hero {
+  height: 118px;
+  display: flex;
   align-items: flex-end;
-  padding: 0 12px 10px 20px;
+  justify-content: center;
+  padding: 44px 18px 0;
+  color: color-mix(in srgb, var(--text) 42%, transparent);
+  pointer-events: none;
 }
-.rail-title {
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.008em;
-  user-select: none;
+.rail-hero svg {
+  width: 176px;
+  height: 64px;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.52;
 }
-.workspace-heading {
-  gap: 9px;
+.rail-collapsed .rail-hero {
+  display: none;
 }
-.workspace-title {
-  max-width: 42%;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+.rail-sessions {
+  margin-left: 5px;
 }
-.workspace-branch,
-.workspace-state {
+.agent-composer-stack,
+.agent-composer {
+  max-width: none;
+}
+.agent-composer {
+  width: calc(100% - 48px);
+}
+html[data-theme="dark"] .rail-hero {
+  color: rgb(255 255 255 / 0.34);
+}
+
+/* Individual short-run tools read as the reference's small floating activity pills. */
+.expanded-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 7px 0 10px;
+}
+.expanded-tools .tool {
+  width: fit-content;
+  max-width: min(100%, 650px);
+  padding: 7px 12px;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 13px;
+  background: rgb(255 255 255 / 0.27);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30), 0 7px 20px rgb(45 85 108 / 0.05);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.expanded-tools .tool .head {
+  min-height: 20px;
+  gap: 8px;
+}
+.expanded-tools .tool .tsym {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
-  min-width: 0;
-  max-width: 180px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid rgb(255 255 255 / 0.30);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.22);
+  justify-content: center;
+  background: rgb(52 199 89 / 0.16);
+  color: #15933f;
+  font-size: 10px;
+  font-weight: 700;
+}
+.expanded-tools .tool.err .tsym {
+  background: rgb(255 59 48 / 0.14);
+  color: var(--red);
+}
+.expanded-tools .tool .name {
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.expanded-tools .tool .arg {
+  font-size: 11.5px;
   color: var(--dim);
-  font-size: 10.5px;
-  white-space: nowrap;
-  backdrop-filter: blur(14px) saturate(1.2);
 }
-.workspace-state {
-  border-color: transparent;
-  color: var(--faint);
+.expanded-tools .tool details {
+  margin-top: 5px;
 }
-.workspace-state::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--green);
-}
-.workspace-state.running::before {
-  background: var(--system-blue);
-}
-html[data-theme="dark"] .workspace-branch,
-html[data-theme="dark"] .workspace-state {
-  border-color: rgb(255 255 255 / 0.10);
-  background: rgb(255 255 255 / 0.065);
-}
-.usermsg {
-  padding: 10px 18px;
-  border: 1px solid rgb(255 255 255 / 0.34);
-  border-radius: 18px;
-  background: rgb(255 255 255 / 0.26);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 8px 24px rgb(53 82 97 / 0.06);
-  backdrop-filter: blur(18px) saturate(1.24);
-}
-html[data-theme="dark"] .usermsg {
-  border-color: rgb(255 255 255 / 0.11);
+html[data-theme="dark"] .expanded-tools .tool {
+  border-color: rgb(255 255 255 / 0.12);
   background: rgb(255 255 255 / 0.075);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
-/* Tool activity reads as a compact material object rather than transcript chrome. */
-.tg-summary {
-  padding: 5px 10px;
-  border: 1px solid rgb(255 255 255 / 0.28);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.19);
-  backdrop-filter: blur(16px) saturate(1.2);
-}
-.tg-summary:hover {
-  background: rgb(255 255 255 / 0.28);
-}
-.tg-body {
-  margin-top: 7px;
-  padding: 7px 10px;
-  border: 1px solid rgb(255 255 255 / 0.24);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.15);
-  backdrop-filter: blur(16px) saturate(1.18);
-}
-html[data-theme="dark"] .tg-summary,
-html[data-theme="dark"] .tg-body {
-  border-color: rgb(255 255 255 / 0.09);
-  background: rgb(255 255 255 / 0.055);
-}
-html[data-theme="dark"] .tg-summary:hover {
-  background: rgb(255 255 255 / 0.085);
-}
-.workspace-branch,
-.workspace-state {
-  font-size: 11px;
-}
-
-/* Conversation and composer use the full width of the unified center pane. */
-.agent-timeline {
-  max-width: 860px;
-}
-.reply {
-  max-width: 760px;
-}
-.agent-composer-stack {
-  max-width: 900px;
-}
-.agent-suggestions,
-.agent-queue {
-  max-width: 900px;
-}
-
-/* The center column owns conversation, transient menus, and composer; review stays full-height beside it. */
+/* The center surface owns the full primary window; compact status pills never collapse. */
 .center-pane {
   flex: 1;
   min-width: 0;
@@ -2869,18 +2989,22 @@ html[data-theme="dark"] .tg-summary:hover {
   flex-direction: column;
   position: relative;
 }
-.agent-composer {
-  max-width: none;
+.workspace-branch,
+.workspace-state {
+  flex: none;
+  white-space: nowrap;
 }
 
-
-/* Document output is anchored to the reading edge; only the prompt itself is centered. */
-.agent-conversation {
-  align-items: stretch;
+/* Collapsed rail and dark material corrections. */
+.rail-collapsed .rail-title {
+  display: none;
 }
-.agent-timeline {
-  margin-right: auto;
+html[data-theme="dark"] .agent-inputbox {
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(31 35 42 / 0.68);
+  box-shadow: 0 14px 42px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.10);
 }
-.agent-activity {
-  justify-content: flex-start;
+html[data-theme="dark"] .agent-inputbox:focus-within {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(39 44 52 / 0.76);
 }

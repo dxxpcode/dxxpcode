@@ -14,7 +14,7 @@
         "title": "dxxpcode",
         "width": 1000,
         "height": 700,
-        "decorations": false,
+        "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "transparent": true,
@@ -22,6 +22,10 @@
           "effects": ["liquidGlassRegular", "underWindowBackground", "mica"],
           "state": "followsWindowActiveState",
           "radius": 22
+        },
+        "trafficLightPosition": {
+          "x": 62.0,
+          "y": 42.0
         }
       }
     ]
