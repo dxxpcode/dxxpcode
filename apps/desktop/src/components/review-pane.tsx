@@ -28,7 +28,7 @@ export function ReviewPane({
   return (
     <aside className="review-pane" aria-label="Review changes">
       <header className="review-pane-head">
-        <strong>Review</strong>
+        <strong>Review changes</strong>
         <span>{pendingApprovals.length + pendingDiffs.length} pending</span>
       </header>
       <div className="review-pane-list">
@@ -73,21 +73,35 @@ export function ReviewPane({
               <header className="agent-review-head">
                 <span className="agent-review-icon"><Files size={14} aria-hidden="true" /></span>
                 <span className="agent-review-heading">
-                  <span className="agent-review-title" id={`diff-title-${diff.id}`}>Review change</span>
+                  <span className="agent-review-title" id={`diff-title-${diff.id}`}>{diff.path.split("/").pop() ?? diff.path}</span>
                   <span className="agent-review-meta" title={diff.path}>{diff.path}</span>
                 </span>
                 <span className="agent-review-diffstat"><span>+{stats.add}</span><span>−{stats.del}</span></span>
               </header>
               <div className="agent-review-body agent-review-diff"><Diff diff={diff.diff} /></div>
-              <div className="agent-review-actions">
-                <button type="button" className="agent-action primary" onClick={() => onDecideDiff(diff.id, "apply")}>Apply</button>
-                <button type="button" className="agent-action danger" onClick={() => onDecideDiff(diff.id, "discard")}>Discard</button>
-                <button type="button" className="agent-action quiet" onClick={() => onDecideDiff(diff.id, "apply_all")}>Apply all</button>
-              </div>
+
             </section>
           );
         })}
       </div>
+      {pendingDiffs.length > 0 && (
+        <div className="review-pane-footer">
+          <button
+            type="button"
+            className="agent-action danger"
+            onClick={() => pendingDiffs.forEach((diff) => onDecideDiff(diff.id, "discard"))}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className="agent-action primary"
+            onClick={() => pendingDiffs.forEach((diff) => onDecideDiff(diff.id, "apply"))}
+          >
+            Approve
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

@@ -339,13 +339,7 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
         </details>
       )}
       {tail && <div className="out live">{tail}</div>}
-      {item.diff ? (
-        <div className="card" style={{ margin: "6px 0 0 22px" }}>
-          <div className="card-body" style={{ padding: "8px 0" }}>
-            <Diff diff={item.diff} />
-          </div>
-        </div>
-      ) : !item.pending && item.out && item.out.trim() ? (
+      {!item.pending && item.out && item.out.trim() && !item.diff ? (
         <details>
           <summary className={item.isError ? "" : ""}>{item.isError ? "error: " : ""}{first}{item.out.split("\n").length > 1 ? ` (+${item.out.split("\n").length - 1} lines)` : ""}</summary>
           <div className={`out${item.isError ? " err" : ""}`}>{item.out}</div>

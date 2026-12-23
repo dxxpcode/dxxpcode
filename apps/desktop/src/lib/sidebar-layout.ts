@@ -1,7 +1,7 @@
 export const COLLAPSED_RAIL_WIDTH = 52;
 export const MIN_RAIL_WIDTH = 220;
 export const MAX_RAIL_WIDTH = 400;
-export const DEFAULT_RAIL_WIDTH = 238;
+export const DEFAULT_RAIL_WIDTH = 246;
 
 export function clampRailWidth(width: number, maximum = MAX_RAIL_WIDTH): number {
   return Number.isFinite(width)

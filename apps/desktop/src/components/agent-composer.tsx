@@ -196,7 +196,7 @@ export function AgentComposer({
         <div className="agent-inputbox">
           <textarea
             ref={taRef}
-            rows={2}
+            rows={1}
             autoFocus
             aria-label={chatMode ? "Codebase question" : "Task prompt"}
             placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task to plan…" : "Describe a task…"}

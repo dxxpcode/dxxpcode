@@ -2579,7 +2579,7 @@ html[data-platform="windows"] .header {
 
 /* Tivano reference: floating primary window plus detached contextual panels. */
 .rail {
-  margin: 28px 0 28px 28px;
+  margin: 30px 0 30px 30px;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.46);
   border-right: none;
@@ -2590,7 +2590,7 @@ html[data-platform="windows"] .header {
 }
 .main {
   position: relative;
-  margin: 28px 28px 28px 0;
+  margin: 30px 30px 30px 0;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.42);
   border-left: 1px solid rgb(0 0 0 / 0.045);
@@ -3035,4 +3035,733 @@ html[data-theme="dark"] .agent-inputbox:focus-within {
 /* Native traffic lights remain inside the narrow rail even when it is collapsed. */
 .rail-collapsed-main .header {
   padding-left: 56px;
+}
+
+/* Exact unified-reference direction: one calm translucent application window. */
+.rail {
+  margin: 30px 0 30px 30px;
+  overflow: hidden;
+  border: 1px solid rgb(31 52 52 / 0.075);
+  border-right: 1px solid rgb(31 52 52 / 0.085);
+  border-radius: 18px 0 0 18px;
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.72), rgb(241 246 244 / 0.56));
+  box-shadow: 0 22px 58px rgb(30 62 72 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.34);
+  backdrop-filter: blur(48px) saturate(1.08);
+}
+.main {
+  margin: 30px 30px 30px 0;
+  overflow: hidden;
+  border: 1px solid rgb(31 52 52 / 0.07);
+  border-left: none;
+  border-radius: 0 18px 18px 0;
+  background: linear-gradient(180deg, rgb(250 253 253 / 0.62), rgb(238 244 241 / 0.45));
+  box-shadow: 0 22px 58px rgb(30 62 72 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.27);
+  backdrop-filter: blur(48px) saturate(1.06);
+}
+.main.has-review {
+  margin-right: 30px;
+}
+.header {
+  height: 56px;
+  padding: 0 18px 0 20px;
+  border-bottom: 1px solid rgb(31 52 52 / 0.075);
+  background: rgb(255 255 255 / 0.08);
+}
+.workspace-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+.workspace-branch,
+.workspace-state {
+  height: 23px;
+  border: none;
+  background: rgb(255 255 255 / 0.38);
+  color: var(--dim);
+  font-size: 11px;
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035);
+}
+.workspace-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.workspace-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34c759;
+}
+.header-action {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.42);
+  color: rgb(30 38 38 / 0.68);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.04), 0 1px 2px rgb(30 62 72 / 0.035);
+}
+.header-action:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.58);
+  color: var(--text);
+}
+
+/* Reference sidebar: compact typography-led rows, no artwork or boxed project card. */
+.rail-hero {
+  display: none;
+}
+.rail-brand {
+  height: 86px;
+  align-items: flex-end;
+  padding: 0 18px 11px 20px;
+}
+.rail-title {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.rail-actions {
+  gap: 7px;
+}
+.rail-iconbtn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 4px;
+  color: rgb(25 32 32 / 0.78);
+}
+.rail-iconbtn:hover {
+  background: transparent;
+  color: var(--text);
+}
+.rail-list {
+  padding: 18px 18px 10px;
+}
+.rail .pal-group-label,
+.rail-section-head {
+  padding: 0 2px 5px;
+  margin-top: 9px;
+  font-size: 11px;
+  font-weight: 450;
+  color: rgb(48 58 58 / 0.58);
+}
+.rail-inbox {
+  gap: 1px;
+  margin-bottom: 4px;
+}
+.rail-inbox-item {
+  min-height: 25px;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.rail-inbox-icon {
+  display: none;
+}
+.rail-inbox-title {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.rail-inbox-detail {
+  display: none;
+}
+.rail-inbox-count {
+  display: none;
+}
+.rail-workspace {
+  margin: 0 0 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.rail-workspace:hover {
+  background: transparent;
+}
+.rail-workspace-main {
+  min-height: 24px;
+  gap: 5px;
+  padding: 1px 2px;
+  font-size: 12px;
+  color: rgb(30 38 38 / 0.76);
+}
+.rail-workspace-main > svg {
+  width: 11px;
+  height: 11px;
+  color: rgb(30 38 38 / 0.62);
+}
+.rail-workspace-icon {
+  width: 15px;
+  height: 15px;
+  background: transparent;
+  color: rgb(30 38 38 / 0.48);
+}
+.rail-workspace-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.rail-workspace-title {
+  font-size: 12px;
+  font-weight: 450;
+}
+.rail-workspace-meta,
+.rail-workspace-open {
+  display: none;
+}
+.rail-count {
+  margin-left: auto;
+  color: rgb(48 58 58 / 0.46);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.rail-sessions {
+  margin-left: 18px;
+}
+.rail-sessrow {
+  min-height: 24px;
+  margin: 0;
+  border-radius: 7px;
+}
+.rail-sesspick {
+  min-height: 24px;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.rail-glyph {
+  width: 4px;
+  height: 4px;
+  margin-top: 0;
+}
+.rail-sesstitle {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.rail-sessmeta,
+.rail-time {
+  display: none;
+}
+.rail-sessrow:hover {
+  background: rgb(255 255 255 / 0.25);
+}
+.rail-sessrow[data-active] {
+  background: rgb(255 255 255 / 0.46);
+  box-shadow: none;
+  color: var(--text);
+}
+.rail-sessrow[data-active] .rail-sesstitle {
+  font-weight: 500;
+}
+.rail-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 7px 18px 12px;
+  border-top: 1px solid rgb(31 52 52 / 0.07);
+  background: transparent;
+}
+.rail-footer .rail-navrow {
+  height: 27px;
+  padding: 0 2px;
+  font-size: 12px;
+  color: rgb(30 38 38 / 0.70);
+}
+.rail-footer .rail-navrow:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Review is a full-height column inside the same window, beneath the shared header. */
+.review-pane {
+  width: clamp(280px, 19.4vw, 324px);
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  align-self: stretch;
+  margin: 0;
+  overflow: hidden;
+  border: none;
+  border-left: 1px solid rgb(31 52 52 / 0.075);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.46), rgb(240 245 242 / 0.34));
+  box-shadow: none;
+  backdrop-filter: blur(36px) saturate(1.04);
+}
+.review-pane-head {
+  height: auto;
+  padding: 20px 17px 9px;
+  border-bottom: none;
+}
+.review-pane-head strong {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.review-pane-head span {
+  display: none;
+}
+.review-pane-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 14px;
+}
+.review-pane .agent-review {
+  border: none;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.39);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025), 0 1px 3px rgb(30 62 72 / 0.025);
+}
+.review-pane .agent-review-head {
+  padding: 9px 10px;
+}
+.review-pane .agent-review-icon {
+  display: none;
+}
+.review-pane .agent-review-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+}
+.review-pane .agent-review-meta {
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.review-pane .agent-review-body {
+  padding: 0 8px 8px;
+}
+.review-pane .agent-review-actions {
+  padding: 0 8px 9px;
+}
+
+/* Document and composer geometry in the reference. */
+.agent-conversation {
+  padding: 40px 34px 28px;
+}
+.agent-timeline {
+  max-width: 900px;
+}
+.usermsg {
+  max-width: min(100%, 590px);
+  padding: 12px 22px;
+  border: none;
+  border-radius: 17px;
+  background: rgb(255 255 255 / 0.46);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025), 0 1px 4px rgb(30 62 72 / 0.035);
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+.reply {
+  max-width: 620px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.expanded-tools .tool,
+.tg-summary {
+  border: none;
+  background: rgb(255 255 255 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025), 0 1px 3px rgb(30 62 72 / 0.025);
+}
+.agent-composer {
+  width: calc(100% - 42px);
+  padding: 8px 0 21px;
+}
+.agent-composer-stack,
+.agent-composer {
+  max-width: none;
+}
+.agent-inputbox {
+  gap: 5px;
+  padding: 12px 14px 8px;
+  border: none;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.67);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.04), 0 8px 24px rgb(30 62 72 / 0.07);
+  backdrop-filter: blur(24px) saturate(1.05);
+}
+.agent-inputbox:focus-within {
+  background: rgb(255 255 255 / 0.76);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.07), 0 10px 28px rgb(30 62 72 / 0.09);
+}
+.agent-inputbox textarea {
+  min-height: 25px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.agent-composer-toolbar {
+  min-height: 29px;
+}
+.agent-submit,
+.agent-stop {
+  width: 28px;
+  height: 28px;
+}
+.agent-submit {
+  background: var(--system-blue);
+  color: white;
+}
+.agent-submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--system-blue) 88%, white);
+}
+.agent-context-tray {
+  display: none;
+}
+
+html[data-theme="dark"] .rail,
+html[data-theme="dark"] .main {
+  border-color: rgb(255 255 255 / 0.11);
+  background: linear-gradient(180deg, rgb(35 40 45 / 0.70), rgb(22 26 30 / 0.55));
+}
+html[data-theme="dark"] .review-pane {
+  border-left-color: rgb(255 255 255 / 0.09);
+  background: rgb(255 255 255 / 0.055);
+}
+
+/* Reference review column: compact file cards, color-coded diff rows, bottom decisions. */
+.review-pane {
+  position: relative;
+}
+.review-pane-list {
+  padding-bottom: 66px;
+}
+.review-pane .agent-review {
+  margin-bottom: 9px;
+  overflow: hidden;
+}
+.review-pane .agent-review-heading {
+  gap: 1px;
+}
+.review-pane .agent-review-diffstat {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.review-pane .agent-review-diffstat span:first-child {
+  color: #15933f;
+}
+.review-pane .agent-review-diffstat span:last-child {
+  color: #d94b43;
+}
+.review-pane .agent-review-diff {
+  padding-top: 0;
+}
+.review-pane .diff {
+  font-size: 10px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+.review-pane .diff .gutter {
+  display: none;
+}
+.review-pane .diff .ln {
+  min-height: 17px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.review-pane .diff .sign {
+  width: 9px;
+  font-size: 9px;
+}
+.review-pane .diff .add {
+  background: rgb(52 199 89 / 0.13);
+  color: #247a3d;
+}
+.review-pane .diff .del {
+  background: rgb(255 59 48 / 0.11);
+  color: #a33c37;
+}
+.review-pane .diff .ctx {
+  color: rgb(35 45 45 / 0.68);
+}
+.review-pane .diff .hunk {
+  padding: 0 0 3px;
+}
+.review-pane .diff .hunkchip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 220 224 / 0.58);
+  color: rgb(123 70 75 / 0.78);
+  font-size: 9px;
+}
+.review-pane .diff .fold {
+  display: none;
+}
+.review-pane .agent-review-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 13px;
+  left: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+}
+.review-pane .agent-review + .agent-review .agent-review-actions {
+  display: none;
+}
+.review-pane .agent-action {
+  min-width: 74px;
+  height: 31px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035), 0 1px 3px rgb(30 62 72 / 0.04);
+}
+.review-pane .agent-action.primary {
+  order: 3;
+  min-width: 92px;
+  background: var(--system-blue);
+  color: white;
+}
+.review-pane .agent-action.danger {
+  order: 1;
+  margin-right: auto;
+  background: rgb(255 255 255 / 0.54);
+  color: rgb(40 50 50 / 0.72);
+}
+.review-pane .agent-action.quiet {
+  order: 2;
+  background: rgb(255 255 255 / 0.54);
+  color: rgb(40 50 50 / 0.72);
+}
+
+/* Activity rows in the exact reference are compact single-line pills. */
+.expanded-tools {
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+.expanded-tools .tool {
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025), 0 1px 3px rgb(30 62 72 / 0.025);
+}
+.expanded-tools .tool .head {
+  min-height: 18px;
+  gap: 6px;
+}
+.expanded-tools .tool .tsym {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  color: #2aae55;
+  font-size: 9px;
+}
+.expanded-tools .tool .name {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.expanded-tools .tool .arg,
+.expanded-tools .tool details summary {
+  font-size: 10.5px;
+}
+.expanded-tools .tool details {
+  margin-top: 1px;
+}
+
+/* Batch review decisions sit at the bottom of the integrated review column. */
+.review-pane .agent-review-actions {
+  position: static;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  justify-content: flex-end;
+  padding: 10px;
+  border-top: 1px solid rgb(31 52 52 / 0.045);
+}
+.review-pane-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 14px 14px;
+}
+.review-pane-footer .agent-action {
+  min-width: 74px;
+  height: 31px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035), 0 1px 3px rgb(30 62 72 / 0.04);
+}
+.review-pane-footer .agent-action.danger {
+  margin-right: auto;
+  background: rgb(255 255 255 / 0.58);
+  color: rgb(40 50 50 / 0.72);
+}
+.review-pane-footer .agent-action.primary {
+  min-width: 92px;
+  background: var(--system-blue);
+  color: white;
+}
+
+/* Mute the unified glass toward the reference's soft blue-grey/green material. */
+.rail {
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.82), rgb(241 246 244 / 0.68));
+}
+.main {
+  background: linear-gradient(180deg, rgb(250 253 253 / 0.74), rgb(238 244 241 / 0.56));
+}
+.review-pane {
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.58), rgb(240 245 242 / 0.44));
+}
+
+/* Tool output disclosure stays inline so short activity remains a single reference-style pill. */
+.expanded-tools .tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.expanded-tools .tool .head {
+  flex: none;
+}
+.expanded-tools .tool details {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.expanded-tools .tool details summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-count {
+  color: rgb(35 45 45 / 0.58);
+}
+
+/* Current focus mirrors the reference: compact current/pinned threads above projects. */
+.rail-focus {
+  gap: 1px;
+}
+.rail-focusrow {
+  display: flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 2px 6px;
+}
+.rail-focusdot {
+  width: 4px;
+  height: 4px;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.rail-focusrow:not([data-active]) .rail-focusdot {
+  background: var(--system-blue);
+}
+.rail-focusrow[data-active] {
+  background: rgb(255 255 255 / 0.46);
+}
+.rail-focusproject {
+  margin-left: auto;
+  max-width: 62px;
+  color: rgb(48 58 58 / 0.48);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+
+/* Final reference proportions for compact review content and batch actions. */
+.review-pane .agent-review-diff {
+  max-height: 172px;
+}
+.review-pane-footer .agent-action.danger {
+  min-width: 132px;
+}
+
+/* Final reference material pass: pale neutral glass rather than saturated blue. */
+.rail {
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.90), rgb(241 246 244 / 0.78));
+  backdrop-filter: blur(48px) saturate(0.86);
+}
+.main {
+  background: linear-gradient(180deg, rgb(250 253 253 / 0.84), rgb(238 244 241 / 0.67));
+  backdrop-filter: blur(48px) saturate(0.84);
+}
+.review-pane {
+  background: linear-gradient(180deg, rgb(252 254 254 / 0.70), rgb(240 245 242 / 0.56));
+  backdrop-filter: blur(36px) saturate(0.88);
+}
+.workspace-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.workspace-branch svg {
+  width: 10px;
+  height: 10px;
+  color: rgb(48 58 58 / 0.52);
+}
+.rail-focusproject {
+  max-width: 74px;
+}
+.rail-pinbtn[data-pinned] {
+  opacity: 0;
+}
+.rail-sessrow:hover .rail-pinbtn[data-pinned],
+.rail-sessrow:focus-within .rail-pinbtn[data-pinned] {
+  opacity: 0.8;
+}
+.agent-inputbox {
+  background: rgb(249 251 250 / 0.62);
+}
+
+/* Dark material remains dark after the light-reference overrides above. */
+html[data-theme="dark"] .rail,
+html[data-theme="dark"] .main {
+  border-color: rgb(255 255 255 / 0.11);
+  background: linear-gradient(180deg, rgb(35 40 45 / 0.76), rgb(22 26 30 / 0.62));
+  backdrop-filter: blur(48px) saturate(0.92);
+}
+html[data-theme="dark"] .review-pane {
+  border-left-color: rgb(255 255 255 / 0.09);
+  background: linear-gradient(180deg, rgb(35 40 45 / 0.48), rgb(22 26 30 / 0.38));
+}
+html[data-theme="dark"] .agent-inputbox {
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(31 35 42 / 0.72);
+  box-shadow: 0 14px 42px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.10);
+}
+html[data-theme="dark"] .agent-inputbox:focus-within {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(39 44 52 / 0.78);
+}
+
+html[data-theme="dark"] .rail .pal-group-label,
+html[data-theme="dark"] .rail-section-head {
+  color: rgb(255 255 255 / 0.42);
+}
+html[data-theme="dark"] .rail-iconbtn,
+html[data-theme="dark"] .rail-workspace-main,
+html[data-theme="dark"] .rail-footer .rail-navrow {
+  color: rgb(255 255 255 / 0.68);
+}
+html[data-theme="dark"] .rail-workspace-main > svg,
+html[data-theme="dark"] .rail-workspace-icon,
+html[data-theme="dark"] .rail-count,
+html[data-theme="dark"] .rail-focusproject {
+  color: rgb(255 255 255 / 0.42);
+}
+html[data-theme="dark"] .rail-focusrow[data-active],
+html[data-theme="dark"] .rail-sessrow[data-active] {
+  background: rgb(255 255 255 / 0.13);
+  color: var(--text);
+}
+html[data-theme="dark"] .rail-sessrow:hover,
+html[data-theme="dark"] .rail-focusrow:hover {
+  background: rgb(255 255 255 / 0.075);
 }
