@@ -3820,3 +3820,15 @@ html[data-theme="dark"] .workspace-state {
   background: rgb(255 255 255 / 0.075);
   color: rgb(255 255 255 / 0.66);
 }
+
+/* The composer follows the document measure instead of stretching across the workspace. */
+.agent-composer {
+  width: 100%;
+  max-width: none;
+  padding: 8px 21px 21px;
+}
+.agent-composer-stack {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
