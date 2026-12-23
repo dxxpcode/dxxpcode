@@ -1,28 +1,26 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, Cpu, Palette, History, Info, ListEnd, GitBranch, PanelLeft, ArrowUp, CornerDownLeft, ArrowLeft, ArrowRight, Check, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2 } from "lucide-react";
+import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import QRCode from "qrcode";
-import type { Approval, Item, MenuState, Plan, PromptState, ReadyInfo, Todo } from "./types";
-import { closePartialMd, md } from "./lib/markdown";
-import { ItemView, TGroup, ApprovalSummary, PlanApproval, Diff, diffStats, groupTurns, groupItems, Logo, Md } from "./transcript";
-import { ComposerSelector } from "./components/composer-selector";
-import { PermissionSelector } from "./components/permission-selector";
+import type { MenuState, PromptState, ReadyInfo } from "./types";
+import { Logo, Md } from "./transcript";
+import { AgentComposer } from "./components/agent-composer";
+import { AgentConversation } from "./components/agent-conversation";
+import { SetupSheet } from "./components/setup-sheet";
 import { PERMISSION_OPTIONS, permissionMode, permissionOption } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { EFFORT_LEVELS, displayModel, displayProvider, effortOption } from "./lib/composer-selector";
-import { TOOL_DISPLAY, toolArg } from "./types";
 import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
 import { composerAction } from "./lib/composer-layout";
-import { ONBOARDING_PHASES, ONBOARDING_PROVIDERS, onboardingBack, onboardingPhase, onboardingSetup } from "./lib/onboarding-layout";
-import type { OnboardingStep } from "./lib/onboarding-layout";
+import { SETUP_PROVIDERS, setupConnection } from "./lib/setup";
+import { useAgentSession } from "./hooks/use-agent-session";
 import artStarryNight from "./assets/art/starry-night_van-gogh.jpg";
 import artGreatWave from "./assets/art/great-wave_hokusai.jpg";
 import artOhashiRain from "./assets/art/ohashi-rain_hiroshige.jpg";
@@ -58,14 +56,26 @@ interface WTask {
 
 export default function App() {
   const [ready, setReady] = useState<ReadyInfo | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
-  const [approvals, setApprovals] = useState<Approval[]>([]);
-  const activeTask = useRef<Approval["task"]>(undefined);
-  const [diffs, setDiffs] = useState<{ id: number; path: string; diff: string; decided?: string }[]>([]);
-  const [status, setStatus] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
+  const queueKey = ready ? `dxxp_queue:${ready.project.name}` : null;
+  const {
+    items,
+    approvals,
+    diffs,
+    status,
+    running,
+    chatMode,
+    queue,
+    setQueue,
+    tokRate,
+    lastSubmit,
+    push,
+    resetSession,
+    clearSession,
+    handleEvent,
+    answer,
+    decideDiff,
+  } = useAgentSession(queueKey);
   const [input, setInput] = useState("");
-  const [chatMode, setChatMode] = useState(false);
   const [planMode, setPlanMode] = useState(false);
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [promptReq, setPromptReq] = useState<PromptState | null>(null);
@@ -99,48 +109,35 @@ export default function App() {
       .catch(() => {});
   }, []);
   const [sessionInfo, setSessionInfo] = useState<{ id: string | null; tokens: number }>({ id: null, tokens: 0 });
-  // Backlog of prompts typed while a run was active — each becomes its own
-  // session once the current run finishes. Persisted per project.
-  const [queue, setQueue] = useState<string[]>([]);
-  const queueRef = useRef<string[]>([]);
-  const lastDone = useRef<string | null>(null);
-  // Last submitted task — the "Re-plan" cue resubmits it after a denied plan.
-  const lastSubmit = useRef<{ text: string; planOnly: boolean } | null>(null);
   const [wtasks, setWtasks] = useState<WTask[]>([]);
   const wbuf = useRef<Record<number, string>>({});
   const wPending = useRef<Record<number, string>>({});
   const rootRef = useRef<string>("");
   const [projectPath, setProjectPath] = useState("");
-  const [onboarding, setOnboarding] = useState(false);
-  const [obStep, setObStep] = useState<OnboardingStep>("welcome");
-  const obTitleRef = useRef<HTMLHeadingElement>(null);
-  const [obProvider, setObProvider] = useState<string>("anthropic");
-  const OB_MAIN = ["anthropic", "openai"];
-  const [obMore, setObMore] = useState(false);
-  const [obKey, setObKey] = useState("");
-  const [obBase, setObBase] = useState("");
-  const [obBusy, setObBusy] = useState(false);
-  const [obError, setObError] = useState<string | null>(null);
-  const [obHelpError, setObHelpError] = useState<string | null>(null);
-  const obPhase = onboardingPhase(obStep);
-  const obSelected = ONBOARDING_PROVIDERS.find((p) => p.id === obProvider);
-  const chooseObProvider = (id: string) => {
-    setObProvider(id);
-    setObStep("key");
-    setObError(null);
-    setObHelpError(null);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupProvider, setSetupProvider] = useState("anthropic");
+  const [setupKey, setSetupKey] = useState("");
+  const [setupBase, setSetupBase] = useState("");
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [setupConnected, setSetupConnected] = useState(false);
+  const submitSetupKey = () => {
+    if (!setupKey.trim() || setupBusy) return;
+    setSetupBusy(true);
+    setSetupError(null);
+    void send(setupConnection(setupProvider, setupKey, setupBase));
   };
-  const submitObKey = () => {
-    if (!obKey.trim() || obBusy) return;
-    setObBusy(true);
-    setObError(null);
-    void send(onboardingSetup(obProvider, obKey, obBase));
-  };
-  useEffect(() => {
-    if (onboarding && obStep !== "key") obTitleRef.current?.focus();
-  }, [onboarding, obStep]);
+  const openSetup = useCallback(() => {
+    const current = ready?.provider ?? "anthropic";
+    setSetupProvider(SETUP_PROVIDERS.some((p) => p.id === current) ? current : "anthropic");
+    setSetupConnected(Boolean(ready && !ready.needsSetup));
+    setSetupError(null);
+    setSetupKey("");
+    setSetupBase("");
+    setSetupOpen(true);
+  }, [ready]);
   // Set when we respawn the sidecar for a project switch; the next ready
-  // event then finishes onboarding instead of re-showing it.
+  // event then closes setup instead of re-showing it.
   const projectSwitchPending = useRef(false);
   const [docView, setDocView] = useState<{ title: string; text: string } | null>(null);
   const [palOpen, setPalOpen] = useState(false);
@@ -228,56 +225,7 @@ export default function App() {
     textarea.style.height = Math.min(textarea.scrollHeight, 140) + "px";
   }, [input, windowWidth]);
 
-  const push = (item: Item) => {
-    flushText();
-    closeThink();
-    // Reasoning that directly precedes a tool call anchors to that tool's row.
-    if (item.k === "tool") {
-      setItems((prev) => {
-        const last = prev[prev.length - 1];
-        if (last?.k === "think" && !last.live)
-          return [...prev.slice(0, -1), { ...item, think: { text: last.text, ms: last.ms } }];
-        return [...prev, item];
-      });
-      return;
-    }
-    setItems((prev) => [...prev, item]);
-  };
   const commands = ready?.commands ?? [];
-  // Per-turn stats for the Codex-style activity line: tools run since the
-  // last user prompt (for "Worked for Ns · M tools") and the most recent
-  // tool label for the live "Working…" row.
-  const turnTools = useMemo(() => {
-    const m = new Map<number, number>();
-    let n = 0;
-    items.forEach((it, i) => {
-      if (it.k === "user") n = 0;
-      else if (it.k === "tool") n++;
-      else if (it.k === "done") m.set(i, n);
-    });
-    return m;
-  }, [items]);
-  const lastTool = useMemo(() => {
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      if (it.k === "user") break;
-      if (it.k === "tool") return `${TOOL_DISPLAY[it.tool] ?? it.tool}${it.arg ? ` ${it.arg}` : ""}`;
-    }
-    return null;
-  }, [items]);
-  // Reasoning in progress: a live think block is the most recent activity
-  // of the current turn. While it streams it is the single status shimmer —
-  // the "working…" line below stays hidden so the two never coexist.
-  const thinking = useMemo(() => {
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      if (it.k === "user") break;
-      if (it.k === "think" && it.live) return true;
-      if (it.k === "tool") return false;
-    }
-    return false;
-  }, [items]);
-  const turns = useMemo(() => groupTurns(groupItems(items)), [items]);
   const palette = input.startsWith("/")
     ? commands.filter((c) => c.name.startsWith(input.split(/\s/)[0]))
     : [];
@@ -288,77 +236,6 @@ export default function App() {
   useEffect(() => {
     suggestionsRef.current?.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
   }, [cmdSel, input, palette.length, files.length]);
-  // Replies arrive as whole blocks, not a token stream: `appendText` just
-  // accumulates into textBuf; the block is pushed when the next event lands
-  // (push/done/idle). Think still streams dim inside its own row.
-  const textBuf = useRef("");
-  const thinkBuf = useRef("");
-  const thinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Live token rate: count streamed chars, report ~tok/s while streaming.
-  const [tokRate, setTokRate] = useState(0);
-  const rateChars = useRef(0);
-  const rateStart = useRef(0);
-  const rateTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const runStart = useRef(0);
-  const countStream = (n: number) => {
-    if (!rateStart.current) {
-      rateStart.current = Date.now();
-      rateTimer.current = setInterval(() => {
-        const el = (Date.now() - rateStart.current) / 1000;
-        setTokRate(el > 0 ? Math.round(rateChars.current / 4 / el) : 0);
-      }, 400);
-    }
-    rateChars.current += n;
-  };
-  const stopRate = useCallback(() => {
-    if (rateTimer.current) { clearInterval(rateTimer.current); rateTimer.current = null; }
-    rateChars.current = 0;
-    rateStart.current = 0;
-    setTokRate(0);
-  }, []);
-  const flushThink = useCallback(() => {
-    thinkTimer.current = null;
-    const t = thinkBuf.current;
-    thinkBuf.current = "";
-    if (!t) return;
-    setItems((prev) => {
-      const last = prev[prev.length - 1];
-      if (last?.k === "think" && last.live) return [...prev.slice(0, -1), { ...last, text: last.text + t }];
-      return [...prev, { k: "think", text: t, live: true, startedAt: Date.now() }];
-    });
-  }, []);
-  const appendThink = (t: string) => {
-    thinkBuf.current += t;
-    countStream(t.length);
-    if (!thinkTimer.current) thinkTimer.current = setTimeout(flushThink, 32);
-  };
-  const closeThink = useCallback(() => {
-    if (thinkTimer.current) { clearTimeout(thinkTimer.current); flushThink(); }
-    setItems((prev) => {
-      const last = prev[prev.length - 1];
-      if (last?.k === "think" && last.live)
-        return [...prev.slice(0, -1), { ...last, live: false, ms: last.startedAt ? Date.now() - last.startedAt : undefined }];
-      return prev;
-    });
-  }, [flushThink]);
-  const flushText = useCallback(() => {
-    const t = textBuf.current;
-    textBuf.current = "";
-    if (!t) return;
-    setItems((prev) => {
-      const last = prev[prev.length - 1];
-      if (last?.k === "text") return [...prev.slice(0, -1), { k: "text", text: last.text + t }];
-      return [...prev, { k: "text", text: t }];
-    });
-  }, []);
-  // No per-token render: the reply accumulates and arrives as a whole block
-  // when the next event lands — `push`/done/idle flush it. Structured
-  // conversation, not a terminal stream.
-  const appendText = (t: string) => {
-    textBuf.current += t;
-    countStream(t.length);
-  };
-
   const handle = useCallback((ev: Ev) => {
     switch (ev.type) {
       case "ready": {
@@ -366,26 +243,17 @@ export default function App() {
         setReady(r);
         if (projectSwitchPending.current) {
           projectSwitchPending.current = false;
-          setOnboarding(false);
-          setObStep("welcome");
-        } else if (r.needsSetup) { setOnboarding(true); setObStep("welcome"); }
+          setSetupOpen(false);
+        } else if (r.needsSetup) {
+          setSetupProvider(SETUP_PROVIDERS.some((p) => p.id === r.provider) ? r.provider : "anthropic");
+          setSetupConnected(false);
+          setSetupError(null);
+          setSetupOpen(true);
+        }
         // A fresh ready = respawned sidecar (project switch) or first boot —
-        // reset the transcript so the new session starts clean.
-        setItems([]);
-        setApprovals([]);
-        activeTask.current = undefined;
+        // reset the agent session so the new session starts clean.
+        resetSession();
         setSessionInfo({ id: null, tokens: 0 });
-        setChatMode(false);
-        break;
-      }
-      case "user": {
-        // A new run supersedes any leftover "Build this plan" cue.
-        setItems((prev) => prev.filter((it) => it.k !== "build" && it.k !== "replan"));
-        const task = { k: "user" as const, text: String(ev.text) };
-        activeTask.current = task;
-        push(task);
-        setRunning(true);
-        runStart.current = Date.now();
         break;
       }
       case "state":
@@ -415,23 +283,8 @@ export default function App() {
         setPromptReq({ id: Number(ev.id), title: String(ev.title), secret: ev.secret === true });
         setPromptVal("");
         break;
-      case "table":
-        push({ k: "table", title: String(ev.title), rows: ev.rows as [string, string][] });
-        break;
       case "markdown":
         setDocView({ title: String(ev.title), text: String(ev.text) });
-        break;
-      case "diff_card":
-        push({ k: "diffcard", title: String(ev.title), diff: String(ev.diff) });
-        break;
-      case "error":
-        push({
-          k: "error",
-          text: String(ev.message ?? ev.text),
-          hint: ev.hint != null ? String(ev.hint) : undefined,
-          detail: ev.detail != null ? String(ev.detail) : undefined,
-          code: ev.code != null ? String(ev.code) : undefined,
-        });
         break;
       case "exit":
         void getCurrentWindow().close();
@@ -450,285 +303,28 @@ export default function App() {
         if (Array.isArray(ev.items)) setModelOpts(ev.items as string[]);
         break;
       case "setup_result": {
-        setObBusy(false);
+        setSetupBusy(false);
         if (ev.ok === true) {
-          setObStep("project");
-          setObKey("");
-          setObBase("");
-          setObError(null);
+          setSetupConnected(true);
+          setSetupKey("");
+          setSetupBase("");
+          setSetupError(null);
+          setReady((prev) => prev ? {
+            ...prev,
+            needsSetup: false,
+            provider: typeof ev.provider === "string" ? ev.provider : prev.provider,
+            model: typeof ev.model === "string" ? ev.model : prev.model,
+          } : prev);
         } else {
-          setObError(String(ev.error ?? "could not validate key"));
+          setSetupError(String(ev.error ?? "could not validate key"));
         }
         break;
       }
-      case "status":
-        setStatus(String(ev.message));
-        break;
-      case "think":
-        appendThink(String(ev.text));
-        break;
-      case "text":
-        // Text following a thinking block ends it.
-        closeThink();
-        appendText(String(ev.text));
-        setStatus(null);
-        break;
-      case "history": {
-        // Rebuild the transcript from a resumed session's stored messages.
-        const msgs =
-          (ev.messages as {
-            role: string;
-            content?: {
-              type?: string;
-              text?: string;
-              name?: string;
-              input?: Record<string, unknown>;
-              id?: string;
-              toolUseId?: string;
-              content?: unknown;
-              isError?: boolean;
-            }[];
-          }[]) ?? [];
-        const restored: Item[] = [];
-        const toolIdx = new Map<string, number>(); // tool_use id -> index in restored
-        for (const m of msgs) {
-          for (const b of m.content ?? []) {
-            if (b.type === "text" && b.text) {
-              restored.push(m.role === "user" ? { k: "user", text: b.text } : { k: "text", text: b.text });
-            } else if (b.type === "tool_use" && b.name) {
-              toolIdx.set(String(b.id), restored.length);
-              restored.push({ k: "tool", tool: b.name, arg: toolArg(b.input ?? {}), pending: false });
-            } else if (b.type === "tool_result") {
-              const i = toolIdx.get(String(b.toolUseId));
-              if (i !== undefined) {
-                const it = restored[i];
-                if (it.k === "tool") {
-                  restored[i] = {
-                    ...it,
-                    out: typeof b.content === "string" ? b.content : JSON.stringify(b.content ?? ""),
-                    isError: b.isError === true,
-                  };
-                }
-              }
-            }
-          }
-        }
-        setItems(restored);
-        break;
-      }
-      case "plan": {
-        const plan = { ...(ev.plan as Plan), amended: ev.amended === true };
-        // A re-emitted plan (user edited steps before approving, or a
-        // re-proposal) replaces the previous card rather than stacking.
-        setItems((prev) => {
-          const next = [...prev];
-          let idx = -1;
-          for (let i = next.length - 1; i >= 0; i--) {
-            if (next[i].k === "plan") { idx = i; break; }
-            if (next[i].k === "user" || next[i].k === "done") break;
-          }
-          if (idx >= 0) next[idx] = { k: "plan", plan };
-          else next.push({ k: "plan", plan });
-          return next;
-        });
-        break;
-      }
-      case "tool_start":
-        push({
-          k: "tool", tool: String(ev.tool),
-          arg: toolArg((ev.input as Record<string, unknown>) ?? {}),
-          pending: true, startedAt: Date.now(),
-        });
-        break;
-      case "tool_delta": {
-        // Live partial output from a running tool (e.g. run_command).
-        const delta = String(ev.text);
-        setItems((prev) => {
-          const next = [...prev];
-          for (let i = next.length - 1; i >= 0; i--) {
-            const it = next[i];
-            if (it.k === "tool" && it.pending && it.tool === ev.tool) {
-              next[i] = { ...it, out: (it.out ?? "") + delta };
-              return next;
-            }
-          }
-          return next;
-        });
-        break;
-      }
-      case "tool_end": {
-        const res = ev.result as { content?: string; isError?: boolean; diff?: string };
-        setItems((prev) => {
-          const next = [...prev];
-          for (let i = next.length - 1; i >= 0; i--) {
-            const it = next[i];
-            if (it.k === "tool" && it.pending && it.tool === ev.tool) {
-              next[i] = { ...it, pending: false, out: res.content, isError: res.isError, diff: res.diff };
-              return next;
-            }
-          }
-          return next;
-        });
-        setStatus("Thinking…");
-        break;
-      }
-      case "todo": {
-        // One checklist card per turn: update the last todos item in place
-        // instead of appending a new card for every write.
-        flushText();
-        closeThink();
-        const items = ev.items as Todo[];
-        setItems((prev) => {
-          const next = [...prev];
-          for (let i = next.length - 1; i >= 0; i--) {
-            const it = next[i];
-            if (it.k === "todos") {
-              next[i] = { ...it, items };
-              break;
-            }
-            if (it.k === "user" || it.k === "done") break;
-          }
-          if (!next.some((it) => it.k === "todos" && it.items === items)) next.push({ k: "todos", items });
-          // Tick the plan card's steps from the same checklist (same matching
-          // as persist_plan_file: step-N id or identical content).
-          for (let i = next.length - 1; i >= 0; i--) {
-            const it = next[i];
-            if (it.k === "plan") {
-              const stepStatus = it.plan.steps.map((s, si) => {
-                const t = items.find((t) => t.id === `step-${si + 1}` || t.content.trim() === s.trim());
-                return t ? t.status : "pending";
-              });
-              if (stepStatus.some((s) => s !== "pending")) {
-                next[i] = { k: "plan", plan: { ...it.plan, stepStatus } };
-              }
-              break;
-            }
-            if (it.k === "user" || it.k === "done") break;
-          }
-          return next;
-        });
-        break;
-      }
-      case "checkpoint": {
-        // Fold into the turn's existing checkpoint row — one ledger entry per
-        // run, latest seq, union of snapshotted paths (Cursor-style).
-        flushText();
-        closeThink();
-        const seq = Number(ev.seq);
-        const paths = (ev.paths as string[]) ?? [];
-        setItems((prev) => {
-          const next = [...prev];
-          for (let i = next.length - 1; i >= 0; i--) {
-            const it = next[i];
-            if (it.k === "checkpoint") {
-              next[i] = { ...it, seq, paths: Array.from(new Set([...it.paths, ...paths])) };
-              return next;
-            }
-            if (it.k === "user" || it.k === "done") break;
-          }
-          return [...next, { k: "checkpoint", seq, paths }];
-        });
-        break;
-      }
-      case "denied":
-        push({ k: "denied", tool: String(ev.tool), reason: String(ev.reason) });
-        break;
-      case "compacted":
-        push({ k: "note", text: `compacted context — ${ev.blocks} old result(s) summarized` });
-        break;
-      case "approval": {
-        const task = ev.kind === "plan" ? activeTask.current : undefined;
-        setApprovals((prev) => [
-          ...prev,
-          {
-            id: Number(ev.id), kind: ev.kind as "plan" | "tool",
-            summary: String(ev.summary), reason: ev.reason as string | undefined,
-            allowAlways: ev.allowAlways === true,
-            extraChoice: ev.extraChoice as { choice: string; label: string } | undefined,
-            steps: Array.isArray(ev.steps) ? (ev.steps as string[]) : undefined,
-            task,
-          },
-        ]);
-        break;
-      }
-      case "diff_review":
-        setDiffs((prev) => [
-          ...prev,
-          { id: Number(ev.id), path: String(ev.path), diff: String(ev.diff) },
-        ]);
-        break;
-      case "steer":
-        push({ k: "note", text: `steering: ${ev.text}`, steer: true });
-        break;
-      case "note":
-        push({ k: "note", text: String(ev.text) });
-        break;
-      case "mode": {
-        const m = String(ev.mode) === "chat";
-        setChatMode(m);
-        push({ k: "note", text: `mode: ${m ? "chat" : "code"}` });
-        break;
-      }
-      case "done": {
-        const r = ev.result as {
-          status: string; summary: string; filesChanged?: string[];
-          usage?: { inputTokens?: number; outputTokens?: number };
-        };
-        if (r.status === "cancelled") {
-          // Mark a text stream cut short by esc.
-          flushText();
-          setItems((prev) => {
-            const next = [...prev];
-            for (let i = next.length - 1; i >= 0; i--) {
-              const item = next[i];
-              if (item.k === "text") {
-                next[i] = { ...item, interrupted: true };
-                break;
-              }
-              if (next[i].k === "user" || next[i].k === "done") break;
-            }
-            return next;
-          });
-        }
-        lastDone.current = r.status;
-        push({
-          k: "done", status: r.status, summary: r.summary ?? "",
-          filesChanged: r.filesChanged ?? [],
-          secs: runStart.current ? Math.round((Date.now() - runStart.current) / 1000) : undefined,
-          tokens: r.usage ? (r.usage.inputTokens ?? 0) + (r.usage.outputTokens ?? 0) : undefined,
-        });
-        // Plan-only runs park here — the saved plan waits for "Build".
-        if (r.status === "plan_only") push({ k: "build" });
-        break;
-      }
-      case "idle": {
-        flushText();
-        if (thinkTimer.current) { clearTimeout(thinkTimer.current); flushThink(); }
-        closeThink();
-        stopRate();
-        activeTask.current = undefined;
-        setRunning(false);
-        setStatus(null);
-        // Auto-start the queued backlog as fresh sessions — but not after a
-        // cancellation: esc means stop, not advance.
-        if (lastDone.current === "completed" && queueRef.current.length > 0) {
-          const [next, ...rest] = queueRef.current;
-          setQueue(rest);
-          setTimeout(() => {
-            cmd("/new");
-            push({ k: "note", text: `queued: ${next}` });
-            setTimeout(() => {
-              lastSubmit.current = { text: next, planOnly: false };
-              void send({ type: "submit", text: next });
-            }, 120);
-          }, 120);
-        }
-        break;
-      }
-      case "usage":
+      default:
+        handleEvent(ev);
         break;
     }
-  }, [stopRate]);
+  }, [handleEvent, resetSession]);
 
   useEffect(() => {
     let buf = "";
@@ -772,26 +368,7 @@ export default function App() {
     if (el && stickBottom.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [items, approvals, status]);
 
-  // Queue persistence: one localStorage key per project, loaded on project
-  // switch; queueRef mirrors state so the idle handler can read it synchronously.
-  const queueKey = ready ? `dxxp_queue:${ready.project.name}` : null;
-  useEffect(() => {
-    queueRef.current = queue;
-  }, [queue]);
-  useEffect(() => {
-    if (queueKey) {
-      const saved = JSON.parse(localStorage.getItem(queueKey) ?? "[]") as string[];
-      setQueue(saved);
-      queueRef.current = saved;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueKey]);
-  useEffect(() => {
-    if (queueKey) localStorage.setItem(queueKey, JSON.stringify(queue));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueKey, queue]);
-
-  // Project root for worktrees and onboarding — the sidecar's cwd.
+  // Project root for worktrees and setup — the sidecar's cwd.
   useEffect(() => {
     if (!ready) return;
     let active = true;
@@ -945,7 +522,7 @@ export default function App() {
     setInput("");
     setCmdSel(0);
     if (text === "/clear") {
-      setItems([]);
+      clearSession();
       return;
     }
     if (text === "/exit") {
@@ -954,6 +531,10 @@ export default function App() {
     }
     if (text === "/settings") {
       setSettingsOpen(true);
+      return;
+    }
+    if (text === "/setup") {
+      openSetup();
       return;
     }
     if (submitAction === "queue") {
@@ -994,9 +575,13 @@ export default function App() {
       setSettingsOpen(true);
       return;
     }
+    if (name === "/setup") {
+      openSetup();
+      return;
+    }
     if (name === "/docs" || name === "/changelog" || name === "/help") setDocView({ title: "…", text: "" });
     void send({ type: "command", name });
-  }, []);
+  }, [openSetup]);
 
   useEffect(() => {
     if (settingsOpen) {
@@ -1079,34 +664,7 @@ export default function App() {
     void send({ type: "prompt_submit", id: p.id, text: promptVal });
   };
 
-  const answer = (id: number, choice: string, steps?: string[]) => {
-    const ap = approvals.find((a) => a.id === id);
-    setApprovals((prev) => prev.map((a) => (a.id === id ? { ...a, answered: choice } : a)));
-    void send({ type: "approve", id, choice, plan: steps ? { steps } : undefined });
-    if (ap?.task) {
-      // Answered plans fold into a summary line; a denial adds a "Re-plan" cue.
-      setItems((prev) => {
-        let taskIndex = prev.length - 1;
-        let planIndex = -1;
-        for (; taskIndex >= 0; taskIndex--) {
-          const item = prev[taskIndex];
-          if (item.k === "user" || item.k === "done") break;
-          if (item.k === "plan" && planIndex === -1) planIndex = taskIndex;
-        }
-        if (prev[taskIndex] !== ap.task) return prev;
-        const next = [...prev];
-        const plan = prev[planIndex];
-        if (plan?.k === "plan") next[planIndex] = { k: "plan", plan: { ...plan.plan, collapsed: true } };
-        if (choice === "n") next.push({ k: "replan" });
-        return next;
-      });
-    }
-  };
 
-  const decideDiff = (id: number, decision: string) => {
-    setDiffs((prev) => prev.map((d) => (d.id === id ? { ...d, decided: decision } : d)));
-    void send({ type: "diff_decide", id, decision });
-  };
 
   // ⌘K/Ctrl+K toggles the session palette; Esc closes it from anywhere.
   useEffect(() => {
@@ -1131,7 +689,7 @@ export default function App() {
   }, [ready, palOpen, sessMenu]);
 
   // Boot hand-off: when ready lands, the boot mark fades/scales out over
-  // ~300ms while the hero fades in, then unmounts.
+  // ~300ms while the workspace fades in, then unmounts.
   useEffect(() => {
     if (ready) {
       const t = setTimeout(() => setBootGone(true), 300);
@@ -1286,7 +844,7 @@ export default function App() {
         }
       } },
     { id: "project", label: "Open a project…", group: "Session", action: () => { setSettingsOpen(false); openProject(); } },
-    { id: "setup", label: "Run setup…", group: "Session", action: () => cmd("/setup") },
+    { id: "setup", label: "Run setup…", group: "Session", action: () => { setSettingsOpen(false); openSetup(); } },
     { id: "resume", label: "Resume a session…", group: "Session", action: () => { setSettingsOpen(false); setPalOpen(true); } },
     { id: "compact", label: "Compact context", group: "Session", action: () => cmd("/compact") },
     { id: "undo", label: "Undo checkpoint", group: "Session", action: () => cmd("/undo") },
@@ -1329,7 +887,7 @@ export default function App() {
     }
   };
 
-  const idle = !items.some((it) => it.k !== "note") && approvals.length === 0 && !onboarding;
+  const idle = !items.some((it) => it.k !== "note") && approvals.length === 0 && !setupOpen;
   useLayoutEffect(() => {
     const el = composerRef.current;
     if (!el) return;
@@ -1430,7 +988,7 @@ export default function App() {
             </ScrollArea>
         </DesktopDialog>
       )}
-      {ready && !onboarding && (
+      {ready && !setupOpen && (
         <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
           <div className="rail-brand" data-tauri-drag-region>
             <Logo className="logo-mark" />
@@ -1771,7 +1329,7 @@ export default function App() {
       <div className={`main${idle ? " idle" : ""}`}>
       <header className={`header${IS_MAC ? " mac" : ""}`} data-tauri-drag-region>
         <div className="hctx" data-tauri-drag-region>
-          {!onboarding && !ready && <Logo className="logo-mark" />}
+          {!setupOpen && !ready && <Logo className="logo-mark" />}
         </div>
         <span className="spacer" />
         {ready && !IS_MAC && (
@@ -1896,299 +1454,42 @@ export default function App() {
           <Md className="doc-body text" text={docView.text} />
         </DesktopDialog>
       )}
-      {onboarding && !settingsOpen && !docView && (
-        <section className="onboarding" aria-labelledby="ob-title">
-          <div className="ob-frame">
-            <header className="ob-header">
-              <div className="ob-brand"><Logo className="ob-mark" /><span>Set up DxxpCode</span></div>
-              <span className="ob-step-label">{obStep === "first" ? "Setup complete · Optional task" : `Step ${obPhase + 1} of ${ONBOARDING_PHASES.length}`}</span>
-            </header>
-            <ol className="ob-progress" aria-label="Setup progress">
-              {ONBOARDING_PHASES.map((phase, i) => (
-                <li key={phase} aria-current={i === obPhase ? "step" : undefined} data-state={i < obPhase ? "complete" : i === obPhase ? "current" : "upcoming"}>
-                  <span className="ob-phase-number" aria-hidden="true">{i < obPhase ? <Check size={12} /> : i + 1}</span>
-                  <span>{phase}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="ob-content" key={obStep}>
-              <h1 className="ob-title" id="ob-title" ref={obTitleRef} tabIndex={-1}>
-                {{
-                  welcome: "Your coding agent, on your desktop.",
-                  pick: "Connect a provider.",
-                  key: `${obSelected?.name ?? "Provider"} API key`,
-                  project: "Choose your project.",
-                  first: "Try your first task.",
-                }[obStep]}
-              </h1>
-              <p className="ob-desc">
-                {{
-                  welcome: "Local. Private. Yours.",
-                  pick: "Choose the model provider you want to work with.",
-                  key: "Enter your provider’s API key to continue.",
-                  project: "Choose the folder DxxpCode will work in.",
-                  first: ready?.provider === "mock" ? "Optional. Try a scripted reply in demo mode." : "Optional. Start with a small task in this project.",
-                }[obStep]}
-              </p>
-              {obStep === "welcome" && (
-                <p className="ob-hint">Connect your own provider, choose a project, and start coding. You can re-run setup anytime with /setup or Settings → Run setup.</p>
-              )}
-              {obStep === "pick" && (
-                <>
-                  <div className="ob-providers" aria-label="Providers">
-                    {ONBOARDING_PROVIDERS.filter((p) => OB_MAIN.includes(p.id)).map((p) => (
-                      <button key={p.id} className="ob-prov" disabled={obBusy} onClick={() => chooseObProvider(p.id)}>
-                        <span className="ob-prov-copy"><span className="ob-prov-name">{p.name}</span><span className="ob-prov-desc">{p.desc}</span></span>
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                  <button className="ob-more" disabled={obBusy} aria-expanded={obMore} aria-controls="ob-other-providers" onClick={() => setObMore((m) => !m)}>
-                    {obMore ? "Fewer providers" : "More providers"}<ChevronDown size={14} className={obMore ? "up" : ""} aria-hidden="true" />
-                  </button>
-                  {obMore && (
-                    <div className="ob-providers ob-other-providers" id="ob-other-providers">
-                      {ONBOARDING_PROVIDERS.filter((p) => !OB_MAIN.includes(p.id)).map((p) => (
-                        <button key={p.id} className="ob-prov" disabled={obBusy} onClick={() => chooseObProvider(p.id)}>
-                          <span className="ob-prov-copy"><span className="ob-prov-name">{p.name}</span><span className="ob-prov-desc">{p.desc}</span></span>
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="ob-demo">
-                    <button className="ob-more" disabled={obBusy} onClick={() => { setObBusy(true); setObError(null); void send(onboardingSetup("mock")); }}>
-                      {obBusy ? "Opening demo…" : "Explore demo mode"}<ArrowRight size={14} aria-hidden="true" />
-                    </button>
-                    <p className="ob-hint">No API key required. Scripted replies only; no files are read or changed.</p>
-                  </div>
-                </>
-              )}
-              {obStep === "key" && (
-                <form id="ob-key-form" aria-busy={obBusy} onSubmit={(e) => { e.preventDefault(); submitObKey(); }}>
-                  <div className="ob-field">
-                    <div className="ob-field-heading">
-                      <label htmlFor="ob-key">API key</label>
-                      {obSelected?.keyUrl && (
-                        <a className="ob-help-link" href={obSelected.keyUrl} target="_blank" rel="noreferrer" onClick={(e) => {
-                          e.preventDefault();
-                          setObHelpError(null);
-                          void openUrl(obSelected.keyUrl!).catch(() => setObHelpError(`Open your browser and visit ${obSelected.keyUrl}`));
-                        }}>Get an API key<ExternalLink size={12} aria-hidden="true" /></a>
-                      )}
-                    </div>
-                    <div className="ob-keywrap">
-                      <input
-                        className="ob-input mono"
-                        id="ob-key"
-                        type="password"
-                        autoFocus
-                        autoComplete="off"
-                        spellCheck={false}
-                        disabled={obBusy}
-                        aria-invalid={Boolean(obError)}
-                        aria-describedby={obError ? "ob-key-hint ob-error" : "ob-key-hint"}
-                        placeholder={{ anthropic: "sk-ant-…", openrouter: "sk-or-…", groq: "gsk_…", xai: "xai-…" }[obProvider] ?? "Paste your API key"}
-                        value={obKey}
-                        onChange={(e) => { setObKey(e.target.value.trim()); setObError(null); }}
-                      />
-                    </div>
-                    <p className="ob-hint" id="ob-key-hint">Stored on this machine. Validated with your provider before it’s saved.</p>
-                  </div>
-                  {obHelpError && <p className="ob-error" role="alert">{obHelpError}</p>}
-                  {obProvider === "custom" && (
-                    <div className="ob-field">
-                      <label htmlFor="ob-base">Base URL</label>
-                      <input
-                        className="ob-input mono"
-                        id="ob-base"
-                        type="url"
-                        autoComplete="off"
-                        spellCheck={false}
-                        disabled={obBusy}
-                        aria-describedby="ob-base-hint"
-                        placeholder="https://api.openai.com/v1"
-                        value={obBase}
-                        onChange={(e) => setObBase(e.target.value)}
-                      />
-                      <p className="ob-hint" id="ob-base-hint">Your OpenAI-compatible endpoint. Leave blank to use api.openai.com.</p>
-                    </div>
-                  )}
-                  {obBusy && <p className="ob-validation" role="status">Validating your API key…</p>}
-                </form>
-              )}
-              {(obStep === "project" || obStep === "first") && (
-                <div className="ob-project">
-                  <Folder size={18} aria-hidden="true" />
-                  <div className="ob-project-copy">
-                    <div className="ob-project-name">{ready?.project.name ?? "Current project"}</div>
-                    <div className="ob-project-path mono">{projectPath || "Loading project path…"}</div>
-                  </div>
-                </div>
-              )}
-              {obStep === "project" && (
-                <>
-                  <button className="ob-more" onClick={openProject}>Choose another folder<ArrowRight size={14} aria-hidden="true" /></button>
-                  <p className="ob-hint">You can switch projects anytime in Settings.</p>
-                </>
-              )}
-              {obStep === "first" && (
-                <div className="ob-panel">
-                  <div className="ob-panel-title">{ready?.provider === "mock" ? "Example task" : "Write a summary file"}</div>
-                  <p className="ob-panel-sub">Create <code>DXXPCODE.md</code> with a one-sentence summary of the project above.</p>
-                  <p className="ob-hint">{ready?.provider === "mock" ? "Demo mode only returns scripted replies. This example will not read or change your project." : "DxxpCode will read this project and use your existing approval settings for any changes."}</p>
-                </div>
-              )}
-              {obError && <p className="ob-error" id="ob-error" role="alert">{obError}</p>}
-            </div>
-            <footer className="ob-footer">
-              {obStep === "welcome" ? (
-                <button className="btn ghost ob-skip" onClick={() => setOnboarding(false)}>Skip for now</button>
-              ) : (
-                <button className="btn ghost ob-back" disabled={obBusy} onClick={() => { setObStep(onboardingBack(obStep)); setObError(null); setObHelpError(null); }}><ArrowLeft size={14} aria-hidden="true" />Back</button>
-              )}
-              <div className="ob-footer-actions">
-                {obStep === "welcome" && <button className="btn primary" onClick={() => setObStep("pick")}>Get started<ArrowRight size={14} aria-hidden="true" /></button>}
-                {obStep === "pick" && <span className="ob-footer-hint">Choose a provider above</span>}
-                {obStep === "key" && <button className="btn primary ob-continue" type="submit" form="ob-key-form" disabled={!obKey.trim() || obBusy}>{obBusy ? "Validating…" : "Continue"}<ArrowRight size={14} aria-hidden="true" /></button>}
-                {obStep === "project" && <button className="btn primary" onClick={() => setObStep("first")}>Use this project<ArrowRight size={14} aria-hidden="true" /></button>}
-                {obStep === "first" && (
-                  <>
-                    <button className="btn ghost" onClick={() => setOnboarding(false)}>Not now</button>
-                    <button className="btn primary" onClick={() => {
-                      setOnboarding(false);
-                      void send({ type: "submit", text: "Create a file named DXXPCODE.md in this project containing a one-sentence summary of what this project does." });
-                    }}>{ready?.provider === "mock" ? "Try demo prompt" : "Run first task"}<ArrowRight size={14} aria-hidden="true" /></button>
-                  </>
-                )}
-              </div>
-            </footer>
-          </div>
-        </section>
+      {setupOpen && !docView && (
+        <SetupSheet
+          ready={ready}
+          projectPath={projectPath}
+          provider={setupProvider}
+          apiKey={setupKey}
+          baseUrl={setupBase}
+          busy={setupBusy}
+          error={setupError}
+          connected={setupConnected}
+          onProviderChange={(provider) => { setSetupProvider(provider); setSetupError(null); setSetupConnected(false); }}
+          onApiKeyChange={(key) => { setSetupKey(key); setSetupError(null); setSetupConnected(false); }}
+          onBaseUrlChange={setSetupBase}
+          onValidate={submitSetupKey}
+          onDemo={() => { setSetupBusy(true); setSetupError(null); void send(setupConnection("mock")); }}
+          onChooseProject={openProject}
+          onClose={() => setSetupOpen(false)}
+          returnFocusRef={taRef}
+        />
       )}
-      <div className="transcript" ref={scrollRef} onScroll={onTranscriptScroll} style={settingsOpen ? { visibility: "hidden" } : undefined}>
-        {(!ready || !bootGone) && (
-          <div className={`boot${ready ? " out" : ""}`}>
-            <div className="boot-logo">
-              <Logo className="boot-mark" />
-              <Logo className="boot-shine" />
-            </div>
-            <span className="boot-word">starting engine…</span>
-          </div>
-        )}
-        {idle && ready && bootGone && (
-          <div className="hero">
-            <Logo className="hero-mark" />
-            <div className="hero-title">What should we build in
-              <button className="hero-proj" title="Change project" onClick={openProject}>
-                {ready.project.name}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-              </button>?
-            </div>
-          </div>
-        )}
-        {turns.map((turn, ti) => (
-          <div className="turn" key={ti}>
-            {turn.map((seg, si) =>
-              Array.isArray(seg) ? (
-                <TGroup key={`g${si}`} seg={seg} running={running} lastIdx={items.length - 1} onCmd={cmd} />
-              ) : (
-                <ItemView key={seg.idx} item={seg.item} toolCount={turnTools.get(seg.idx)} onCmd={cmd} />
-              ),
-            )}
-          </div>
-        ))}
-        {running && !thinking && !approvals.some((a) => !a.answered) && !diffs.some((d) => !d.decided) && (
-          <div className="workline row">
-            <span className="think-shimmer">Working…</span>
-            {lastTool && <span className="workline-tool">{lastTool}</span>}
-          </div>
-        )}
-        {approvals.map((a) => (
-          a.answered ? (
-            <div className={`dresolved row${a.answered === "n" ? " deny" : " ok"}`} key={`ap${a.id}`}>
-              <span className="dres-mark">{a.answered === "n" ? "✗" : "✓"}</span>
-              {a.answered === "n" ? "Denied" : a.answered === "a" ? "Always allow" : a.answered === "s" ? "Approved + saved" : "Allowed"}
-              {a.tool && <span className="dres-tool">{TOOL_DISPLAY[a.tool] ?? a.tool}</span>}
-            </div>
-          ) : (
-            <div className="row decision decision-card" key={`ap${a.id}`} data-pending-review="approval" tabIndex={-1}>
-              <div className="dec-head">
-                <span className="dec-mark"><ListChecks size={12} /></span>
-                <span className="dec-titleblock">
-                  <span className="dec-title">{a.kind === "plan" ? "Plan approval" : "Approval required"}</span>
-                  {a.task && <span className="dec-meta" title={a.task.text}>{a.task.text}</span>}
-                  {a.tool && <span className="dec-meta">{TOOL_DISPLAY[a.tool] ?? a.tool}</span>}
-                </span>
-                <span className="dec-status">Waiting</span>
-              </div>
-              {a.kind === "plan" && a.steps ? (
-                <PlanApproval
-                  summary={a.summary}
-                  steps={a.steps}
-                  extraChoice={a.extraChoice}
-                  onAnswer={(choice, steps) => answer(a.id, choice, steps)}
-                />
-              ) : (
-                <>
-                  <div className="dec-body">
-                    <ApprovalSummary text={a.summary} kind={a.kind} />
-                    {a.reason && <div className="reason">Reason: {a.reason}</div>}
-                  </div>
-                  <div className="dec-acts">
-                    <button className="pill allow" onClick={() => answer(a.id, "y")}>Allow once</button>
-                    <button className="pill deny" onClick={() => answer(a.id, "n")}>Deny</button>
-                    {(a.allowAlways || a.extraChoice) && <span className="dec-sep" />}
-                    {a.allowAlways && <button className="pill ghost" onClick={() => answer(a.id, "a")}>Always allow</button>}
-                    {a.extraChoice && <button className="pill ghost" onClick={() => answer(a.id, a.extraChoice!.choice)}>{a.extraChoice.label}</button>}
-                  </div>
-                </>
-              )}
-            </div>
-          )
-        ))}
-        {diffs.map((d) => {
-          const st = diffStats(d.diff);
-          if (d.decided) {
-            return (
-              <div className={`dresolved row${d.decided === "discard" ? " deny" : " ok"}`} key={`df${d.id}`}>
-                <span className="dres-mark">{d.decided === "discard" ? "✗" : "✓"}</span>
-                {d.path.split("/").pop()} {d.decided === "discard" ? "discarded" : "applied"}
-                <span className="dres-tool">+{st.add} −{st.del}</span>
-              </div>
-            );
-          }
-          return (
-            <div className="row decision decision-card" key={`df${d.id}`} data-pending-review="diff" tabIndex={-1}>
-              <div className="dec-head">
-                <span className="dec-mark"><Files size={12} /></span>
-                <span className="dec-titleblock">
-                  <span className="dec-title">Review change</span>
-                  <span className="dec-meta" title={d.path}>{d.path}</span>
-                </span>
-                <span className="diffstat dec-diffstat"><span className="ds-add">+{st.add}</span><span className="ds-del">−{st.del}</span></span>
-                <span className="dec-status">Pending</span>
-              </div>
-              <div className="dec-body dec-diff"><Diff diff={d.diff} /></div>
-              <div className="dec-acts">
-                <button className="pill allow" onClick={() => decideDiff(d.id, "apply")}>Apply</button>
-                <button className="pill deny" onClick={() => decideDiff(d.id, "discard")}>Discard</button>
-                <span className="dec-sep" />
-                <button className="pill ghost" onClick={() => decideDiff(d.id, "apply_all")}>Apply all</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <AgentConversation
+        ready={ready}
+        bootGone={bootGone}
+        idle={idle}
+        items={items}
+        approvals={approvals}
+        diffs={diffs}
+        running={running}
+        scrollRef={scrollRef}
+        onScroll={onTranscriptScroll}
+        onCmd={cmd}
+        onAnswer={answer}
+        onDecideDiff={decideDiff}
+      />
 
-      {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) || queue.length > 0) && (
-        <div className="statusline">
-          <span className="statusline-act">
-            {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)) && <><span className="pulse" /><span className="statustext">{approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) ? "Waiting for approval…" : status}</span>{tokRate > 0 && <span className="tokrate">{tokRate} tok/s</span>}</>}
-            {queue.length > 0 && <span className="queuecount">{queue.length} queued</span>}
-          </span>
-        </div>
-      )}
+
 
       {menu && (
         <div className="menu-card">
@@ -2232,191 +1533,42 @@ export default function App() {
           </div>
         </div>
       )}
-      <div className="composer" ref={composerRef}>
-        {palette.length > 0 && (
-          <div className="palette" ref={suggestionsRef}>
-            {palette.map((c, i) => (
-              <button
-                key={c.name}
-                className={`palette-row${i === Math.min(cmdSel, palette.length - 1) ? " sel" : ""}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  setInput(c.name);
-                  setCmdSel(0);
-                  taRef.current?.focus();
-                }}
-              >
-                <span className="mono pcmd">{c.name}</span>
-                <span className="pdesc">{c.desc}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {palette.length === 0 && files.length > 0 && (
-          <div className="palette" ref={suggestionsRef}>
-            {files.map((f, i) => (
-              <button
-                key={f.name}
-                className={`palette-row${i === Math.min(cmdSel, files.length - 1) ? " sel" : ""}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  completeMention(f.name);
-                }}
-              >
-                <span className="mono pcmd">{f.name}</span>
-                <span className="pdesc">{f.desc}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {queue.length > 0 && (
-          <div className="queuelist">
-            {queue.map((text, i) => (
-              <div className="queuerow" key={`${i}-${text.slice(0, 12)}`}>
-                <span className="qlabel mono">{i === 0 ? "next" : `+${i}`}</span>
-                <span className="qtext truncate">{text}</span>
-                {ready?.project.git && (
-                  <button
-                    className="qdrop"
-                    title="Run now in a git worktree"
-                    onClick={() => void startParallel(text, i)}
-                  >
-                    <GitBranch size={11} />
-                  </button>
-                )}
-                <button
-                  className="qdrop"
-                  title="Drop from queue"
-                  onClick={() => setQueue((q) => q.filter((_, j) => j !== i))}
-                >
-                  <X size={11} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        {wtasks.some((w) => w.phase !== "merged" && w.phase !== "discarded") && (
-          <div className="queuelist">
-            {wtasks
-              .filter((w) => w.phase !== "merged" && w.phase !== "discarded")
-              .map((w) => (
-                <div className="queuerow workerrow" key={w.id}>
-                  <span className="qlabel mono">{w.phase === "running" ? "‖" : w.phase === "done" ? "✓" : "×"}</span>
-                  <span className="qtext truncate">{w.text}</span>
-                  {w.phase === "running" && (
-                    <>
-                      <span className="wstatus mono truncate">{w.status}</span>
-                      <button className="qdrop" title="Stop + discard worktree" onClick={() => stopWorker(w.id)}>
-                        <X size={11} />
-                      </button>
-                    </>
-                  )}
-                  {w.phase === "done" && (
-                    <>
-                      <button className="wact mono" onClick={() => void resolveWorker(w.id, true)}>merge</button>
-                      <button className="wact mono" onClick={() => void resolveWorker(w.id, false)}>discard</button>
-                    </>
-                  )}
-                  {w.phase === "failed" && (
-                    <button className="wact mono" title={w.result} onClick={() => void resolveWorker(w.id, false)}>discard</button>
-                  )}
-                </div>
-              ))}
-          </div>
-        )}
-        <div className="composer-stack">
-        <div className="inputbox">
-          <textarea
-            ref={taRef}
-            rows={2}
-            autoFocus
-            aria-label={chatMode ? "Codebase question" : "Task prompt"}
-            placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task to plan…" : "Describe a task…"}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
-              const rows = palette.length > 0 ? palette.length : files.length;
-              if (rows > 0 && e.key === "ArrowDown") {
-                e.preventDefault();
-                setCmdSel((s) => (s + 1) % rows);
-              } else if (rows > 0 && e.key === "ArrowUp") {
-                e.preventDefault();
-                setCmdSel((s) => (s - 1 + rows) % rows);
-              } else if (e.key === "Tab" && e.shiftKey) {
-                // ⇧Tab cycles plan mode (plan → approve → build).
-                e.preventDefault();
-                setPlanMode((v) => !v);
-              } else if (e.key === "Tab" && files.length > 0) {
-                e.preventDefault();
-                completeMention(files[Math.min(cmdSel, files.length - 1)].name);
-                setCmdSel(0);
-              } else if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              } else if (e.key === "Escape") {
-                if (palette.length > 0 || files.length > 0) {
-                  setFileSugs({ id: -1, items: [] });
-                  if (palette.length > 0) setInput("");
-                } else if (running) void send({ type: "cancel" });
-              }
-            }}
-          />
-          <div className="composer-toolbar">
-            <div className="composer-controls">
-              {ready && (
-                <>
-                  <ComposerSelector
-                    model={ready.model} models={modelOpts} provider={ready.provider}
-                    effort={ready.effort ?? "default"} disabled={running || onboarding}
-                    disabledReason={running ? "Available after this run" : "Complete setup to change model and effort"}
-                    onModelsOpen={() => void send({ type: "command", name: "/models" })}
-                    onModelChange={(v) => void send({ type: "command", name: `/model ${v}` })}
-                    onCustomModel={() => cmd("/model")}
-                    onEffortChange={(v) => void send({ type: "command", name: `/effort ${v}` })}
-                    onCommit={() => taRef.current?.focus()}
-                  />
-                  <span className="composer-divider" aria-hidden="true" />
-                  <PermissionSelector
-                    mode={ready.mode} plan={planMode} disabled={onboarding} planLocked={running}
-                    onChange={(v) => void send({ type: "command", name: `/approval ${v}` })}
-                    onPlanChange={setPlanMode}
-                    onCommit={() => taRef.current?.focus()}
-                  />
-                  {ready.variant && (
-                    <>
-                      <span className="composer-divider" aria-hidden="true" />
-                      <span className="composer-variant" title={`Model variant: ${ready.variant}`}>{ready.variant}</span>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="composer-actions">
-              {running && <Button variant="ghost" size="icon" className="composer-stop" aria-label="Stop task" title="Stop task (Esc)" onClick={() => void send({ type: "cancel" })}><Square size={13} /></Button>}
-              <Button size="icon" className="composer-submit" aria-label={submitLabel} title={submitLabel} disabled={!ready || !input.trim()} onClick={() => { submit(); taRef.current?.focus(); }}>
-                {submitAction === "queue" ? <ListEnd size={16} /> : submitAction === "complete" ? <CornerDownLeft size={16} /> : <ArrowUp size={17} />}
-              </Button>
-            </div>
-          </div>
-        </div>
-        {ready && (
-          <div className="composer-tray">
-            <button type="button" className="tray-item" aria-label={`Change project: ${ready.project.name}`} title="Change project" onClick={openProject}>
-              <Folder size={12} />
-              <span className="tray-label">{ready.project.name}</span>
-              <ChevronDown size={11} className="tray-chevron" />
-            </button>
-            {ready.project.git && (
-              <span className="tray-item static" title={ready.project.git.dirty ? `On ${ready.project.git.branch} · uncommitted changes` : `On ${ready.project.git.branch}`}>
-                <GitBranch size={12} />
-                <span className="tray-label mono">{ready.project.git.branch}{ready.project.git.dirty ? "*" : ""}</span>
-              </span>
-            )}
-          </div>
-        )}
-        </div>
-      </div>
+      <AgentComposer
+        ready={ready}
+        input={input}
+        setInput={setInput}
+        chatMode={chatMode}
+        planMode={planMode}
+        setPlanMode={setPlanMode}
+        running={running}
+        setupOpen={setupOpen}
+        palette={palette}
+        files={files}
+        cmdSel={cmdSel}
+        setCmdSel={setCmdSel}
+        submit={submit}
+        submitAction={submitAction}
+        submitLabel={submitLabel}
+        completeMention={completeMention}
+        clearSuggestions={() => setFileSugs({ id: -1, items: [] })}
+        queue={queue}
+        setQueue={setQueue}
+        workers={wtasks}
+        startParallel={startParallel}
+        stopWorker={stopWorker}
+        resolveWorker={resolveWorker}
+        modelOpts={modelOpts}
+        sendCommand={(name) => void send({ type: "command", name })}
+        runBuiltin={cmd}
+        openProject={openProject}
+        cancelRun={() => void send({ type: "cancel" })}
+        taRef={taRef}
+        composerRef={composerRef}
+        suggestionsRef={suggestionsRef}
+        status={status}
+        tokenRate={tokRate}
+        waitingForReview={approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)}
+      />
       </div>
     </div>
   );

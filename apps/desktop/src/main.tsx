@@ -1,9 +1,12 @@
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/inter";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+
+document.documentElement.dataset.platform = navigator.userAgent.includes("Macintosh")
+  ? "mac"
+  : navigator.userAgent.includes("Windows")
+    ? "windows"
+    : "linux";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

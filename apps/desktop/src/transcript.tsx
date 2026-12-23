@@ -356,8 +356,8 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
 type Grouped = { idx: number; item: Item };
 
 // Turn = a user prompt plus everything until the next one — rendered in a
-// `.turn` wrapper so prompts read as separators and whitespace does the
-// grouping, Codex-style.
+// turn wrapper so prompts read as separators and whitespace does the
+// grouping.
 export function groupTurns(segs: (Grouped | Grouped[])[]): (Grouped | Grouped[])[][] {
   const turns: (Grouped | Grouped[])[][] = [[]];
   for (const s of segs) {
@@ -401,7 +401,7 @@ export function PlanApproval({
   const finalSteps = () => edited.map((s) => s.trim()).filter(Boolean);
   return (
     <>
-      <div className="dec-body">
+      <div className="agent-review-body">
         {summary && <Md className="plan-summary text" text={summary} />}
         <ol className="plan-edit">
           {edited.map((s, i) => (
@@ -426,12 +426,11 @@ export function PlanApproval({
         </ol>
         <button className="plan-edit-add" onClick={() => setEdited((cur) => [...cur, ""])}>+ add step</button>
       </div>
-      <div className="dec-acts">
-        <button className="pill allow" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
-        <button className="pill deny" onClick={() => onAnswer("n", [])}>Deny</button>
-        {extraChoice && <span className="dec-sep" />}
+      <div className="agent-review-actions">
+        <button className="agent-action primary" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
+        <button className="agent-action danger" onClick={() => onAnswer("n", [])}>Deny</button>
         {extraChoice && (
-          <button className="pill ghost" onClick={() => onAnswer(extraChoice.choice, finalSteps())}>
+          <button className="agent-action quiet" onClick={() => onAnswer(extraChoice.choice, finalSteps())}>
             {extraChoice.label}
           </button>
         )}

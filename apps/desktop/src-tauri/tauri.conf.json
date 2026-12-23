@@ -8,6 +8,7 @@
     "devUrl": "http://localhost:5173"
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
         "title": "dxxpcode",
@@ -15,7 +16,13 @@
         "height": 700,
         "decorations": false,
         "titleBarStyle": "Overlay",
-        "hiddenTitle": true
+        "hiddenTitle": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["liquidGlassRegular", "underWindowBackground", "mica"],
+          "state": "followsWindowActiveState",
+          "radius": 14
+        }
       }
     ]
   },
