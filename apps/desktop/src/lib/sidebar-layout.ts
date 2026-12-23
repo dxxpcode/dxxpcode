@@ -1,4 +1,4 @@
-export const COLLAPSED_RAIL_WIDTH = 52;
+export const COLLAPSED_RAIL_WIDTH = 64;
 export const MIN_RAIL_WIDTH = 248;
 export const MAX_RAIL_WIDTH = 400;
 export const DEFAULT_RAIL_WIDTH = 288;

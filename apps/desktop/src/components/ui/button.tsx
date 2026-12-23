@@ -4,11 +4,11 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] font-normal transition-colors duration-150 cursor-pointer disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] font-normal transition-colors duration-150 cursor-pointer disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]",
   {
     variants: {
       variant: {
-        default: "bg-[var(--text)] text-[var(--bg)] hover:opacity-85",
+        default: "[background:var(--accent-gradient)] text-white border border-[rgb(147_132_255/.45)] hover:opacity-85",
         secondary: "bg-[var(--surface2)] text-[var(--text)] hover:bg-[var(--surface3)]",
         ghost: "text-[var(--dim)] hover:bg-[var(--surface2)] hover:text-[var(--text)]",
         outline: "border border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface2)]",

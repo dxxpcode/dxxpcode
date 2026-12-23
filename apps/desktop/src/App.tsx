@@ -5,21 +5,21 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, Cpu, Palette, History, Info, ListEnd, GitBranch, PanelLeft, ArrowUp, CornerDownLeft, ArrowLeft, ArrowRight, Check, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2, House, FileText, Paperclip, Wrench } from "lucide-react";
+import { Plus, Search, Minus, Square, X, ChevronDown, Folder, SlidersHorizontal, Cpu, Palette, History, Info, ListEnd, GitBranch, PanelLeft, ArrowUp, CornerDownLeft, ArrowLeft, ArrowRight, Check, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2, House, FileText, Paperclip, Wrench } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import QRCode from "qrcode";
 import type { Approval, Item, MenuState, Plan, PromptState, ReadyInfo, Todo } from "./types";
 import { closePartialMd, md } from "./lib/markdown";
-import { ItemView, TGroup, ApprovalSummary, PlanApproval, Diff, diffStats, groupTurns, groupItems, Logo, XavierMark, Md } from "./transcript";
+import { ItemView, TGroup, ApprovalSummary, PlanApproval, Diff, diffStats, groupTurns, groupItems, Logo, Md } from "./transcript";
 import { ComposerSelector } from "./components/composer-selector";
 import { PermissionSelector } from "./components/permission-selector";
 import { PERMISSION_OPTIONS, permissionMode, permissionOption } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { EFFORT_LEVELS, displayModel, displayProvider, effortOption } from "./lib/composer-selector";
 import { TOOL_DISPLAY, toolArg } from "./types";
-import { clampRailWidth, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
+import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
 import { composerAction } from "./lib/composer-layout";
 import { ONBOARDING_PHASES, ONBOARDING_PROVIDERS, onboardingBack, onboardingPhase, onboardingSetup } from "./lib/onboarding-layout";
 import type { OnboardingStep } from "./lib/onboarding-layout";
@@ -151,7 +151,6 @@ export default function App() {
     return saved === null ? window.innerWidth > 680 : saved !== "0";
   });
   const [railWidth, setRailWidth] = useState(() => clampRailWidth(Number(localStorage.getItem("railWidth") ?? DEFAULT_RAIL_WIDTH)));
-  const [projectExpanded, setProjectExpanded] = useState(() => localStorage.getItem("railProjectExpanded") !== "0");
   const [railResizing, setRailResizing] = useState(false);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const railIsOverlay = windowWidth <= 680;
@@ -219,9 +218,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("railWidth", String(railWidth));
   }, [railWidth]);
-  useEffect(() => {
-    localStorage.setItem("railProjectExpanded", projectExpanded ? "1" : "0");
-  }, [projectExpanded]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -1430,12 +1426,20 @@ export default function App() {
         </DesktopDialog>
       )}
       {ready && !onboarding && (
-        <aside className="workspace-nav" aria-label="Workspace">
-          <div className="workspace-brand" data-tauri-drag-region>
-            <XavierMark />
-            <span>Xavier</span>
+        <aside className="sidebar" data-expanded={railOpen || undefined} id="workspace-sidebar" aria-label="Workspace" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
+          <div className="sidebar-brand" data-tauri-drag-region>
+            <div className="sidebar-brand-copy">
+              <Logo className="sidebar-logo" />
+              <span>DxxpCode</span>
+            </div>
+            <Button variant="ghost" size="icon" className="rail-toggle" aria-label={railOpen ? "Collapse sidebar" : "Expand sidebar"} title={IS_MAC ? "Toggle sidebar (⌘B)" : "Toggle sidebar (Ctrl B)"} onClick={() => {
+              setRailOpen((open) => !open);
+              if (railOpen) sessionsToggleRef.current?.focus();
+            }}>
+              <PanelLeft size={15} />
+            </Button>
           </div>
-          <nav aria-label="Workspace navigation">
+          <nav className="sidebar-nav" aria-label="Workspace navigation">
             <Button variant="ghost" className="workspace-link" aria-current="page" aria-label="Home" title="Home" onClick={() => {
               if (railIsOverlay) setRailOpen(false);
               scrollRef.current?.scrollTo({ top: 0 });
@@ -1454,6 +1458,252 @@ export default function App() {
               <SlidersHorizontal size={18} /><span>Settings</span>
             </Button>
           </nav>
+          {railOpen && (
+            <>
+              <div className="sidebar-sessionpane" id="sessions-sidebar">
+                <nav className="rail-head" aria-label="Session actions">
+                  <Button variant="ghost" className="rail-search" aria-label="Search sessions" onClick={() => setPalOpen(true)}>
+                    <Search size={14} />
+                    <span>Search sessions…</span>
+                    <kbd className="rail-shortcut">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
+                  </Button>
+                  <Button variant="ghost" className="rail-navrow rail-new" onClick={() => {
+                    if (railIsOverlay) setRailOpen(false);
+                    cmd("/new");
+                    taRef.current?.focus();
+                  }}>
+                    <Plus size={16} />
+                    <span>New session</span>
+                  </Button>
+                </nav>
+                <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
+                  {attentionItems.length > 0 && (
+                    <>
+                      <div className="rail-section-head rail-inbox-head">
+                        <span>Attention</span>
+                        <span className="rail-inbox-count">{attentionItems.length}</span>
+                      </div>
+                      <div className="rail-inbox">
+                        {attentionItems.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Button key={item.id} variant="ghost" className={`rail-inbox-item ${item.tone}`} onClick={item.action}>
+                              <span className="rail-inbox-icon"><Icon size={14} /></span>
+                              <span className="rail-inbox-copy">
+                                <span className="rail-inbox-title">{item.title}</span>
+                                <span className="rail-inbox-detail">{item.detail}</span>
+                              </span>
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                  {queue.length > 0 && (
+                    <div>
+                      <div className="pal-group-label">Queued</div>
+                      {queue.map((text, i) => (
+                        <Button
+                          key={`q-${i}`}
+                          variant="ghost"
+                          title={text}
+                          className="pal-row"
+                          onClick={() => { setQueue((q) => q.filter((_, j) => j !== i)); setInput(text); taRef.current?.focus(); }}
+                        >
+                          <ListEnd size={13} />
+                          <span className="truncate">{text}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  {wtasks.some((w) => w.phase !== "merged" && w.phase !== "discarded") && (
+                    <div id="rail-workers">
+                      <div className="pal-group-label">Parallel tasks</div>
+                      {wtasks
+                        .filter((w) => w.phase !== "merged" && w.phase !== "discarded")
+                        .map((w) => (
+                          <div className="rail-worker" key={w.id}>
+                            <div className="pal-row rail-worker-row" title={w.text}>
+                              <span className="truncate">{w.text}</span>
+                              <span className={`rail-phase ${w.phase}`}>
+                                {w.phase === "running" ? "running" : w.phase === "done" ? "done" : "failed"}
+                              </span>
+                            </div>
+                            <div className="rail-menu">
+                              {w.phase === "running" && (
+                                <button className="rail-menu-btn" title={w.status} onClick={() => stopWorker(w.id)}>stop + discard</button>
+                              )}
+                              {w.phase === "done" && (
+                                <>
+                                  <button className="rail-menu-btn" onClick={() => void resolveWorker(w.id, true)}>merge</button>
+                                  <button className="rail-menu-btn" onClick={() => void resolveWorker(w.id, false)}>discard</button>
+                                </>
+                              )}
+                              {w.phase === "failed" && (
+                                <button className="rail-menu-btn" title={w.result} onClick={() => void resolveWorker(w.id, false)}>discard</button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                  <div id="workspace-sessions" className="rail-sessions">
+                  {railGroups.length === 0 && (
+                    <div className="rail-empty">
+                      <p>No sessions yet</p>
+                      <Button variant="outline" onClick={() => cmd("/new")}>
+                        <Plus size={13} />
+                        Start one
+                      </Button>
+                    </div>
+                  )}
+                  {railGroups.map(([label, group]) => (
+                    <div key={label}>
+                      <div className="pal-group-label">{label === "Pinned" ? <Pin size={14} /> : <History size={14} />}{label}</div>
+                      {group.map((s) => {
+                        const current = s.id === sessionInfo.id;
+                        const state = sessionState(s, current);
+                        return (
+                          <div key={s.id} className="rail-sess">
+                            <div
+                              className="rail-sessrow"
+                              data-active={current || undefined}
+                              onContextMenu={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setSessMenu((m) => (m === s.id ? null : s.id));
+                              }}
+                            >
+                              <Button
+                                variant="ghost"
+                                className="rail-sesspick"
+                                aria-current={current || undefined}
+                                title={s.title}
+                                onClick={() => {
+                                  if (!current) void send({ type: "resume", id: s.id });
+                                  if (railIsOverlay) {
+                                    setRailOpen(false);
+                                    taRef.current?.focus();
+                                  }
+                                }}
+                              >
+                                <span className="rail-file-icon" aria-hidden="true">
+                                  <FileText size={19} />
+                                  {state.kind !== "none" && <span
+                                  className={`rail-glyph ${state.kind === "running" ? "rail-live" : state.kind}`}
+                                  />}
+                                </span>
+                                <span className="rail-sessmain">
+                                  {renamingSess === s.id ? (
+                                    <input
+                                      className="rail-rename"
+                                      defaultValue={s.title}
+                                      autoFocus
+                                      aria-label={`Rename ${s.title || "Untitled"}`}
+                                      onFocus={(e) => e.target.select()}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onKeyDown={(e) => {
+                                        e.stopPropagation();
+                                        if (e.key === "Enter") {
+                                          send({ type: "session_rename", id: s.id, title: e.currentTarget.value });
+                                          setRenamingSess(null);
+                                        } else if (e.key === "Escape") {
+                                          setRenamingSess(null);
+                                        }
+                                      }}
+                                      onBlur={(e) => {
+                                        send({ type: "session_rename", id: s.id, title: e.currentTarget.value });
+                                        setRenamingSess(null);
+                                      }}
+                                    />
+                                  ) : (
+                                    <>
+                                      <span className="rail-sesstitle truncate">{s.title || "Untitled"}</span>
+                                      <span className={`rail-sessmeta ${state.kind}`} title={state.label}>
+                                        {state.kind === "none" ? sessionAge(s.when) || state.label : state.label}
+                                      </span>
+                                    </>
+                                  )}
+                                </span>
+                              </Button>
+                              {renamingSess !== s.id && (
+                                <>
+                                  <button
+                                    className="rail-act rail-pinbtn"
+                                    data-pinned={s.pinned || undefined}
+                                    aria-label={s.pinned ? `Unpin ${s.title || "Untitled"}` : `Pin ${s.title || "Untitled"}`}
+                                    title={s.pinned ? "Unpin" : "Pin"}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      send({ type: "session_pin", id: s.id, pinned: !s.pinned });
+                                    }}
+                                  >
+                                    <Pin size={12} fill={s.pinned ? "currentColor" : "none"} />
+                                  </button>
+                                  <button
+                                    className="rail-act rail-more"
+                                    aria-label={`Actions for ${s.title || "Untitled"}`}
+                                    aria-expanded={sessMenu === s.id}
+                                    title="Session actions"
+                                    onClick={(e) => { e.stopPropagation(); setSessMenu((m) => (m === s.id ? null : s.id)); }}
+                                  >
+                                    <MoreHorizontal size={14} />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                            {sessMenu === s.id && (
+                              <div className="rail-menu">
+                                {state.label && <div className="rail-menu-info">{state.label}</div>}
+                                {s.task && (
+                                  <button className="rail-menu-btn" onClick={() => { setInput(s.task ?? ""); setSessMenu(null); taRef.current?.focus(); }}>
+                                    <RotateCcw size={13} />
+                                    Re-run prompt
+                                  </button>
+                                )}
+                                <button className="rail-menu-btn" onClick={() => { setRenamingSess(s.id); setSessMenu(null); }}>
+                                  <Pencil size={13} />
+                                  Rename
+                                </button>
+                                {s.files && s.files.length > 0 && (
+                                  <button
+                                    className="rail-menu-btn"
+                                    onClick={() => {
+                                      setDocView({ title: `Changed files — ${s.title}`, text: `\`\`\`\n${s.files?.join("\n") ?? ""}\n\`\`\`` });
+                                      setSessMenu(null);
+                                    }}
+                                  >
+                                    <Files size={13} />
+                                    View changed files
+                                  </button>
+                                )}
+                                {s.task && (
+                                  <button className="rail-menu-btn" onClick={() => { void navigator.clipboard.writeText(s.task ?? ""); setSessMenu(null); }}>
+                                    <Copy size={13} />
+                                    Copy task
+                                  </button>
+                                )}
+                                {!current && (
+                                  <>
+                                    <div className="rail-menu-divider" role="separator" />
+                                    <button className="rail-menu-btn danger" onClick={() => { send({ type: "session_delete", id: s.id }); setSessMenu(null); }}>
+                                      <Trash2 size={13} />
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            </>
+          )}
           <div className="workspace-footer">
             <Button variant="ghost" className="workspace-project" aria-label={`Change project: ${ready.project.name}`} title={projectPath || ready.project.name} onClick={openProject}>
               <span className="workspace-project-icon"><Folder size={15} /></span>
@@ -1466,280 +1716,12 @@ export default function App() {
               <ChevronDown size={13} className="workspace-project-caret" />
             </Button>
           </div>
-        </aside>
-      )}
-      {ready && !onboarding && (
-        <aside className="rail" hidden={!railOpen} id="sessions-sidebar" aria-label="Sessions" style={{ width: displayedRailWidth }}>
-          <div className="rail-brand" data-tauri-drag-region>
-            <h2>Sessions</h2>
-            <Button variant="ghost" size="icon" className="rail-toggle" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => {
-              setRailOpen(false);
-              sessionsToggleRef.current?.focus();
-            }}>
-              <PanelLeft size={15} />
-            </Button>
-          </div>
-          <nav className="rail-head" aria-label="Session actions">
-            <Button variant="ghost" className="rail-search" aria-label="Search sessions" onClick={() => setPalOpen(true)}>
-              <Search size={14} />
-              <span>Search sessions…</span>
-              <kbd className="rail-shortcut">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
-            </Button>
-            <Button variant="ghost" className="rail-navrow rail-new" onClick={() => {
-              if (railIsOverlay) setRailOpen(false);
-              cmd("/new");
-              taRef.current?.focus();
-            }}>
-              <Plus size={16} />
-              <span>New session</span>
-            </Button>
-          </nav>
-          <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
-            <div className="rail-workspace">
-              <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
-                <span className="rail-workspace-icon"><Folder size={15} /></span>
-                <span className="rail-workspace-copy">
-                  <span className="rail-workspace-title truncate">{ready.project.name}</span>
-                  <span className="rail-workspace-meta truncate">
-                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"} · {ready.model}
-                  </span>
-                </span>
-                {projectExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </Button>
-              <Button variant="ghost" size="icon" className="rail-workspace-open" aria-label="Open a project" title="Open a project" onClick={openProject}>
-                <ExternalLink size={13} />
-              </Button>
-            </div>
-            {attentionItems.length > 0 && (
-              <>
-                <div className="rail-section-head rail-inbox-head">
-                  <span>Attention</span>
-                  <span className="rail-inbox-count">{attentionItems.length}</span>
-                </div>
-                <div className="rail-inbox">
-                  {attentionItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Button key={item.id} variant="ghost" className={`rail-inbox-item ${item.tone}`} onClick={item.action}>
-                        <span className="rail-inbox-icon"><Icon size={14} /></span>
-                        <span className="rail-inbox-copy">
-                          <span className="rail-inbox-title">{item.title}</span>
-                          <span className="rail-inbox-detail">{item.detail}</span>
-                        </span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-            {queue.length > 0 && (
-              <div>
-                <div className="pal-group-label">Queued</div>
-                {queue.map((text, i) => (
-                  <Button
-                    key={`q-${i}`}
-                    variant="ghost"
-                    title={text}
-                    className="pal-row"
-                    onClick={() => { setQueue((q) => q.filter((_, j) => j !== i)); setInput(text); taRef.current?.focus(); }}
-                  >
-                    <ListEnd size={13} />
-                    <span className="truncate">{text}</span>
-                  </Button>
-                ))}
-              </div>
-            )}
-            {wtasks.some((w) => w.phase !== "merged" && w.phase !== "discarded") && (
-              <div id="rail-workers">
-                <div className="pal-group-label">Parallel tasks</div>
-                {wtasks
-                  .filter((w) => w.phase !== "merged" && w.phase !== "discarded")
-                  .map((w) => (
-                    <div className="rail-worker" key={w.id}>
-                      <div className="pal-row rail-worker-row" title={w.text}>
-                        <span className="truncate">{w.text}</span>
-                        <span className={`rail-phase ${w.phase}`}>
-                          {w.phase === "running" ? "running" : w.phase === "done" ? "done" : "failed"}
-                        </span>
-                      </div>
-                      <div className="rail-menu">
-                        {w.phase === "running" && (
-                          <button className="rail-menu-btn" title={w.status} onClick={() => stopWorker(w.id)}>stop + discard</button>
-                        )}
-                        {w.phase === "done" && (
-                          <>
-                            <button className="rail-menu-btn" onClick={() => void resolveWorker(w.id, true)}>merge</button>
-                            <button className="rail-menu-btn" onClick={() => void resolveWorker(w.id, false)}>discard</button>
-                          </>
-                        )}
-                        {w.phase === "failed" && (
-                          <button className="rail-menu-btn" title={w.result} onClick={() => void resolveWorker(w.id, false)}>discard</button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
-            <div id="workspace-sessions" className="rail-sessions" hidden={!projectExpanded}>
-            {railGroups.length === 0 && (
-              <div className="rail-empty">
-                <p>No sessions yet</p>
-                <Button variant="outline" onClick={() => cmd("/new")}>
-                  <Plus size={13} />
-                  Start one
-                </Button>
-              </div>
-            )}
-            {railGroups.map(([label, group]) => (
-              <div key={label}>
-                <div className="pal-group-label">{label === "Pinned" ? <Pin size={14} /> : <History size={14} />}{label}</div>
-                {group.map((s) => {
-                  const current = s.id === sessionInfo.id;
-                  const state = sessionState(s, current);
-                  return (
-                    <div key={s.id} className="rail-sess">
-                      <div
-                        className="rail-sessrow"
-                        data-active={current || undefined}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setSessMenu((m) => (m === s.id ? null : s.id));
-                        }}
-                      >
-                        <Button
-                          variant="ghost"
-                          className="rail-sesspick"
-                          aria-current={current || undefined}
-                          title={s.title}
-                          onClick={() => {
-                            if (!current) void send({ type: "resume", id: s.id });
-                            if (railIsOverlay) {
-                              setRailOpen(false);
-                              taRef.current?.focus();
-                            }
-                          }}
-                        >
-                          <span className="rail-file-icon" aria-hidden="true">
-                            <FileText size={19} />
-                            {state.kind !== "none" && <span
-                            className={`rail-glyph ${state.kind === "running" ? "rail-live" : state.kind}`}
-                            />}
-                          </span>
-                          <span className="rail-sessmain">
-                            {renamingSess === s.id ? (
-                              <input
-                                className="rail-rename"
-                                defaultValue={s.title}
-                                autoFocus
-                                aria-label={`Rename ${s.title || "Untitled"}`}
-                                onFocus={(e) => e.target.select()}
-                                onClick={(e) => e.stopPropagation()}
-                                onKeyDown={(e) => {
-                                  e.stopPropagation();
-                                  if (e.key === "Enter") {
-                                    send({ type: "session_rename", id: s.id, title: e.currentTarget.value });
-                                    setRenamingSess(null);
-                                  } else if (e.key === "Escape") {
-                                    setRenamingSess(null);
-                                  }
-                                }}
-                                onBlur={(e) => {
-                                  send({ type: "session_rename", id: s.id, title: e.currentTarget.value });
-                                  setRenamingSess(null);
-                                }}
-                              />
-                            ) : (
-                              <>
-                                <span className="rail-sesstitle truncate">{s.title || "Untitled"}</span>
-                                <span className={`rail-sessmeta ${state.kind}`} title={state.label}>
-                                  {state.kind === "none" ? sessionAge(s.when) || state.label : state.label}
-                                </span>
-                              </>
-                            )}
-                          </span>
-                        </Button>
-                        {renamingSess !== s.id && (
-                          <>
-                            <button
-                              className="rail-act rail-pinbtn"
-                              data-pinned={s.pinned || undefined}
-                              aria-label={s.pinned ? `Unpin ${s.title || "Untitled"}` : `Pin ${s.title || "Untitled"}`}
-                              title={s.pinned ? "Unpin" : "Pin"}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                send({ type: "session_pin", id: s.id, pinned: !s.pinned });
-                              }}
-                            >
-                              <Pin size={12} fill={s.pinned ? "currentColor" : "none"} />
-                            </button>
-                            <button
-                              className="rail-act rail-more"
-                              aria-label={`Actions for ${s.title || "Untitled"}`}
-                              aria-expanded={sessMenu === s.id}
-                              title="Session actions"
-                              onClick={(e) => { e.stopPropagation(); setSessMenu((m) => (m === s.id ? null : s.id)); }}
-                            >
-                              <MoreHorizontal size={14} />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                      {sessMenu === s.id && (
-                        <div className="rail-menu">
-                          {state.label && <div className="rail-menu-info">{state.label}</div>}
-                          {s.task && (
-                            <button className="rail-menu-btn" onClick={() => { setInput(s.task ?? ""); setSessMenu(null); taRef.current?.focus(); }}>
-                              <RotateCcw size={13} />
-                              Re-run prompt
-                            </button>
-                          )}
-                          <button className="rail-menu-btn" onClick={() => { setRenamingSess(s.id); setSessMenu(null); }}>
-                            <Pencil size={13} />
-                            Rename
-                          </button>
-                          {s.files && s.files.length > 0 && (
-                            <button
-                              className="rail-menu-btn"
-                              onClick={() => {
-                                setDocView({ title: `Changed files — ${s.title}`, text: `\`\`\`\n${s.files?.join("\n") ?? ""}\n\`\`\`` });
-                                setSessMenu(null);
-                              }}
-                            >
-                              <Files size={13} />
-                              View changed files
-                            </button>
-                          )}
-                          {s.task && (
-                            <button className="rail-menu-btn" onClick={() => { void navigator.clipboard.writeText(s.task ?? ""); setSessMenu(null); }}>
-                              <Copy size={13} />
-                              Copy task
-                            </button>
-                          )}
-                          {!current && (
-                            <>
-                              <div className="rail-menu-divider" role="separator" />
-                              <button className="rail-menu-btn danger" onClick={() => { send({ type: "session_delete", id: s.id }); setSessMenu(null); }}>
-                                <Trash2 size={13} />
-                                Delete
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-            </div>
-          </ScrollArea>
           <div
             className="rail-resize"
             role="separator"
             aria-label="Sidebar width"
             aria-orientation="vertical"
-            aria-controls="sessions-sidebar"
+            aria-controls="workspace-sidebar"
             aria-valuemin={MIN_RAIL_WIDTH}
             aria-valuemax={maxRailWidth}
             aria-valuenow={displayedRailWidth}
@@ -1923,7 +1905,7 @@ export default function App() {
         <section className="onboarding" aria-labelledby="ob-title">
           <div className="ob-frame">
             <header className="ob-header">
-              <div className="ob-brand"><XavierMark className="ob-mark" gradient /><span>Set up Xavier</span></div>
+              <div className="ob-brand"><Logo className="ob-mark" /><span>Set up DxxpCode</span></div>
               <span className="ob-step-label">{obStep === "first" ? "Setup complete · Optional task" : `Step ${obPhase + 1} of ${ONBOARDING_PHASES.length}`}</span>
             </header>
             <ol className="ob-progress" aria-label="Setup progress">
@@ -1937,7 +1919,7 @@ export default function App() {
             <div className="ob-content" key={obStep}>
               <h1 className="ob-title" id="ob-title" ref={obTitleRef} tabIndex={-1}>
                 {{
-                  welcome: "Welcome to Xavier",
+                  welcome: "Welcome to DxxpCode",
                   pick: "Connect a provider.",
                   key: `${obSelected?.name ?? "Provider"} API key`,
                   project: "Choose your project.",
@@ -1949,7 +1931,7 @@ export default function App() {
                   welcome: "Your coding agent, on your desktop.",
                   pick: "Choose the model provider you want to work with.",
                   key: "Enter your provider’s API key to continue.",
-                  project: "Choose the folder Xavier will work in.",
+                  project: "Choose the folder DxxpCode will work in.",
                   first: ready?.provider === "mock" ? "Optional. Try a scripted reply in demo mode." : "Optional. Start with a small task in this project.",
                 }[obStep]}
               </p>
@@ -2059,7 +2041,7 @@ export default function App() {
                 <div className="ob-panel">
                   <div className="ob-panel-title">{ready?.provider === "mock" ? "Example task" : "Write a summary file"}</div>
                   <p className="ob-panel-sub">Create <code>DXXPCODE.md</code> with a one-sentence summary of the project above.</p>
-                  <p className="ob-hint">{ready?.provider === "mock" ? "Demo mode only returns scripted replies. This example will not read or change your project." : "Xavier will read this project and use your existing approval settings for any changes."}</p>
+                  <p className="ob-hint">{ready?.provider === "mock" ? "Demo mode only returns scripted replies. This example will not read or change your project." : "DxxpCode will read this project and use your existing approval settings for any changes."}</p>
                 </div>
               )}
               {obError && <p className="ob-error" id="ob-error" role="alert">{obError}</p>}
@@ -2101,8 +2083,7 @@ export default function App() {
         )}
         {ready && bootGone && !onboarding && !items.some((it) => it.k !== "note") && approvals.length === 0 && (
           <div className="hero">
-            <XavierMark className="hero-mark" gradient />
-            <h1 className="hero-title">Welcome to <span>Xavier</span></h1>
+            <h1 className="hero-title">What should we <span>build?</span></h1>
             <button className="hero-proj" title="Change project" onClick={openProject}>
               <Folder size={15} />{ready.project.name}<ChevronDown size={14} />
             </button>
@@ -2147,7 +2128,7 @@ export default function App() {
         })}
         {running && !thinking && !approvals.some((a) => !a.answered) && !diffs.some((d) => !d.decided) && (
           <div className="workline row">
-            <span className="think-shimmer">Xavier is working…</span>
+            <span className="think-shimmer">Working…</span>
             {lastTool && <span className="workline-tool">{lastTool}</span>}
           </div>
         )}
@@ -2163,7 +2144,7 @@ export default function App() {
               <div className="dec-head">
                 <span className="dec-mark"><ListChecks size={12} /></span>
                 <span className="dec-titleblock">
-                  <span className="dec-title">{a.kind === "plan" ? "Xavier's plan" : "Xavier wants to"}</span>
+                  <span className="dec-title">{a.kind === "plan" ? "Plan approval" : "Approval required"}</span>
                   {a.task && <span className="dec-meta" title={a.task.text}>{a.task.text}</span>}
                   {a.tool && <span className="dec-meta">{TOOL_DISPLAY[a.tool] ?? a.tool}</span>}
                 </span>
@@ -2231,7 +2212,7 @@ export default function App() {
       {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) || queue.length > 0) && (
         <div className="statusline">
           <span className="statusline-act">
-            {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)) && <><span className="pulse" /><span className="statustext">{approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) ? "Xavier is waiting…" : status}</span>{tokRate > 0 && <span className="tokrate">{tokRate} tok/s</span>}</>}
+            {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)) && <><span className="pulse" /><span className="statustext">{approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) ? "Waiting for approval…" : status}</span>{tokRate > 0 && <span className="tokrate">{tokRate} tok/s</span>}</>}
             {queue.length > 0 && <span className="queuecount">{queue.length} queued</span>}
           </span>
         </div>
@@ -2377,7 +2358,7 @@ export default function App() {
             rows={2}
             autoFocus
             aria-label={chatMode ? "Codebase question" : "Task prompt"}
-            placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task — Xavier will plan it first…" : "Ask Xavier anything…"}
+            placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task to plan…" : "Describe a task…"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

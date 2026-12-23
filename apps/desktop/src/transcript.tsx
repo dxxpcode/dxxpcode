@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Copy, FileText, Folder } from "lucide-react";
 import type { Item } from "./types";
 import { TOOL_DISPLAY } from "./types";
@@ -26,13 +26,13 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
       // Reasoning tokens: live dim stream while arriving, collapsible after.
       return item.live ? (
         <div className="think row">
-          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Xavier is thinking…</span></div>
+          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Thinking…</span></div>
           <div className="think-text">{item.text}<span className="caret tool-caret" aria-hidden /></div>
         </div>
       ) : (
         <details className="think row">
           <summary>
-            {item.ms != null ? `Xavier thought for ${Math.max(1, Math.round(item.ms / 1000))}s` : "Xavier thought"}
+            {item.ms != null ? `Thought for ${Math.max(1, Math.round(item.ms / 1000))}s` : "Thought"}
             <span className="think-n">{item.text.trim().split("\n")[0].slice(0, 64)}{(item.text.trim().split("\n")[0] ?? "").length > 64 || item.text.includes("\n") ? "…" : ""}</span>
           </summary>
           <div className="think-text">{item.text}</div>
@@ -593,24 +593,6 @@ export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 442 270" fill="currentColor" role="img" aria-label="DxxpCode" className={className}>
       <path pathLength={1000} d="M0 0L95 135L0 270H66L257 0H191L128.5 88L66 0ZM375 0L185.5 270H252L314 183L375.5 270H441L347 135L441.5 0ZM267 23L234 70L272 123.5L305.5 76.5ZM171 148L138 195L176 248.5L209.5 201.5Z" />
-    </svg>
-  );
-}
-
-export function XavierMark({ className, gradient = false }: { className?: string; gradient?: boolean }) {
-  const id = useId();
-  return (
-    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      {gradient && (
-        <defs>
-          <linearGradient id={id} x1="22" y1="5" x2="42" y2="59" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#478DFF" />
-            <stop offset=".58" stopColor="#605EFF" />
-            <stop offset="1" stopColor="#9953FF" />
-          </linearGradient>
-        </defs>
-      )}
-      <path d="M8 8l15 15m33-15L8 56m24-24 24 24" stroke={gradient ? `url(#${id})` : "currentColor"} strokeWidth="10" strokeLinecap="round" />
     </svg>
   );
 }
