@@ -3008,3 +3008,31 @@ html[data-theme="dark"] .agent-inputbox:focus-within {
   border-color: rgb(255 255 255 / 0.28);
   background: rgb(39 44 52 / 0.76);
 }
+
+/* Document output anchors to the reading edge; only the prompt bubble itself is centered. */
+.agent-conversation {
+  align-items: stretch;
+}
+.agent-timeline {
+  margin-right: auto;
+}
+
+/* Reference proportions: wider desktop margins, a 480px contextual card, and a 27px air gap. */
+.rail {
+  margin: 28px 0 28px 42px;
+}
+.main {
+  margin: 28px 42px 28px 0;
+}
+.main.has-review {
+  margin-right: 0;
+}
+.review-pane {
+  width: min(480px, 31vw);
+  margin: 28px 42px 28px 27px;
+}
+
+/* Native traffic lights remain inside the narrow rail even when it is collapsed. */
+.rail-collapsed-main .header {
+  padding-left: 56px;
+}

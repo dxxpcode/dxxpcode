@@ -1340,7 +1340,7 @@ export default function App() {
           />
         </aside>
       )}
-      <div className={`main${idle ? " idle" : ""}${pendingApprovals.length + pendingDiffs.length > 0 ? " has-review" : ""}`}>
+      <div className={`main${idle ? " idle" : ""}${pendingApprovals.length + pendingDiffs.length > 0 ? " has-review" : ""}${railOpen ? "" : " rail-collapsed-main"}`}>
       <header className={`header${IS_MAC ? " mac" : ""}`} data-tauri-drag-region>
         <div className="hctx workspace-heading" data-tauri-drag-region>
           {!setupOpen && !ready && <Logo className="logo-mark" />}
