@@ -4980,3 +4980,214 @@ html[data-theme="dark"] .review-pane-footer .agent-action.primary {
 html[data-theme="dark"] .review-pane-footer .agent-action.primary:hover {
   background: linear-gradient(180deg, #0a84ff, #007aff);
 }
+
+/* Composer selectors read as compact macOS pull-down controls with true menu behavior. */
+.selector-unified,
+.permission-trigger {
+  height: 24px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 7px;
+  background: rgb(0 0 0 / 0.034);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.045), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  color: rgb(18 26 26 / 0.64);
+  font-size: 11.5px;
+  font-weight: 450;
+}
+.selector-unified:hover:not(:disabled),
+.permission-trigger:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.050);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.060), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  color: rgb(18 26 26 / 0.86);
+}
+.selector-unified[aria-expanded="true"],
+.permission-trigger[aria-expanded="true"] {
+  background: rgb(0 0 0 / 0.062);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.075);
+  color: rgb(18 26 26 / 0.90);
+}
+.selector-model-name {
+  font-weight: 500;
+}
+.selector-effort-name::before {
+  color: rgb(18 26 26 / 0.28);
+}
+.agent-control-divider {
+  display: none;
+}
+.selector-popover {
+  padding: 5px;
+  border-color: rgb(31 52 52 / 0.075);
+  border-radius: 13px;
+  background: rgb(248 250 250 / 0.90);
+  box-shadow: 0 20px 54px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.055);
+  backdrop-filter: blur(38px) saturate(1.06);
+}
+.selector-heading {
+  padding: 7px 8px 7px;
+  color: rgb(18 26 26 / 0.58);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.001em;
+}
+.selector-heading > :last-child {
+  color: rgb(18 26 26 / 0.38);
+  font-size: 10.5px;
+}
+.selector-search {
+  margin: 0 2px 5px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.44);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.045);
+}
+.selector-search:focus-within {
+  box-shadow: inset 0 0 0 1px rgb(0 122 255 / 0.28), 0 0 0 2px rgb(0 122 255 / 0.08);
+}
+.selector-option {
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: rgb(18 26 26 / 0.76);
+  font-size: 12.5px;
+  letter-spacing: -0.002em;
+}
+.selector-option[aria-selected="true"] {
+  background: transparent;
+  color: rgb(18 26 26 / 0.84);
+}
+.selector-option[aria-selected="true"] .selector-option-text {
+  font-weight: 500;
+}
+.selector-option.active,
+.selector-option:hover {
+  background: #007aff;
+  color: white;
+}
+.selector-option.active .selector-effort-desc,
+.selector-option:hover .selector-effort-desc,
+.selector-option.active .permission-option-desc,
+.selector-option:hover .permission-option-desc {
+  color: rgb(255 255 255 / 0.76);
+}
+.selector-option.active .permission-option-icon,
+.selector-option:hover .permission-option-icon,
+.selector-option.active .selector-option-meter,
+.selector-option:hover .selector-option-meter,
+.selector-option.active .provider-icon,
+.selector-option:hover .provider-icon {
+  color: white;
+}
+.selector-option > svg:not(.provider-icon) {
+  color: #007aff;
+}
+.selector-option.active > svg:not(.provider-icon),
+.selector-option:hover > svg:not(.provider-icon) {
+  color: white;
+}
+.selector-custom {
+  border-radius: 7px;
+  color: rgb(18 26 26 / 0.64);
+  font-size: 12px;
+}
+.selector-custom:hover {
+  background: rgb(0 0 0 / 0.045);
+  color: rgb(18 26 26 / 0.86);
+}
+.selector-footer,
+.selector-footnote {
+  border-top-color: rgb(31 52 52 / 0.055);
+}
+.permission-option {
+  gap: 9px;
+  padding: 8px;
+}
+.permission-option-icon {
+  color: rgb(18 26 26 / 0.48);
+}
+html[data-theme="dark"] .selector-unified,
+html[data-theme="dark"] .permission-trigger {
+  background: rgb(255 255 255 / 0.052);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.065), inset 0 1px 0 rgb(255 255 255 / 0.035);
+  color: rgb(255 255 255 / 0.64);
+}
+html[data-theme="dark"] .selector-unified:hover:not(:disabled),
+html[data-theme="dark"] .permission-trigger:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.078);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.085), inset 0 1px 0 rgb(255 255 255 / 0.045);
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .selector-unified[aria-expanded="true"],
+html[data-theme="dark"] .permission-trigger[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.095);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.10);
+  color: rgb(255 255 255 / 0.92);
+}
+html[data-theme="dark"] .selector-effort-name::before {
+  color: rgb(255 255 255 / 0.28);
+}
+html[data-theme="dark"] .selector-popover {
+  border-color: rgb(255 255 255 / 0.105);
+  background: rgb(35 40 48 / 0.94);
+  box-shadow: 0 20px 58px rgb(0 0 0 / 0.40), 0 2px 9px rgb(0 0 0 / 0.22);
+}
+html[data-theme="dark"] .selector-heading {
+  color: rgb(255 255 255 / 0.56);
+}
+html[data-theme="dark"] .selector-heading > :last-child {
+  color: rgb(255 255 255 / 0.36);
+}
+html[data-theme="dark"] .selector-search {
+  background: rgb(255 255 255 / 0.065);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.055);
+}
+html[data-theme="dark"] .selector-search:focus-within {
+  box-shadow: inset 0 0 0 1px rgb(10 132 255 / 0.42), 0 0 0 2px rgb(10 132 255 / 0.12);
+}
+html[data-theme="dark"] .selector-option {
+  color: rgb(255 255 255 / 0.76);
+}
+html[data-theme="dark"] .selector-option[aria-selected="true"] {
+  background: transparent;
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .selector-option.active,
+html[data-theme="dark"] .selector-option:hover {
+  background: #0a84ff;
+  color: white;
+}
+html[data-theme="dark"] .selector-option > svg:not(.provider-icon) {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .selector-option.active > svg:not(.provider-icon),
+html[data-theme="dark"] .selector-option:hover > svg:not(.provider-icon) {
+  color: white;
+}
+html[data-theme="dark"] .selector-custom {
+  color: rgb(255 255 255 / 0.62);
+}
+html[data-theme="dark"] .selector-custom:hover {
+  background: rgb(255 255 255 / 0.065);
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .selector-footer,
+html[data-theme="dark"] .selector-footnote {
+  border-top-color: rgb(255 255 255 / 0.075);
+}
+html[data-theme="dark"] .permission-option-icon {
+  color: rgb(255 255 255 / 0.48);
+}
+
+.selector-option > svg.permission-option-icon {
+  color: rgb(18 26 26 / 0.48);
+}
+.selector-option.active > svg.permission-option-icon,
+.selector-option:hover > svg.permission-option-icon {
+  color: white;
+}
+html[data-theme="dark"] .selector-option > svg.permission-option-icon {
+  color: rgb(255 255 255 / 0.48);
+}
+html[data-theme="dark"] .selector-option.active > svg.permission-option-icon,
+html[data-theme="dark"] .selector-option:hover > svg.permission-option-icon {
+  color: white;
+}
