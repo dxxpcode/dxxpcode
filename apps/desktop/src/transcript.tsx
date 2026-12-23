@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Copy, FileText, Folder } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder } from "lucide-react";
 import type { Item } from "./types";
 import { TOOL_DISPLAY } from "./types";
 import { md } from "./lib/markdown";
@@ -26,13 +26,13 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
       // Reasoning tokens: live dim stream while arriving, collapsible after.
       return item.live ? (
         <div className="think row">
-          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Xavier is thinking…</span></div>
+          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Thinking…</span></div>
           <div className="think-text">{item.text}<span className="caret tool-caret" aria-hidden /></div>
         </div>
       ) : (
         <details className="think row">
           <summary>
-            {item.ms != null ? `Xavier thought for ${Math.max(1, Math.round(item.ms / 1000))}s` : "Xavier thought"}
+            {item.ms != null ? `Thought for ${Math.max(1, Math.round(item.ms / 1000))}s` : "Thought"}
             <span className="think-n">{item.text.trim().split("\n")[0].slice(0, 64)}{(item.text.trim().split("\n")[0] ?? "").length > 64 || item.text.includes("\n") ? "…" : ""}</span>
           </summary>
           <div className="think-text">{item.text}</div>
@@ -55,10 +55,7 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
                   <li
                     className={`plan-step${status === "completed" ? " done" : status === "in_progress" ? " active" : ""}`}
                     key={i}
-                  >
-                    <span className="task-step-mark" aria-hidden="true">{status === "completed" ? <Check size={12} /> : i + 1}</span>
-                    {s}
-                  </li>
+                  >{s}</li>
                 );
               })}
             </ol>
@@ -100,7 +97,7 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
           <ul className="todo-list reply-body">
             {item.items.map((t, i) => (
               <li className={`todo-item ${t.status === "completed" ? "done" : t.status === "in_progress" ? "active" : ""}`} key={i}>
-                <span className="task-step-mark" aria-hidden="true">{t.status === "completed" ? <Check size={12} /> : t.status === "in_progress" ? "▶" : ""}</span>
+                <span className="mark">{t.status === "completed" ? "✓" : t.status === "in_progress" ? "▶" : "○"}</span>
                 <span className="lbl">{t.status === "in_progress" && t.activeForm ? t.activeForm : t.content}</span>
               </li>
             ))}
@@ -188,8 +185,8 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
           <span className="worked-label">{label}{item.secs != null ? ` for ${fmtDuration(item.secs)}` : ""}</span>
           {meta && <span className="meta">{meta}</span>}
           {item.filesChanged.length > 0 && (
-            <div className="task-files">
-              {item.filesChanged.map((path) => <FileChip key={path} path={path} result />)}
+            <div className="fchips">
+              {item.filesChanged.map((f) => <FileChip key={f} path={f} />)}
             </div>
           )}
         </div>
@@ -288,23 +285,19 @@ export const TGroup = memo(TGroupImpl, (a, b) =>
   a.seg.every((g, i) => g.idx === b.seg[i].idx && g.item === b.seg[i].item),
 );
 
-function FileChip({ path, result }: { path: string; result?: boolean }) {
+function FileChip({ path }: { path: string }) {
   const base = path.split("/").pop() ?? path;
   const dir = path.slice(0, path.length - base.length);
-  const [copied, setCopied] = useState(false);
   return (
     <button
-      className={result ? "fchip task-file" : "fchip"}
+      className="fchip"
       title={`${path} — click to copy`}
-      aria-label={`Copy path: ${path}`}
-      onClick={() => void navigator.clipboard.writeText(path).then(() => setCopied(true))}
+      onClick={() => void navigator.clipboard.writeText(path)}
     >
-      {result && <FileText size={18} aria-hidden="true" />}
       <span className="dc-path">
         <span className="dc-base">{base}</span>
         {dir && <span className="dc-dir">{dir}</span>}
       </span>
-      {result && <span className="task-file-action" aria-live="polite">{copied ? <Check size={13} /> : <Copy size={13} />}<span>{copied ? "Copied" : "Copy path"}</span></span>}
     </button>
   );
 }
@@ -434,6 +427,7 @@ export function PlanApproval({
         <button className="plan-edit-add" onClick={() => setEdited((cur) => [...cur, ""])}>+ add step</button>
       </div>
       <div className="dec-acts">
+        <button className="pill allow" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
         <button className="pill deny" onClick={() => onAnswer("n", [])}>Deny</button>
         {extraChoice && <span className="dec-sep" />}
         {extraChoice && (
@@ -441,7 +435,6 @@ export function PlanApproval({
             {extraChoice.label}
           </button>
         )}
-        <button className="pill allow" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
       </div>
     </>
   );
@@ -597,20 +590,3 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-export function XavierMark({ className, gradient = false }: { className?: string; gradient?: boolean }) {
-  const id = useId();
-  return (
-    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      {gradient && (
-        <defs>
-          <linearGradient id={id} x1="22" y1="5" x2="42" y2="59" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#478DFF" />
-            <stop offset=".58" stopColor="#605EFF" />
-            <stop offset="1" stopColor="#9953FF" />
-          </linearGradient>
-        </defs>
-      )}
-      <path d="M8 8l15 15m33-15L8 56m24-24 24 24" stroke={gradient ? `url(#${id})` : "currentColor"} strokeWidth="10" strokeLinecap="round" />
-    </svg>
-  );
-}
