@@ -4041,3 +4041,155 @@ html[data-theme="dark"] .rail-sessrow[data-active] {
   background: rgb(255 255 255 / 0.055);
   box-shadow: none;
 }
+
+/* Apple-native sidebar pass: neutral material, standard 13px hierarchy, restrained selection. */
+.rail {
+  background: linear-gradient(180deg, rgb(250 251 251 / 0.94), rgb(242 245 244 / 0.84));
+  backdrop-filter: blur(52px) saturate(0.64);
+}
+.rail-brand {
+  height: 82px;
+  align-items: flex-end;
+  padding: 0 16px 13px 20px;
+}
+.rail-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.rail-actions {
+  gap: 5px;
+}
+.rail-iconbtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: rgb(25 32 32 / 0.62);
+}
+.rail-iconbtn:hover {
+  background: rgb(0 0 0 / 0.045);
+  color: rgb(25 32 32 / 0.88);
+}
+.rail-list {
+  padding: 12px 14px 10px;
+}
+.rail .pal-group-label,
+.rail-section-head {
+  margin-top: 15px;
+  padding: 0 8px 6px;
+  color: rgb(30 38 38 / 0.48);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.002em;
+}
+.rail-inbox-head {
+  margin-top: 0;
+}
+.rail-focus,
+.rail-sessions > div {
+  gap: 2px;
+}
+.rail-focusrow,
+.rail-sessrow {
+  border-radius: 8px;
+  color: rgb(20 28 28 / 0.76);
+}
+.rail-focusrow {
+  min-height: 28px;
+  padding: 3px 8px;
+}
+.rail-focusdot {
+  display: none;
+}
+.rail-focusrow .rail-inbox-title,
+.rail-sesstitle,
+.rail-workspace-title {
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+}
+.rail-focusrow .rail-inbox-title,
+.rail-sesstitle {
+  font-weight: 400;
+}
+.rail-workspace-main {
+  min-height: 28px;
+  gap: 5px;
+  padding: 3px 8px;
+  color: rgb(20 28 28 / 0.76);
+}
+.rail-workspace-main > svg {
+  width: 10px;
+  height: 10px;
+  color: rgb(20 28 28 / 0.48);
+}
+.rail-workspace-title {
+  font-weight: 500;
+}
+.rail-count {
+  color: rgb(20 28 28 / 0.38);
+  font-size: 11px;
+}
+.rail-sessions {
+  margin-left: 16px;
+}
+.rail-sessrow {
+  min-height: 28px;
+}
+.rail-sesspick {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 13px;
+}
+.rail-focusrow:hover,
+.rail-sessrow:hover {
+  background: rgb(0 0 0 / 0.038);
+}
+.rail-focusrow[data-active],
+.rail-sessrow[data-active] {
+  background: rgb(0 0 0 / 0.066);
+  box-shadow: none;
+  color: rgb(15 22 22 / 0.94);
+}
+.rail-focusrow[data-active] .rail-inbox-title,
+.rail-sessrow[data-active] .rail-sesstitle {
+  font-weight: 590;
+}
+.rail-footer .rail-navrow {
+  color: rgb(20 28 28 / 0.70);
+  font-size: 12.5px;
+}
+html[data-theme="dark"] .rail {
+  background: linear-gradient(180deg, rgb(34 39 44 / 0.82), rgb(21 25 29 / 0.70));
+  backdrop-filter: blur(52px) saturate(0.78);
+}
+html[data-theme="dark"] .rail-iconbtn {
+  color: rgb(255 255 255 / 0.62);
+}
+html[data-theme="dark"] .rail-iconbtn:hover {
+  background: rgb(255 255 255 / 0.065);
+  color: rgb(255 255 255 / 0.90);
+}
+html[data-theme="dark"] .rail .pal-group-label,
+html[data-theme="dark"] .rail-section-head {
+  color: rgb(255 255 255 / 0.42);
+}
+html[data-theme="dark"] .rail-focusrow,
+html[data-theme="dark"] .rail-sessrow,
+html[data-theme="dark"] .rail-workspace-main,
+html[data-theme="dark"] .rail-footer .rail-navrow {
+  color: rgb(255 255 255 / 0.73);
+}
+html[data-theme="dark"] .rail-focusrow:hover,
+html[data-theme="dark"] .rail-sessrow:hover {
+  background: rgb(255 255 255 / 0.048);
+}
+html[data-theme="dark"] .rail-focusrow[data-active],
+html[data-theme="dark"] .rail-sessrow[data-active] {
+  background: rgb(255 255 255 / 0.095);
+  color: rgb(255 255 255 / 0.95);
+}
+html[data-theme="dark"] .rail-workspace-main > svg,
+html[data-theme="dark"] .rail-count {
+  color: rgb(255 255 255 / 0.42);
+}
