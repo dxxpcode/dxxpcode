@@ -4440,3 +4440,259 @@ html[data-theme="dark"] .fchip .dc-dir {
   width: 100%;
   max-width: none;
 }
+
+/* macOS-native composer: input field and compact control strip in one continuous control. */
+.agent-inputbox {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 14px;
+  background: rgb(250 251 251 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.055), 0 7px 20px rgb(30 62 72 / 0.055);
+  backdrop-filter: blur(28px) saturate(0.96);
+}
+.agent-inputbox:focus-within {
+  background: rgb(252 253 253 / 0.82);
+  box-shadow: inset 0 0 0 1px rgb(0 122 255 / 0.22), 0 0 0 3px rgb(0 122 255 / 0.075), 0 8px 22px rgb(30 62 72 / 0.06);
+}
+.agent-inputbox textarea {
+  min-height: 39px;
+  padding: 11px 14px 7px;
+  color: rgb(18 26 26 / 0.90);
+  font-size: 13.5px;
+  line-height: 1.45;
+  letter-spacing: -0.004em;
+}
+.agent-inputbox textarea::placeholder {
+  color: rgb(18 26 26 / 0.36);
+}
+.agent-composer-toolbar {
+  min-height: 34px;
+  padding: 3px 7px 6px;
+  border-top: 1px solid rgb(31 52 52 / 0.045);
+  background: rgb(0 0 0 / 0.018);
+}
+.agent-composer-controls {
+  gap: 3px;
+}
+.selector-unified,
+.permission-trigger {
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  color: rgb(18 26 26 / 0.56);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: -0.002em;
+}
+.selector-unified {
+  gap: 5px;
+}
+.permission-trigger {
+  gap: 5px;
+}
+.selector-model-name {
+  color: rgb(18 26 26 / 0.80);
+  font-weight: 450;
+}
+.selector-effort-name {
+  color: rgb(18 26 26 / 0.43);
+  font-size: 11px;
+}
+.selector-effort-name::before {
+  margin-right: 5px;
+  color: rgb(18 26 26 / 0.24);
+}
+.selector-chevron {
+  width: 10px;
+  height: 10px;
+  color: rgb(18 26 26 / 0.36);
+}
+.permission-trigger svg:first-child {
+  width: 11px;
+  height: 11px;
+  opacity: 0.72;
+}
+.selector-unified:hover:not(:disabled),
+.selector-unified[aria-expanded="true"],
+.permission-trigger:hover:not(:disabled),
+.permission-trigger[aria-expanded="true"] {
+  background: rgb(0 0 0 / 0.046);
+  color: rgb(18 26 26 / 0.84);
+}
+.agent-control-divider {
+  width: 1px;
+  height: 12px;
+  margin: 0 2px;
+  background: rgb(31 52 52 / 0.075);
+}
+.agent-composer-actions {
+  gap: 5px;
+}
+.agent-submit,
+.agent-stop {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.agent-submit {
+  background: #007aff;
+  color: white;
+}
+.agent-submit:hover:not(:disabled) {
+  background: #0069df;
+}
+.agent-submit:disabled {
+  background: rgb(0 0 0 / 0.075);
+  color: rgb(18 26 26 / 0.34);
+  opacity: 1;
+}
+.agent-stop {
+  background: rgb(0 0 0 / 0.055);
+  color: rgb(18 26 26 / 0.58);
+}
+.agent-stop:hover {
+  background: rgb(0 0 0 / 0.085);
+  color: rgb(18 26 26 / 0.82);
+}
+.agent-composer .selector-unified:focus-visible,
+.agent-composer .permission-trigger:focus-visible,
+.agent-submit:focus-visible,
+.agent-stop:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(0 122 255 / 0.18);
+}
+.selector-popover {
+  padding: 4px;
+  border: 1px solid rgb(31 52 52 / 0.065);
+  border-radius: 12px;
+  background: rgb(250 251 251 / 0.91);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.05);
+  backdrop-filter: blur(32px) saturate(1.02);
+}
+.selector-heading {
+  padding: 7px 8px 8px;
+  color: rgb(18 26 26 / 0.74);
+  font-size: 12px;
+  font-weight: 550;
+}
+.selector-search {
+  margin: 0 2px 5px;
+  border-radius: 7px;
+  background: rgb(0 0 0 / 0.038);
+}
+.selector-search input {
+  height: 29px;
+  font-size: 12px;
+}
+.selector-option {
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: rgb(18 26 26 / 0.66);
+  font-size: 12px;
+}
+.selector-option.active,
+.selector-option:hover,
+.selector-option[aria-selected="true"] {
+  background: rgb(0 0 0 / 0.048);
+  color: rgb(18 26 26 / 0.90);
+}
+.selector-footer {
+  border-top-color: rgb(31 52 52 / 0.055);
+}
+.permission-option-desc,
+.selector-effort-desc,
+.selector-footnote {
+  color: rgb(18 26 26 / 0.42);
+}
+html[data-theme="dark"] .agent-inputbox {
+  background: rgb(31 35 42 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.085), 0 10px 28px rgb(0 0 0 / 0.22);
+}
+html[data-theme="dark"] .agent-inputbox:focus-within {
+  background: rgb(38 43 51 / 0.78);
+  box-shadow: inset 0 0 0 1px rgb(10 132 255 / 0.38), 0 0 0 3px rgb(10 132 255 / 0.13), 0 10px 28px rgb(0 0 0 / 0.24);
+}
+html[data-theme="dark"] .agent-inputbox textarea {
+  color: rgb(255 255 255 / 0.91);
+}
+html[data-theme="dark"] .agent-inputbox textarea::placeholder {
+  color: rgb(255 255 255 / 0.35);
+}
+html[data-theme="dark"] .agent-composer-toolbar {
+  border-top-color: rgb(255 255 255 / 0.055);
+  background: rgb(255 255 255 / 0.018);
+}
+html[data-theme="dark"] .selector-unified,
+html[data-theme="dark"] .permission-trigger {
+  color: rgb(255 255 255 / 0.57);
+}
+html[data-theme="dark"] .selector-model-name {
+  color: rgb(255 255 255 / 0.82);
+}
+html[data-theme="dark"] .selector-effort-name,
+html[data-theme="dark"] .selector-chevron {
+  color: rgb(255 255 255 / 0.40);
+}
+html[data-theme="dark"] .selector-unified:hover:not(:disabled),
+html[data-theme="dark"] .selector-unified[aria-expanded="true"],
+html[data-theme="dark"] .permission-trigger:hover:not(:disabled),
+html[data-theme="dark"] .permission-trigger[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.065);
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .agent-control-divider {
+  background: rgb(255 255 255 / 0.09);
+}
+html[data-theme="dark"] .agent-submit {
+  background: #0a84ff;
+}
+html[data-theme="dark"] .agent-submit:hover:not(:disabled) {
+  background: #007aff;
+}
+html[data-theme="dark"] .agent-submit:disabled {
+  background: rgb(255 255 255 / 0.09);
+  color: rgb(255 255 255 / 0.32);
+}
+html[data-theme="dark"] .agent-stop {
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.60);
+}
+html[data-theme="dark"] .selector-popover {
+  border-color: rgb(255 255 255 / 0.095);
+  background: rgb(33 38 45 / 0.94);
+  box-shadow: 0 18px 52px rgb(0 0 0 / 0.36), 0 2px 8px rgb(0 0 0 / 0.20);
+}
+html[data-theme="dark"] .selector-heading,
+html[data-theme="dark"] .selector-option {
+  color: rgb(255 255 255 / 0.70);
+}
+html[data-theme="dark"] .selector-search {
+  background: rgb(255 255 255 / 0.06);
+}
+html[data-theme="dark"] .selector-option.active,
+html[data-theme="dark"] .selector-option:hover,
+html[data-theme="dark"] .selector-option[aria-selected="true"] {
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.92);
+}
+html[data-theme="dark"] .selector-footer {
+  border-top-color: rgb(255 255 255 / 0.075);
+}
+html[data-theme="dark"] .permission-option-desc,
+html[data-theme="dark"] .selector-effort-desc,
+html[data-theme="dark"] .selector-footnote {
+  color: rgb(255 255 255 / 0.42);
+}
+
+.agent-inputbox {
+  overflow: visible;
+}
+.agent-composer-toolbar {
+  border-radius: 0 0 13px 13px;
+}
