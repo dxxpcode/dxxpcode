@@ -5,21 +5,21 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, Cpu, Palette, History, Info, ListEnd, GitBranch, PanelLeft, ArrowUp, CornerDownLeft, ArrowLeft, ArrowRight, Check, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2, House, FileText, Paperclip, Wrench } from "lucide-react";
+import { Plus, Search, Minus, Square, X, ChevronDown, ChevronRight, Folder, SlidersHorizontal, Cpu, Palette, History, Info, ListEnd, GitBranch, PanelLeft, ArrowUp, CornerDownLeft, ArrowLeft, ArrowRight, Check, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, Files, Copy, Trash2 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import QRCode from "qrcode";
 import type { Approval, Item, MenuState, Plan, PromptState, ReadyInfo, Todo } from "./types";
 import { closePartialMd, md } from "./lib/markdown";
-import { ItemView, TGroup, ApprovalSummary, PlanApproval, Diff, diffStats, groupTurns, groupItems, Logo, XavierMark, Md } from "./transcript";
+import { ItemView, TGroup, ApprovalSummary, PlanApproval, Diff, diffStats, groupTurns, groupItems, Logo, Md } from "./transcript";
 import { ComposerSelector } from "./components/composer-selector";
 import { PermissionSelector } from "./components/permission-selector";
 import { PERMISSION_OPTIONS, permissionMode, permissionOption } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { EFFORT_LEVELS, displayModel, displayProvider, effortOption } from "./lib/composer-selector";
 import { TOOL_DISPLAY, toolArg } from "./types";
-import { clampRailWidth, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
+import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
 import { composerAction } from "./lib/composer-layout";
 import { ONBOARDING_PHASES, ONBOARDING_PROVIDERS, onboardingBack, onboardingPhase, onboardingSetup } from "./lib/onboarding-layout";
 import type { OnboardingStep } from "./lib/onboarding-layout";
@@ -146,20 +146,17 @@ export default function App() {
   const [palOpen, setPalOpen] = useState(false);
   const [palQuery, setPalQuery] = useState("");
   const [palIdx, setPalIdx] = useState(0);
-  const [railOpen, setRailOpen] = useState(() => {
-    const saved = localStorage.getItem("railOpen");
-    return saved === null ? window.innerWidth > 680 : saved !== "0";
-  });
+  const [railOpen, setRailOpen] = useState(() => localStorage.getItem("railOpen") !== "0");
   const [railWidth, setRailWidth] = useState(() => clampRailWidth(Number(localStorage.getItem("railWidth") ?? DEFAULT_RAIL_WIDTH)));
   const [projectExpanded, setProjectExpanded] = useState(() => localStorage.getItem("railProjectExpanded") !== "0");
   const [railResizing, setRailResizing] = useState(false);
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  const railIsOverlay = windowWidth <= 680;
   const maxRailWidth = Math.max(MIN_RAIL_WIDTH, Math.min(MAX_RAIL_WIDTH, Math.floor(windowWidth * 0.45)));
   const displayedRailWidth = Math.min(railWidth, maxRailWidth);
   const railDrag = useRef<{ x: number; width: number } | null>(null);
-  const sessionsToggleRef = useRef<HTMLButtonElement>(null);
   const [bootGone, setBootGone] = useState(false);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const composerTop = useRef<number | null>(null);
   const [sessions, setSessions] = useState<{ id: string; title: string; desc: string; task?: string; files?: string[]; status?: string; when?: string; pinned?: boolean }[]>([]);
   const [sessMenu, setSessMenu] = useState<string | null>(null);
   const [renamingSess, setRenamingSess] = useState<string | null>(null);
@@ -921,13 +918,6 @@ export default function App() {
     taRef.current?.focus();
   };
 
-  const attachFile = () => {
-    if (railIsOverlay) setRailOpen(false);
-    setInput((value) => /(?:^|\s)@[^\s]*$/.test(value) ? value : `${value.trimEnd()}${value.trim() ? " " : ""}@`);
-    setCmdSel(0);
-    taRef.current?.focus();
-  };
-
   const submitAction = composerAction(
     input, running, files.length > 0 && atFrag !== null,
     palette.length > 0 && !input.trim().includes(" ") && palette[Math.min(cmdSel, palette.length - 1)]?.name !== input.trim(),
@@ -1221,14 +1211,9 @@ export default function App() {
   // expand control.
   const pendingApprovals = approvals.filter((a) => !a.answered);
   const pendingDiffs = diffs.filter((d) => !d.decided);
-  const lastTurnStart = turns.at(-1)?.[0];
-  const taskPlanApproval = lastTurnStart && !Array.isArray(lastTurnStart) && lastTurnStart.item.k === "user"
-    ? pendingApprovals.find((a) => a.task === lastTurnStart.item && a.steps)
-    : undefined;
   const doneWorkers = wtasks.filter((w) => w.phase === "done");
   const failedWorkers = wtasks.filter((w) => w.phase === "failed");
   const scrollToReview = (kind: "approval" | "diff") => {
-    if (railIsOverlay) setRailOpen(false);
     setSettingsOpen(false);
     requestAnimationFrame(() => {
       const review = scrollRef.current?.querySelector<HTMLElement>(`[data-pending-review="${kind}"]`);
@@ -1344,8 +1329,24 @@ export default function App() {
     }
   };
 
+  const idle = !items.some((it) => it.k !== "note") && approvals.length === 0 && !onboarding;
+  useLayoutEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    if (idle) {
+      composerTop.current = el.getBoundingClientRect().top;
+      return;
+    }
+    const from = composerTop.current;
+    composerTop.current = null;
+    if (from === null || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const dy = from - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) return;
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 340, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  });
+
   return (
-    <div className={artSrc ? "app has-art" : "app"} data-resizing={railResizing || undefined} data-onboarding={onboarding || undefined} data-mac={IS_MAC || undefined}>
+    <div className={artSrc ? "app has-art" : "app"} data-resizing={railResizing || undefined}>
       {artSrc && <div className="art-bg" style={{ backgroundImage: `url(${artSrc})` }} />}
       {palOpen && ready && (
         <DesktopDialog title="Sessions" navigation returnFocusRef={taRef}
@@ -1430,70 +1431,49 @@ export default function App() {
         </DesktopDialog>
       )}
       {ready && !onboarding && (
-        <aside className="workspace-nav" aria-label="Workspace">
-          <div className="workspace-brand" data-tauri-drag-region>
-            <XavierMark />
-            <span>Xavier</span>
-          </div>
-          <nav aria-label="Workspace navigation">
-            <Button variant="ghost" className="workspace-link" aria-current="page" aria-label="Home" title="Home" onClick={() => {
-              if (railIsOverlay) setRailOpen(false);
-              scrollRef.current?.scrollTo({ top: 0 });
-              taRef.current?.focus();
-            }}>
-              <House size={18} /><span>Home</span>
-            </Button>
-            <Button ref={sessionsToggleRef} variant="ghost" className="workspace-link workspace-sessions" aria-label={needsAttention ? "Sessions (attention needed)" : "Sessions"} aria-controls="sessions-sidebar" aria-expanded={railOpen}
-              title={IS_MAC ? "Sessions (⌘B)" : "Sessions (Ctrl B)"} onClick={() => setRailOpen((open) => !open)}>
-              <History size={18} /><span>Sessions</span>{needsAttention && <span className="rail-attn" />}
-            </Button>
-            <Button variant="ghost" className="workspace-link" aria-label="Files" title="Mention a project file" disabled={input.startsWith("/")} onClick={attachFile}>
-              <Folder size={18} /><span>Files</span>
-            </Button>
-            <Button variant="ghost" className="workspace-link" aria-label="Settings" title={IS_MAC ? "Settings (⌘,)" : "Settings (Ctrl ,)"} onClick={() => cmd("/settings")}>
-              <SlidersHorizontal size={18} /><span>Settings</span>
-            </Button>
-          </nav>
-          <div className="workspace-footer">
-            <Button variant="ghost" className="workspace-project" aria-label={`Change project: ${ready.project.name}`} title={projectPath || ready.project.name} onClick={openProject}>
-              <span className="workspace-project-icon"><Folder size={15} /></span>
-              <span className="workspace-project-copy">
-                <span className="truncate">{ready.project.name}</span>
-                {ready.project.git && <span className="workspace-project-branch truncate">
-                  {ready.project.git.branch}{ready.project.git.dirty ? "*" : ""}
-                </span>}
-              </span>
-              <ChevronDown size={13} className="workspace-project-caret" />
-            </Button>
-          </div>
-        </aside>
-      )}
-      {ready && !onboarding && (
-        <aside className="rail" hidden={!railOpen} id="sessions-sidebar" aria-label="Sessions" style={{ width: displayedRailWidth }}>
+        <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
           <div className="rail-brand" data-tauri-drag-region>
-            <h2>Sessions</h2>
-            <Button variant="ghost" size="icon" className="rail-toggle" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => {
-              setRailOpen(false);
-              sessionsToggleRef.current?.focus();
-            }}>
-              <PanelLeft size={15} />
-            </Button>
+            <Logo className="logo-mark" />
+            {railOpen && (
+              <Button variant="ghost" size="icon" className="rail-toggle" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => setRailOpen(false)}>
+                <PanelLeft size={15} />
+              </Button>
+            )}
           </div>
           <nav className="rail-head" aria-label="Session actions">
-            <Button variant="ghost" className="rail-search" aria-label="Search sessions" onClick={() => setPalOpen(true)}>
-              <Search size={14} />
-              <span>Search sessions…</span>
-              <kbd className="rail-shortcut">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
-            </Button>
-            <Button variant="ghost" className="rail-navrow rail-new" onClick={() => {
-              if (railIsOverlay) setRailOpen(false);
-              cmd("/new");
-              taRef.current?.focus();
-            }}>
-              <Plus size={16} />
+            <Button variant="ghost" className="rail-navrow rail-new" onClick={() => cmd("/new")}>
+              <Plus size={15} />
               <span>New session</span>
             </Button>
+            <Button variant="ghost" className="rail-search" onClick={() => setPalOpen(true)}>
+              <Search size={14} />
+              <span>Search</span>
+              <kbd className="rail-shortcut">{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
+            </Button>
           </nav>
+          {!railOpen && (
+            <nav className="rail-strip" aria-label="Session actions">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`rail-strip-btn rail-strip-expand${needsAttention ? " attn" : ""}`}
+                aria-label="Expand sidebar"
+                aria-expanded={false}
+                aria-controls="sessions-sidebar"
+                title={`${IS_MAC ? "Expand sidebar (⌘B)" : "Expand sidebar (Ctrl B)"}${needsAttention ? " — attention needed" : ""}`}
+                onClick={() => setRailOpen(true)}
+              >
+                <PanelLeft size={15} />
+                {needsAttention && <span className="rail-attn" />}
+              </Button>
+              <Button variant="ghost" size="icon" className="rail-strip-btn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
+                <Plus size={15} />
+              </Button>
+              <Button variant="ghost" size="icon" className="rail-strip-btn" aria-label="Search sessions" title={IS_MAC ? "Search sessions (⌘K)" : "Search sessions (Ctrl K)"} onClick={() => setPalOpen(true)}>
+                <Search size={15} />
+              </Button>
+            </nav>
+          )}
           <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
             <div className="rail-workspace">
               <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
@@ -1580,6 +1560,12 @@ export default function App() {
                   ))}
               </div>
             )}
+            <div className="rail-section-head">
+              <span>Sessions</span>
+              <Button variant="ghost" size="icon" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
+                <Plus size={14} />
+              </Button>
+            </div>
             <div id="workspace-sessions" className="rail-sessions" hidden={!projectExpanded}>
             {railGroups.length === 0 && (
               <div className="rail-empty">
@@ -1592,7 +1578,7 @@ export default function App() {
             )}
             {railGroups.map(([label, group]) => (
               <div key={label}>
-                <div className="pal-group-label">{label === "Pinned" ? <Pin size={14} /> : <History size={14} />}{label}</div>
+                <div className="pal-group-label">{label}</div>
                 {group.map((s) => {
                   const current = s.id === sessionInfo.id;
                   const state = sessionState(s, current);
@@ -1612,20 +1598,13 @@ export default function App() {
                           className="rail-sesspick"
                           aria-current={current || undefined}
                           title={s.title}
-                          onClick={() => {
-                            if (!current) void send({ type: "resume", id: s.id });
-                            if (railIsOverlay) {
-                              setRailOpen(false);
-                              taRef.current?.focus();
-                            }
-                          }}
+                          onClick={() => { if (!current) void send({ type: "resume", id: s.id }); }}
                         >
-                          <span className="rail-file-icon" aria-hidden="true">
-                            <FileText size={19} />
-                            {state.kind !== "none" && <span
+                          <span
                             className={`rail-glyph ${state.kind === "running" ? "rail-live" : state.kind}`}
-                            />}
-                          </span>
+                            data-empty={state.kind === "none" || undefined}
+                            title={state.kind === "warn" ? state.label : undefined}
+                          />
                           <span className="rail-sessmain">
                             {renamingSess === s.id ? (
                               <input
@@ -1652,12 +1631,11 @@ export default function App() {
                             ) : (
                               <>
                                 <span className="rail-sesstitle truncate">{s.title || "Untitled"}</span>
-                                <span className={`rail-sessmeta ${state.kind}`} title={state.label}>
-                                  {state.kind === "none" ? sessionAge(s.when) || state.label : state.label}
-                                </span>
+                                {state.label && <span className={`rail-sessmeta ${state.kind}`}>{state.label}</span>}
                               </>
                             )}
                           </span>
+                          <span className="rail-time">{sessionAge(s.when)}</span>
                         </Button>
                         {renamingSess !== s.id && (
                           <>
@@ -1734,6 +1712,20 @@ export default function App() {
             ))}
             </div>
           </ScrollArea>
+          {!railOpen && (
+            <div className="rail-strip-footer">
+              <Button variant="ghost" size="icon" className="rail-strip-btn" aria-label="Settings" title={IS_MAC ? "Settings (⌘,)" : "Settings (Ctrl ,)"} onClick={() => cmd("/settings")}>
+                <SlidersHorizontal size={15} />
+              </Button>
+            </div>
+          )}
+          <div className="rail-footer">
+            <Button variant="ghost" className="rail-navrow" onClick={() => cmd("/settings")}>
+              <SlidersHorizontal size={15} />
+              <span>Settings</span>
+              <kbd className="rail-shortcut">{IS_MAC ? "⌘," : "Ctrl ,"}</kbd>
+            </Button>
+          </div>
           <div
             className="rail-resize"
             role="separator"
@@ -1776,27 +1768,12 @@ export default function App() {
           />
         </aside>
       )}
-      <main className="main">
+      <div className={`main${idle ? " idle" : ""}`}>
       <header className={`header${IS_MAC ? " mac" : ""}`} data-tauri-drag-region>
         <div className="hctx" data-tauri-drag-region>
           {!onboarding && !ready && <Logo className="logo-mark" />}
         </div>
         <span className="spacer" />
-        {ready && !onboarding && (
-          <div className="workspace-controls">
-            <ComposerSelector
-              model={ready.model} models={modelOpts} provider={ready.provider}
-              effort={ready.effort ?? "default"} disabled={running}
-              disabledReason="Available after this run"
-              onModelsOpen={() => void send({ type: "command", name: "/models" })}
-              onModelChange={(v) => void send({ type: "command", name: `/model ${v}` })}
-              onCustomModel={() => cmd("/model")}
-              onEffortChange={(v) => void send({ type: "command", name: `/effort ${v}` })}
-              onCommit={() => taRef.current?.focus()}
-            />
-            {ready.provider === "mock" && <span className="workspace-status">Demo mode</span>}
-          </div>
-        )}
         {ready && !IS_MAC && (
           <div className="hact">
             <Button variant="ghost" size="icon" title="Minimize" aria-label="Minimize window" onClick={() => void win.minimize()}>
@@ -1923,7 +1900,7 @@ export default function App() {
         <section className="onboarding" aria-labelledby="ob-title">
           <div className="ob-frame">
             <header className="ob-header">
-              <div className="ob-brand"><XavierMark className="ob-mark" gradient /><span>Set up Xavier</span></div>
+              <div className="ob-brand"><Logo className="ob-mark" /><span>Set up DxxpCode</span></div>
               <span className="ob-step-label">{obStep === "first" ? "Setup complete · Optional task" : `Step ${obPhase + 1} of ${ONBOARDING_PHASES.length}`}</span>
             </header>
             <ol className="ob-progress" aria-label="Setup progress">
@@ -1937,7 +1914,7 @@ export default function App() {
             <div className="ob-content" key={obStep}>
               <h1 className="ob-title" id="ob-title" ref={obTitleRef} tabIndex={-1}>
                 {{
-                  welcome: "Welcome to Xavier",
+                  welcome: "Your coding agent, on your desktop.",
                   pick: "Connect a provider.",
                   key: `${obSelected?.name ?? "Provider"} API key`,
                   project: "Choose your project.",
@@ -1946,10 +1923,10 @@ export default function App() {
               </h1>
               <p className="ob-desc">
                 {{
-                  welcome: "Your coding agent, on your desktop.",
+                  welcome: "Local. Private. Yours.",
                   pick: "Choose the model provider you want to work with.",
                   key: "Enter your provider’s API key to continue.",
-                  project: "Choose the folder Xavier will work in.",
+                  project: "Choose the folder DxxpCode will work in.",
                   first: ready?.provider === "mock" ? "Optional. Try a scripted reply in demo mode." : "Optional. Start with a small task in this project.",
                 }[obStep]}
               </p>
@@ -2059,7 +2036,7 @@ export default function App() {
                 <div className="ob-panel">
                   <div className="ob-panel-title">{ready?.provider === "mock" ? "Example task" : "Write a summary file"}</div>
                   <p className="ob-panel-sub">Create <code>DXXPCODE.md</code> with a one-sentence summary of the project above.</p>
-                  <p className="ob-hint">{ready?.provider === "mock" ? "Demo mode only returns scripted replies. This example will not read or change your project." : "Xavier will read this project and use your existing approval settings for any changes."}</p>
+                  <p className="ob-hint">{ready?.provider === "mock" ? "Demo mode only returns scripted replies. This example will not read or change your project." : "DxxpCode will read this project and use your existing approval settings for any changes."}</p>
                 </div>
               )}
               {obError && <p className="ob-error" id="ob-error" role="alert">{obError}</p>}
@@ -2099,59 +2076,35 @@ export default function App() {
             <span className="boot-word">starting engine…</span>
           </div>
         )}
-        {ready && bootGone && !onboarding && !items.some((it) => it.k !== "note") && approvals.length === 0 && (
+        {idle && ready && bootGone && (
           <div className="hero">
-            <XavierMark className="hero-mark" gradient />
-            <h1 className="hero-title">Welcome to <span>Xavier</span></h1>
-            <button className="hero-proj" title="Change project" onClick={openProject}>
-              <Folder size={15} />{ready.project.name}<ChevronDown size={14} />
-            </button>
+            <Logo className="hero-mark" />
+            <div className="hero-title">What should we build in
+              <button className="hero-proj" title="Change project" onClick={openProject}>
+                {ready.project.name}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>?
+            </div>
           </div>
         )}
-        {turns.map((turn, ti) => {
-          const first = turn[0];
-          const task = !Array.isArray(first) && first.item.k === "user" ? first.item.text : undefined;
-          const planApproval = ti === turns.length - 1 ? taskPlanApproval : undefined;
-          const completed = turn.reduce((done, seg) =>
-            !Array.isArray(seg) && seg.item.k === "done" ? seg.item.status === "completed" : done, false);
-          return (
-            <div className={task ? "turn task-card" : "turn"} key={ti}>
-              {task && (
-                <div className="task-heading">
-                  <span className="task-icon"><FileText size={20} aria-hidden="true" /></span>
-                  <h2>{task}</h2>
-                  {planApproval ? <span className="dec-status">Awaiting approval</span>
-                    : completed && <span className="task-complete"><Check size={13} aria-hidden="true" />Completed</span>}
-                </div>
-              )}
-              {(task ? turn.slice(1) : turn).map((seg, si) =>
-                Array.isArray(seg) ? (
-                  <TGroup key={`g${si}`} seg={seg} running={running} lastIdx={items.length - 1} onCmd={cmd} />
-                ) : (
-                  planApproval && seg.item.k === "plan" ? null
-                    : <ItemView key={seg.idx} item={seg.item} toolCount={turnTools.get(seg.idx)} onCmd={cmd} />
-                ),
-              )}
-              {planApproval?.steps && (
-                <div className="task-review" key={planApproval.id} data-pending-review="approval" tabIndex={-1}>
-                  <PlanApproval
-                    summary={planApproval.summary}
-                    steps={planApproval.steps}
-                    extraChoice={planApproval.extraChoice}
-                    onAnswer={(choice, steps) => answer(planApproval.id, choice, steps)}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {turns.map((turn, ti) => (
+          <div className="turn" key={ti}>
+            {turn.map((seg, si) =>
+              Array.isArray(seg) ? (
+                <TGroup key={`g${si}`} seg={seg} running={running} lastIdx={items.length - 1} onCmd={cmd} />
+              ) : (
+                <ItemView key={seg.idx} item={seg.item} toolCount={turnTools.get(seg.idx)} onCmd={cmd} />
+              ),
+            )}
+          </div>
+        ))}
         {running && !thinking && !approvals.some((a) => !a.answered) && !diffs.some((d) => !d.decided) && (
           <div className="workline row">
-            <span className="think-shimmer">Xavier is working…</span>
+            <span className="think-shimmer">Working…</span>
             {lastTool && <span className="workline-tool">{lastTool}</span>}
           </div>
         )}
-        {approvals.filter((a) => a !== taskPlanApproval).map((a) => (
+        {approvals.map((a) => (
           a.answered ? (
             <div className={`dresolved row${a.answered === "n" ? " deny" : " ok"}`} key={`ap${a.id}`}>
               <span className="dres-mark">{a.answered === "n" ? "✗" : "✓"}</span>
@@ -2163,11 +2116,11 @@ export default function App() {
               <div className="dec-head">
                 <span className="dec-mark"><ListChecks size={12} /></span>
                 <span className="dec-titleblock">
-                  <span className="dec-title">{a.kind === "plan" ? "Xavier's plan" : "Xavier wants to"}</span>
+                  <span className="dec-title">{a.kind === "plan" ? "Plan approval" : "Approval required"}</span>
                   {a.task && <span className="dec-meta" title={a.task.text}>{a.task.text}</span>}
                   {a.tool && <span className="dec-meta">{TOOL_DISPLAY[a.tool] ?? a.tool}</span>}
                 </span>
-                <span className="dec-status">Awaiting approval</span>
+                <span className="dec-status">Waiting</span>
               </div>
               {a.kind === "plan" && a.steps ? (
                 <PlanApproval
@@ -2183,11 +2136,11 @@ export default function App() {
                     {a.reason && <div className="reason">Reason: {a.reason}</div>}
                   </div>
                   <div className="dec-acts">
+                    <button className="pill allow" onClick={() => answer(a.id, "y")}>Allow once</button>
                     <button className="pill deny" onClick={() => answer(a.id, "n")}>Deny</button>
                     {(a.allowAlways || a.extraChoice) && <span className="dec-sep" />}
                     {a.allowAlways && <button className="pill ghost" onClick={() => answer(a.id, "a")}>Always allow</button>}
                     {a.extraChoice && <button className="pill ghost" onClick={() => answer(a.id, a.extraChoice!.choice)}>{a.extraChoice.label}</button>}
-                    <button className="pill allow" onClick={() => answer(a.id, "y")}>Allow once</button>
                   </div>
                 </>
               )}
@@ -2231,7 +2184,7 @@ export default function App() {
       {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) || queue.length > 0) && (
         <div className="statusline">
           <span className="statusline-act">
-            {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)) && <><span className="pulse" /><span className="statustext">{approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) ? "Xavier is waiting…" : status}</span>{tokRate > 0 && <span className="tokrate">{tokRate} tok/s</span>}</>}
+            {(status || tokRate > 0 || approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)) && <><span className="pulse" /><span className="statustext">{approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided) ? "Waiting for approval…" : status}</span>{tokRate > 0 && <span className="tokrate">{tokRate} tok/s</span>}</>}
             {queue.length > 0 && <span className="queuecount">{queue.length} queued</span>}
           </span>
         </div>
@@ -2279,7 +2232,7 @@ export default function App() {
           </div>
         </div>
       )}
-      <div className="composer">
+      <div className="composer" ref={composerRef}>
         {palette.length > 0 && (
           <div className="palette" ref={suggestionsRef}>
             {palette.map((c, i) => (
@@ -2371,13 +2324,14 @@ export default function App() {
               ))}
           </div>
         )}
+        <div className="composer-stack">
         <div className="inputbox">
           <textarea
             ref={taRef}
             rows={2}
             autoFocus
             aria-label={chatMode ? "Codebase question" : "Task prompt"}
-            placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task — Xavier will plan it first…" : "Ask Xavier anything…"}
+            placeholder={chatMode ? "Ask about this codebase…" : planMode ? "Describe the task to plan…" : "Describe a task…"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -2412,12 +2366,17 @@ export default function App() {
             <div className="composer-controls">
               {ready && (
                 <>
-                  <Button variant="ghost" className="composer-tool" aria-label="Attach a project file" title="Attach a project file" disabled={input.startsWith("/")} onClick={attachFile}>
-                    <Paperclip size={15} /><span>Attach</span>
-                  </Button>
-                  <Button variant="ghost" className="composer-tool" aria-label="List custom tools" title="List custom tools" disabled={running} onClick={() => cmd("/tools")}>
-                    <Wrench size={15} /><span>Tools</span>
-                  </Button>
+                  <ComposerSelector
+                    model={ready.model} models={modelOpts} provider={ready.provider}
+                    effort={ready.effort ?? "default"} disabled={running || onboarding}
+                    disabledReason={running ? "Available after this run" : "Complete setup to change model and effort"}
+                    onModelsOpen={() => void send({ type: "command", name: "/models" })}
+                    onModelChange={(v) => void send({ type: "command", name: `/model ${v}` })}
+                    onCustomModel={() => cmd("/model")}
+                    onEffortChange={(v) => void send({ type: "command", name: `/effort ${v}` })}
+                    onCommit={() => taRef.current?.focus()}
+                  />
+                  <span className="composer-divider" aria-hidden="true" />
                   <PermissionSelector
                     mode={ready.mode} plan={planMode} disabled={onboarding} planLocked={running}
                     onChange={(v) => void send({ type: "command", name: `/approval ${v}` })}
@@ -2441,8 +2400,24 @@ export default function App() {
             </div>
           </div>
         </div>
+        {ready && (
+          <div className="composer-tray">
+            <button type="button" className="tray-item" aria-label={`Change project: ${ready.project.name}`} title="Change project" onClick={openProject}>
+              <Folder size={12} />
+              <span className="tray-label">{ready.project.name}</span>
+              <ChevronDown size={11} className="tray-chevron" />
+            </button>
+            {ready.project.git && (
+              <span className="tray-item static" title={ready.project.git.dirty ? `On ${ready.project.git.branch} · uncommitted changes` : `On ${ready.project.git.branch}`}>
+                <GitBranch size={12} />
+                <span className="tray-label mono">{ready.project.git.branch}{ready.project.git.dirty ? "*" : ""}</span>
+              </span>
+            )}
+          </div>
+        )}
+        </div>
       </div>
-      </main>
+      </div>
     </div>
   );
 }
