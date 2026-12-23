@@ -4220,3 +4220,223 @@ html[data-theme="dark"] .agent-empty-hero {
 html[data-theme="dark"] .agent-empty-hero {
   color: rgb(255 255 255 / 0.32);
 }
+
+/* macOS output stream: one centered document column with grouped activity rows. */
+.agent-conversation {
+  padding: 42px 34px 30px;
+}
+.agent-timeline {
+  max-width: 680px;
+  margin-inline: auto;
+}
+.agent-turn {
+  gap: 18px;
+}
+.agent-turn + .agent-turn {
+  margin-top: 46px;
+}
+.usermsg {
+  align-self: flex-end;
+  width: fit-content;
+  max-width: min(82%, 540px);
+  padding: 10px 15px;
+  border: none;
+  border-radius: 18px;
+  background: rgb(0 0 0 / 0.052);
+  box-shadow: none;
+  color: rgb(18 26 26 / 0.90);
+  font-size: 13.5px;
+  line-height: 1.48;
+  letter-spacing: -0.006em;
+  text-align: left;
+}
+.reply {
+  max-width: 640px;
+  color: rgb(18 26 26 / 0.90);
+  font-size: 14px;
+  line-height: 1.62;
+  letter-spacing: -0.004em;
+}
+.reply .text,
+.reply .reply-body {
+  font-size: 14px;
+  line-height: 1.62;
+}
+.reply .text ul {
+  margin: 0.58em 0 0.9em;
+  padding-left: 18px;
+  list-style: none;
+}
+.reply .text ul li {
+  position: relative;
+  padding-left: 2px;
+}
+.reply .text ul li::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 0.72em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(18 26 26 / 0.34);
+}
+.reply .text li + li {
+  margin-top: 0.28em;
+}
+.tgroup.expanded-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 640px;
+  margin: 2px 0 4px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.27);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035);
+}
+.expanded-tools .tool {
+  min-height: 29px;
+  padding: 5px 10px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.expanded-tools .tool + .tool {
+  border-top: 1px solid rgb(31 52 52 / 0.042);
+}
+.expanded-tools .tool .head {
+  min-height: 19px;
+  gap: 7px;
+  font-family: var(--font-sans);
+}
+.expanded-tools .tool .tsym {
+  width: 10px;
+  color: #30a955;
+  font-size: 9px;
+  font-weight: 600;
+}
+.expanded-tools .tool.err .tsym {
+  color: #d70015;
+}
+.expanded-tools .tool .name {
+  color: rgb(18 26 26 / 0.76);
+  font-size: 12px;
+  font-weight: 500;
+}
+.expanded-tools .tool .arg {
+  max-width: 265px;
+  color: rgb(18 26 26 / 0.47);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.expanded-tools .tool details summary {
+  color: rgb(18 26 26 / 0.43);
+  font-size: 11px;
+}
+.tgroup > .tg-summary {
+  width: 100%;
+  max-width: 640px;
+  min-height: 29px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.27);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035);
+  color: rgb(18 26 26 / 0.62);
+  font-size: 12px;
+}
+.tg-body {
+  margin-top: 6px;
+}
+.worked {
+  display: block;
+  max-width: 640px;
+  margin-top: 10px;
+  padding-top: 11px;
+  border-top: 1px solid rgb(31 52 52 / 0.055);
+  color: rgb(18 26 26 / 0.52);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.worked-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 1px 0;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.worked-label {
+  font-weight: 500;
+}
+.worked .meta {
+  margin-left: 4px;
+  font-size: 12px;
+}
+.fchips {
+  gap: 4px 13px;
+  margin-top: 7px;
+}
+.fchip {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgb(18 26 26 / 0.48);
+  font-size: 11px;
+}
+.fchip .dc-base {
+  color: rgb(18 26 26 / 0.72);
+  font-weight: 500;
+}
+.fchip .dc-dir {
+  margin-left: 4px;
+  color: rgb(18 26 26 / 0.38);
+}
+html[data-theme="dark"] .usermsg {
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.91);
+}
+html[data-theme="dark"] .reply {
+  color: rgb(255 255 255 / 0.89);
+}
+html[data-theme="dark"] .reply .text ul li::before {
+  background: rgb(255 255 255 / 0.34);
+}
+html[data-theme="dark"] .tgroup.expanded-tools,
+html[data-theme="dark"] .tgroup > .tg-summary {
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.055);
+}
+html[data-theme="dark"] .expanded-tools .tool + .tool {
+  border-top-color: rgb(255 255 255 / 0.052);
+}
+html[data-theme="dark"] .expanded-tools .tool .name {
+  color: rgb(255 255 255 / 0.76);
+}
+html[data-theme="dark"] .expanded-tools .tool .arg,
+html[data-theme="dark"] .expanded-tools .tool details summary {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .worked {
+  border-top-color: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.53);
+}
+html[data-theme="dark"] .fchip {
+  color: rgb(255 255 255 / 0.48);
+}
+html[data-theme="dark"] .fchip .dc-base {
+  color: rgb(255 255 255 / 0.73);
+}
+html[data-theme="dark"] .fchip .dc-dir {
+  color: rgb(255 255 255 / 0.36);
+}
+
+.tgroup.expanded-tools {
+  align-items: stretch;
+}
+.expanded-tools .tool {
+  width: 100%;
+  max-width: none;
+}
