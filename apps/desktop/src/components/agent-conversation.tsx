@@ -80,6 +80,12 @@ export function AgentConversation({
         </div>
       )}
 
+      {ready && bootGone && !running && turns.length === 0 && approvals.length === 0 && diffs.length === 0 && (
+        <div className="agent-empty-hero" aria-hidden="true">
+          <Logo className="agent-empty-mark" />
+        </div>
+      )}
+
       <div className="agent-timeline">
         {turns.map((turn, turnIndex) => (
           <section className="agent-turn" key={turnIndex}>

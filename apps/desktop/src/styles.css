@@ -4193,3 +4193,30 @@ html[data-theme="dark"] .rail-workspace-main > svg,
 html[data-theme="dark"] .rail-count {
   color: rgb(255 255 255 / 0.42);
 }
+
+/* Empty workspace hero: a quiet centered brand mark above the composer. */
+.agent-empty-hero {
+  display: flex;
+  justify-content: center;
+  padding: 0 0 18px;
+  color: rgb(25 32 32 / 0.22);
+  pointer-events: none;
+  user-select: none;
+}
+.agent-empty-mark {
+  width: 42px;
+  height: auto;
+}
+html[data-theme="dark"] .agent-empty-hero {
+  color: rgb(255 255 255 / 0.24);
+}
+
+.agent-empty-hero {
+  color: rgb(25 32 32 / 0.30);
+}
+.agent-empty-mark {
+  width: 56px;
+}
+html[data-theme="dark"] .agent-empty-hero {
+  color: rgb(255 255 255 / 0.32);
+}
