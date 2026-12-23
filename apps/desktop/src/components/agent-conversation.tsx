@@ -1,16 +1,12 @@
 import { useMemo, type RefObject } from "react";
-import { Files, ListChecks } from "lucide-react";
 import type { Approval, Item, ReadyInfo } from "../types";
 import { TOOL_DISPLAY } from "../types";
 import {
-  ApprovalSummary,
-  Diff,
   diffStats,
   groupItems,
   groupTurns,
   ItemView,
   Logo,
-  PlanApproval,
   TGroup,
 } from "../transcript";
 
@@ -32,8 +28,6 @@ export function AgentConversation({
   scrollRef,
   onScroll,
   onCmd,
-  onAnswer,
-  onDecideDiff,
 }: {
   ready: ReadyInfo | null;
   bootGone: boolean;
@@ -45,8 +39,6 @@ export function AgentConversation({
   scrollRef: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onCmd: (name: string) => void;
-  onAnswer: (id: number, choice: string, steps?: string[]) => void;
-  onDecideDiff: (id: number, decision: string) => void;
 }) {
   const turnTools = useMemo(() => {
     const counts = new Map<number, number>();
@@ -126,39 +118,7 @@ export function AgentConversation({
               {approval.answered === "n" ? "Denied" : approval.answered === "a" ? "Always allow" : approval.answered === "s" ? "Approved and saved" : "Allowed"}
               {approval.tool && <span className="agent-resolution-tool">{TOOL_DISPLAY[approval.tool] ?? approval.tool}</span>}
             </div>
-          ) : (
-            <section className="agent-review" key={`ap${approval.id}`} data-pending-review="approval" tabIndex={-1} aria-labelledby={`approval-title-${approval.id}`}>
-              <header className="agent-review-head">
-                <span className="agent-review-icon"><ListChecks size={14} aria-hidden="true" /></span>
-                <span className="agent-review-heading">
-                  <span className="agent-review-title" id={`approval-title-${approval.id}`}>{approval.kind === "plan" ? "Review plan" : "Approval required"}</span>
-                  {approval.task && <span className="agent-review-meta" title={approval.task.text}>{approval.task.text}</span>}
-                  {approval.tool && <span className="agent-review-meta">{TOOL_DISPLAY[approval.tool] ?? approval.tool}</span>}
-                </span>
-              </header>
-              {approval.kind === "plan" && approval.steps ? (
-                <PlanApproval
-                  summary={approval.summary}
-                  steps={approval.steps}
-                  extraChoice={approval.extraChoice}
-                  onAnswer={(choice, steps) => onAnswer(approval.id, choice, steps)}
-                />
-              ) : (
-                <>
-                  <div className="agent-review-body">
-                    <ApprovalSummary text={approval.summary} kind={approval.kind} />
-                    {approval.reason && <div className="agent-review-reason">Reason: {approval.reason}</div>}
-                  </div>
-                  <div className="agent-review-actions">
-                    <button type="button" className="agent-action primary" onClick={() => onAnswer(approval.id, "y")}>Allow once</button>
-                    <button type="button" className="agent-action danger" onClick={() => onAnswer(approval.id, "n")}>Deny</button>
-                    {approval.allowAlways && <button type="button" className="agent-action quiet" onClick={() => onAnswer(approval.id, "a")}>Always allow</button>}
-                    {approval.extraChoice && <button type="button" className="agent-action quiet" onClick={() => onAnswer(approval.id, approval.extraChoice!.choice)}>{approval.extraChoice.label}</button>}
-                  </div>
-                </>
-              )}
-            </section>
-          ),
+          ) : null,
         )}
 
         {diffs.map((diff) => {
@@ -172,24 +132,7 @@ export function AgentConversation({
               </div>
             );
           }
-          return (
-            <section className="agent-review" key={`df${diff.id}`} data-pending-review="diff" tabIndex={-1} aria-labelledby={`diff-title-${diff.id}`}>
-              <header className="agent-review-head">
-                <span className="agent-review-icon"><Files size={14} aria-hidden="true" /></span>
-                <span className="agent-review-heading">
-                  <span className="agent-review-title" id={`diff-title-${diff.id}`}>Review change</span>
-                  <span className="agent-review-meta" title={diff.path}>{diff.path}</span>
-                </span>
-                <span className="agent-review-diffstat"><span>+{stats.add}</span><span>−{stats.del}</span></span>
-              </header>
-              <div className="agent-review-body agent-review-diff"><Diff diff={diff.diff} /></div>
-              <div className="agent-review-actions">
-                <button type="button" className="agent-action primary" onClick={() => onDecideDiff(diff.id, "apply")}>Apply</button>
-                <button type="button" className="agent-action danger" onClick={() => onDecideDiff(diff.id, "discard")}>Discard</button>
-                <button type="button" className="agent-action quiet" onClick={() => onDecideDiff(diff.id, "apply_all")}>Apply all</button>
-              </div>
-            </section>
-          );
+          return null;
         })}
       </div>
     </div>

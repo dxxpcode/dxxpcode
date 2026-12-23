@@ -118,8 +118,6 @@ export default function Docs() {
             </p>
             <ul className="list-disc space-y-1.5 pl-5">
               <li>macOS — <Inline>.dmg</Inline></li>
-              <li>Windows — <Inline>.msi</Inline> or <Inline>.exe</Inline></li>
-              <li>Linux — <Inline>.deb</Inline> or <Inline>.AppImage</Inline></li>
             </ul>
             <p>
               Launch it inside any project directory — DxxpCode detects languages, git state, and

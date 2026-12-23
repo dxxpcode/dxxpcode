@@ -13,6 +13,7 @@ import type { MenuState, PromptState, ReadyInfo } from "./types";
 import { Logo, Md } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
+import { ReviewPane } from "./components/review-pane";
 import { SetupSheet } from "./components/setup-sheet";
 import { PERMISSION_OPTIONS, permissionMode, permissionOption } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
@@ -774,7 +775,7 @@ export default function App() {
   const scrollToReview = (kind: "approval" | "diff") => {
     setSettingsOpen(false);
     requestAnimationFrame(() => {
-      const review = scrollRef.current?.querySelector<HTMLElement>(`[data-pending-review="${kind}"]`);
+      const review = document.querySelector<HTMLElement>(`[data-pending-review="${kind}"]`);
       review?.focus({ preventScroll: true });
       review?.scrollIntoView({ block: "end", behavior: "smooth" });
     });
@@ -887,6 +888,17 @@ export default function App() {
     }
   };
 
+  const currentSession = sessions.find((session) => session.id === sessionInfo.id);
+  const firstPrompt = items.find((item) => item.k === "user")?.text;
+  const workspaceTitle = currentSession?.title || firstPrompt || ready?.project.name || "DxxpCode";
+  const workspaceState = pendingApprovals.length + pendingDiffs.length > 0
+    ? "Waiting for review"
+    : running
+      ? status || "Working"
+      : currentSession?.files?.length
+        ? `${currentSession.files.length} changed file${currentSession.files.length === 1 ? "" : "s"}`
+        : "Ready";
+
   const idle = !items.some((it) => it.k !== "note") && approvals.length === 0 && !setupOpen;
   useLayoutEffect(() => {
     const el = composerRef.current;
@@ -991,7 +1003,7 @@ export default function App() {
       {ready && !setupOpen && (
         <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
           <div className="rail-brand" data-tauri-drag-region>
-            <Logo className="logo-mark" />
+            <span className="rail-title">Sessions</span>
             {railOpen && (
               <Button variant="ghost" size="icon" className="rail-toggle" aria-label="Collapse sidebar" title={IS_MAC ? "Collapse sidebar (⌘B)" : "Collapse sidebar (Ctrl B)"} onClick={() => setRailOpen(false)}>
                 <PanelLeft size={15} />
@@ -1328,8 +1340,15 @@ export default function App() {
       )}
       <div className={`main${idle ? " idle" : ""}`}>
       <header className={`header${IS_MAC ? " mac" : ""}`} data-tauri-drag-region>
-        <div className="hctx" data-tauri-drag-region>
+        <div className="hctx workspace-heading" data-tauri-drag-region>
           {!setupOpen && !ready && <Logo className="logo-mark" />}
+          {ready && !setupOpen && (
+            <>
+              <strong className="workspace-title truncate">{workspaceTitle}</strong>
+              {ready.project.git && <span className="workspace-branch mono truncate">{ready.project.git.branch}{ready.project.git.dirty ? "*" : ""}</span>}
+              <span className={`workspace-state${running ? " running" : ""}`}>{workspaceState}</span>
+            </>
+          )}
         </div>
         <span className="spacer" />
         {ready && !IS_MAC && (
@@ -1474,20 +1493,20 @@ export default function App() {
           returnFocusRef={taRef}
         />
       )}
-      <AgentConversation
-        ready={ready}
-        bootGone={bootGone}
-        idle={idle}
-        items={items}
-        approvals={approvals}
-        diffs={diffs}
-        running={running}
-        scrollRef={scrollRef}
-        onScroll={onTranscriptScroll}
-        onCmd={cmd}
-        onAnswer={answer}
-        onDecideDiff={decideDiff}
-      />
+      <div className="workspace-body">
+        <div className="center-pane">
+        <AgentConversation
+          ready={ready}
+          bootGone={bootGone}
+          idle={idle}
+          items={items}
+          approvals={approvals}
+          diffs={diffs}
+          running={running}
+          scrollRef={scrollRef}
+          onScroll={onTranscriptScroll}
+          onCmd={cmd}
+        />
 
 
 
@@ -1569,6 +1588,14 @@ export default function App() {
         tokenRate={tokRate}
         waitingForReview={approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)}
       />
+        </div>
+        <ReviewPane
+          approvals={approvals}
+          diffs={diffs}
+          onAnswer={answer}
+          onDecideDiff={decideDiff}
+        />
+      </div>
       </div>
     </div>
   );

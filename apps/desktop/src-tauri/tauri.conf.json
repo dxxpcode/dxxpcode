@@ -21,7 +21,7 @@
         "windowEffects": {
           "effects": ["liquidGlassRegular", "underWindowBackground", "mica"],
           "state": "followsWindowActiveState",
-          "radius": 14
+          "radius": 22
         }
       }
     ]
