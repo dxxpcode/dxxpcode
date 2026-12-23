@@ -4925,3 +4925,58 @@ html[data-theme="dark"] .review-pane-footer .agent-action.primary {
   background: #0a84ff;
   box-shadow: none;
 }
+
+/* Footer decisions use compact continuous-corner macOS push buttons. */
+.review-pane-footer {
+  padding: 10px 12px 12px;
+}
+.review-pane-footer .agent-action {
+  min-width: 78px;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: -0.002em;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), box-shadow 120ms var(--ease), transform 80ms var(--ease);
+}
+.review-pane-footer .agent-action:active {
+  transform: scale(0.985);
+}
+.review-pane-footer .agent-action.danger {
+  min-width: 78px;
+  background: rgb(255 255 255 / 0.50);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  color: rgb(18 26 26 / 0.68);
+}
+.review-pane-footer .agent-action.danger:hover {
+  background: rgb(255 255 255 / 0.70);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.32);
+  color: #aa3e38;
+}
+.review-pane-footer .agent-action.primary {
+  min-width: 84px;
+  background: linear-gradient(180deg, #1686ff, #007aff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1px rgb(0 80 190 / 0.18), 0 1px 2px rgb(0 74 160 / 0.13);
+}
+.review-pane-footer .agent-action.primary:hover {
+  background: linear-gradient(180deg, #007dff, #0069df);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.20), inset 0 0 0 1px rgb(0 67 160 / 0.22), 0 1px 3px rgb(0 74 160 / 0.16);
+}
+html[data-theme="dark"] .review-pane-footer .agent-action.danger {
+  background: rgb(255 255 255 / 0.070);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.105), inset 0 1px 0 rgb(255 255 255 / 0.055);
+  color: rgb(255 255 255 / 0.71);
+}
+html[data-theme="dark"] .review-pane-footer .agent-action.danger:hover {
+  background: rgb(255 255 255 / 0.105);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13), inset 0 1px 0 rgb(255 255 255 / 0.065);
+  color: #ff9a94;
+}
+html[data-theme="dark"] .review-pane-footer .agent-action.primary {
+  background: linear-gradient(180deg, #1890ff, #0a84ff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(0 55 130 / 0.28), 0 1px 3px rgb(0 0 0 / 0.24);
+}
+html[data-theme="dark"] .review-pane-footer .agent-action.primary:hover {
+  background: linear-gradient(180deg, #0a84ff, #007aff);
+}
