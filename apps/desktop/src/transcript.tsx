@@ -314,7 +314,7 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
     : null;
   const dstat = item.diff ? diffStats(item.diff) : null;
   return (
-    <div className={`tool row${item.isError ? " err" : ""}`}>
+    <div className={`tool row${item.isError ? " err" : ""}${item.pending ? " pending" : ""}`}>
       <div className="head">
         <span className="tsym" aria-hidden>{item.pending ? "·" : item.isError ? "×" : "✓"}</span>
         <span className="name">{name}</span>
