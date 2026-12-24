@@ -64,7 +64,7 @@ export default function App() {
   return (
     <div className="min-h-[100svh] bg-background">
       <Header dark={dark} setDark={setDark} />
-      <Landing />
+      <Landing dark={dark} />
     </div>
   );
 }
