@@ -6,13 +6,10 @@ import {
   FileDiff,
   GitBranch,
   Hammer,
-  Keyboard,
   ListTodo,
   Lock,
-  Monitor,
   Search,
   Server,
-  ShieldCheck,
   Undo2,
   Wrench,
 } from "lucide-react";
@@ -40,14 +37,20 @@ function ProductShot({
   alt: string;
   eager?: boolean;
 }) {
+  const theme = dark ? "dark" : "light";
+  const base = `/product/${kind}-${theme}`;
   return (
     <div className={`product-shot ${kind}-shot`}>
       <img
-        src={`/product/${kind}-${dark ? "dark" : "light"}.webp`}
+        src={`${base}-2560.webp`}
+        srcSet={`${base}-1280.webp 1280w, ${base}-2560.webp 2560w, ${base}.webp 3200w`}
+        sizes={kind === "workspace"
+          ? "(max-width: 760px) 760px, (max-width: 1322px) calc(100vw - 42px), 1280px"
+          : "(max-width: 760px) 760px, (max-width: 1262px) calc(100vw - 42px), 1220px"}
         width="3200"
         height="2000"
         alt={alt}
-        loading="eager"
+        loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         decoding="async"
       />
@@ -84,7 +87,7 @@ const LOOP_STAGES = [
     icon: FileDiff,
     step: "05",
     title: "Review",
-    copy: "A fresh review pass inspects the resulting diff before the final decision returns to you.",
+    copy: "When files change, a fresh review pass inspects the resulting diff before the final decision returns to you.",
   },
 ] as const;
 
@@ -97,7 +100,7 @@ const WORKFLOW = [
   {
     icon: GitBranch,
     title: "Run worktrees in parallel",
-    copy: "Send independent tasks into isolated git worktrees, then merge or discard their patches when they finish.",
+    copy: "In git projects, send independent tasks into isolated worktrees, then merge or discard their patches when they finish.",
   },
   {
     icon: AtSign,
@@ -110,7 +113,7 @@ const ADVANCED = [
   {
     icon: Cpu,
     title: "Model and effort control",
-    copy: "Switch providers and model presets, choose reasoning effort, or let Jev choose effort automatically.",
+    copy: "Switch providers and model presets, choose reasoning effort, or use smart effort routing.",
   },
   {
     icon: Hammer,
@@ -121,24 +124,6 @@ const ADVANCED = [
     icon: Server,
     title: "Local automation API",
     copy: "A token-protected local HTTP and event-stream API exposes tasks, steering, approvals, projects, and sessions.",
-  },
-] as const;
-
-const PRINCIPLES = [
-  {
-    icon: ShieldCheck,
-    title: "Review-first",
-    copy: "Agent output is useful only when the final decision remains legible, explicit, and yours.",
-  },
-  {
-    icon: Monitor,
-    title: "Desktop-native",
-    copy: "The interface is shaped by macOS window anatomy rather than web-dashboard conventions.",
-  },
-  {
-    icon: Keyboard,
-    title: "Keyboard-first",
-    copy: "Navigation, settings, and review actions are designed for speed without adding chrome.",
   },
 ] as const;
 
@@ -245,9 +230,14 @@ function Control() {
           <Lock size={17} />
           <h3>Local execution boundary</h3>
           <p>Filesystem tools resolve inside the project root. Commands run with a working-directory boundary, timeouts, captured output, and fail-closed classification.</p>
+          <div className="control-facts" aria-label="Execution boundary details">
+            <div><span>Filesystem access</span><strong>Project root</strong></div>
+            <div><span>Unknown commands</span><strong>Approval required</strong></div>
+            <div><span>Restricted paths</span><strong>Always denied</strong></div>
+          </div>
           <div className="control-note">
             <Undo2 size={13} />
-            <span>Git-aware checkpoints and undo give you a way back after agent edits.</span>
+            <span>Git-aware checkpoints and undo give you a way back after agent file edits.</span>
           </div>
         </div>
       </div>
@@ -272,16 +262,7 @@ function Workflow() {
           );
         })}
       </div>
-    </section>
-  );
-}
-
-function Advanced() {
-  return (
-    <section className="landing-section advanced-section" aria-labelledby="advanced-heading">
-      <p className="section-eyebrow">Advanced capability</p>
-      <h2 id="advanced-heading">Depth when you need it.</h2>
-      <div className="advanced-panel">
+      <div className="advanced-panel" aria-label="Advanced capabilities">
         {ADVANCED.map((item) => {
           const Icon = item.icon;
           return (
@@ -291,27 +272,6 @@ function Advanced() {
                 <h3>{item.title}</h3>
                 <p>{item.copy}</p>
               </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function Principles() {
-  return (
-    <section className="landing-section principles" aria-labelledby="principles-heading">
-      <p className="section-eyebrow">Design principles</p>
-      <h2 id="principles-heading">Calm where you read. Precise where you act.</h2>
-      <div className="principle-grid">
-        {PRINCIPLES.map((item) => {
-          const Icon = item.icon;
-          return (
-            <article key={item.title}>
-              <Icon size={17} />
-              <h3>{item.title}</h3>
-              <p>{item.copy}</p>
             </article>
           );
         })}
@@ -339,8 +299,6 @@ export function Landing({ dark }: { dark: boolean }) {
       <ReviewShowcase dark={dark} />
       <Control />
       <Workflow />
-      <Advanced />
-      <Principles />
       <Closing />
     </main>
   );

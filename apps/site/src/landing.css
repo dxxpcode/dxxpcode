@@ -1,7 +1,7 @@
 .landing-page {
   --lp-text: rgb(18 22 22 / 0.88);
-  --lp-dim: rgb(18 22 22 / 0.58);
-  --lp-faint: rgb(18 22 22 / 0.39);
+  --lp-dim: rgb(18 22 22 / 0.68);
+  --lp-faint: rgb(18 22 22 / 0.62);
   --lp-line: rgb(18 22 22 / 0.078);
   --lp-line-soft: rgb(18 22 22 / 0.048);
   --lp-card: rgb(255 255 255 / 0.76);
@@ -19,8 +19,8 @@
 
 .dark .landing-page {
   --lp-text: rgb(255 255 255 / 0.89);
-  --lp-dim: rgb(255 255 255 / 0.60);
-  --lp-faint: rgb(255 255 255 / 0.40);
+  --lp-dim: rgb(255 255 255 / 0.64);
+  --lp-faint: rgb(255 255 255 / 0.50);
   --lp-line: rgb(255 255 255 / 0.09);
   --lp-line-soft: rgb(255 255 255 / 0.055);
   --lp-card: rgb(255 255 255 / 0.068);
@@ -234,8 +234,7 @@
 .permission-table,
 .control-card,
 .workflow-grid article,
-.advanced-panel,
-.principle-grid article {
+.advanced-panel {
   border: 1px solid var(--lp-line-soft);
   background: var(--lp-card);
   box-shadow: 0 10px 34px rgb(20 35 42 / 0.043);
@@ -244,8 +243,7 @@
 .dark .permission-table,
 .dark .control-card,
 .dark .workflow-grid article,
-.dark .advanced-panel,
-.dark .principle-grid article {
+.dark .advanced-panel {
   box-shadow: 0 10px 34px rgb(0 0 0 / 0.13);
 }
 
@@ -295,8 +293,7 @@
 .permission-row h3,
 .control-card h3,
 .workflow-grid h3,
-.advanced-panel h3,
-.principle-grid h3 {
+.advanced-panel h3 {
   margin: 0;
   color: var(--lp-text);
   font-size: 16px;
@@ -308,8 +305,7 @@
 .permission-row p,
 .control-card p,
 .workflow-grid p,
-.advanced-panel p,
-.principle-grid p {
+.advanced-panel p {
   margin: 8px 0 0;
   color: var(--lp-dim);
   font-size: 13px;
@@ -331,12 +327,38 @@
   margin-top: 38px;
 }
 
+.control-facts {
+  margin-top: 22px;
+  border-top: 1px solid var(--lp-line-soft);
+}
+
+.control-facts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--lp-line-soft);
+}
+
+.control-facts span {
+  color: var(--lp-faint);
+  font-size: 11px;
+}
+
+.control-facts strong {
+  color: var(--lp-dim);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+}
+
 .control-note {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin-top: auto;
-  padding-top: 28px;
+  padding-top: 20px;
   color: var(--lp-faint);
   font-size: 11.5px;
   line-height: 1.45;
@@ -380,7 +402,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  margin-top: 46px;
+  margin-top: 14px;
   overflow: hidden;
   border-radius: 18px;
   background: var(--lp-line-soft);
@@ -399,37 +421,6 @@
   flex: 0 0 auto;
   margin-top: 2px;
   color: var(--lp-blue);
-}
-
-.principles {
-  padding-top: 58px;
-}
-
-.principle-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin-top: 43px;
-  overflow: hidden;
-  border: 1px solid var(--lp-line-soft);
-  border-radius: 17px;
-  background: var(--lp-line-soft);
-  text-align: left;
-}
-
-.principle-grid article {
-  min-height: 190px;
-  padding: 27px;
-  border: 0;
-  box-shadow: none;
-}
-
-.principle-grid svg {
-  color: var(--lp-blue);
-}
-
-.principle-grid h3 {
-  margin-top: 20px;
 }
 
 .landing-closing {
@@ -480,19 +471,25 @@
     margin-top: 48px;
   }
   .product-shot {
+    overflow-x: auto;
+    overflow-y: hidden;
     border-radius: 13px;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+  }
+  .product-shot img {
+    width: 760px;
+    max-width: none;
   }
   .landing-section {
     padding: 58px 0;
   }
   .loop-strip,
-  .workflow-grid,
-  .principle-grid {
+  .workflow-grid {
     grid-template-columns: 1fr;
   }
   .loop-stage,
-  .workflow-grid article,
-  .principle-grid article {
+  .workflow-grid article {
     min-height: 0;
   }
   .loop-stage h3,
