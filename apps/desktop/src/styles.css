@@ -6736,3 +6736,16 @@ html[data-theme="dark"] .review-focus-decisions > span {
   flex-direction: column;
   gap: 1px;
 }
+
+
+/* Sidebar without a brand mark: retain a compact native toolbar strip for actions. */
+.rail-brand {
+  height: 52px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 16px 0 20px;
+}
+.rail-collapsed .rail-brand {
+  height: 52px;
+  padding: 0;
+}
