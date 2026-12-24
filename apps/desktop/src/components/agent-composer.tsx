@@ -1,8 +1,6 @@
 import type { RefObject } from "react";
 import { ArrowUp, ChevronDown, CornerDownLeft, Folder, GitBranch, ListEnd, Square, X } from "lucide-react";
 import type { ReadyInfo } from "../types";
-import { ComposerSelector } from "./composer-selector";
-import { PermissionSelector } from "./permission-selector";
 import { Button } from "./ui/button";
 
 interface WorkerTask {
@@ -31,7 +29,6 @@ export function AgentComposer({
   planMode,
   setPlanMode,
   running,
-  setupOpen,
   palette,
   files,
   cmdSel,
@@ -47,9 +44,6 @@ export function AgentComposer({
   startParallel,
   stopWorker,
   resolveWorker,
-  modelOpts,
-  sendCommand,
-  runBuiltin,
   openProject,
   cancelRun,
   taRef,
@@ -66,7 +60,6 @@ export function AgentComposer({
   planMode: boolean;
   setPlanMode: (value: boolean | ((current: boolean) => boolean)) => void;
   running: boolean;
-  setupOpen: boolean;
   palette: CommandInfo[];
   files: FileSuggestion[];
   cmdSel: number;
@@ -82,9 +75,6 @@ export function AgentComposer({
   startParallel: (text: string, index: number) => Promise<void>;
   stopWorker: (id: number) => void;
   resolveWorker: (id: number, merge: boolean) => Promise<void>;
-  modelOpts: string[];
-  sendCommand: (name: string) => void;
-  runBuiltin: (name: string) => void;
   openProject: () => void;
   cancelRun: () => void;
   taRef: RefObject<HTMLTextAreaElement | null>;
@@ -96,7 +86,6 @@ export function AgentComposer({
 }) {
   const activeWorkers = workers.filter((w) => w.phase !== "merged" && w.phase !== "discarded");
   const activity = waitingForReview ? "Waiting for review" : status;
-  const setupLocked = setupOpen || Boolean(ready?.needsSetup);
 
   return (
     <div className="agent-composer" ref={composerRef}>
@@ -230,42 +219,8 @@ export function AgentComposer({
             }}
           />
           <div className="agent-composer-toolbar">
-            <div className="agent-composer-controls">
-              {ready && (
-                <>
-                  <ComposerSelector
-                    model={ready.model}
-                    models={modelOpts}
-                    provider={ready.provider}
-                    effort={ready.effort ?? "default"}
-                    disabled={running || setupLocked}
-                    disabledReason={running ? "Available after this run" : "Complete setup to change model and effort"}
-                    onModelsOpen={() => sendCommand("/models")}
-                    onModelChange={(value) => sendCommand(`/model ${value}`)}
-                    onCustomModel={() => runBuiltin("/model")}
-                    onEffortChange={(value) => sendCommand(`/effort ${value}`)}
-                    onCommit={() => taRef.current?.focus()}
-                  />
-                  <span className="agent-control-divider" aria-hidden="true" />
-                  <PermissionSelector
-                    mode={ready.mode}
-                    plan={planMode}
-                    disabled={setupLocked}
-                    planLocked={running}
-                    onChange={(value) => sendCommand(`/approval ${value}`)}
-                    onPlanChange={setPlanMode}
-                    onCommit={() => taRef.current?.focus()}
-                  />
-                  {ready.variant && (
-                    <>
-                      <span className="agent-control-divider" aria-hidden="true" />
-                      <span className="agent-variant" title={`Model variant: ${ready.variant}`}>{ready.variant}</span>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
             <div className="agent-composer-actions">
+              {ready?.variant && <span className="agent-variant" title={`Model variant: ${ready.variant}`}>{ready.variant}</span>}
               {running && <Button variant="ghost" size="icon" className="agent-stop" aria-label="Stop task" title="Stop task (Esc)" onClick={cancelRun}><Square size={13} /></Button>}
               <Button size="icon" className="agent-submit" aria-label={submitLabel} title={submitLabel} disabled={!ready || !input.trim()} onClick={() => { submit(); taRef.current?.focus(); }}>
                 {submitAction === "queue" ? <ListEnd size={16} /> : submitAction === "complete" ? <CornerDownLeft size={16} /> : <ArrowUp size={17} />}

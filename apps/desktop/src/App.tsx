@@ -14,7 +14,7 @@ import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
 import { ReviewPane } from "./components/review-pane";
 import { SetupSheet } from "./components/setup-sheet";
-import { PERMISSION_OPTIONS, permissionMode, permissionOption } from "./lib/permission-mode";
+import { MODE_OPTIONS, composerMode } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { EFFORT_LEVELS, displayModel, displayProvider, effortOption } from "./lib/composer-selector";
 import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
@@ -810,7 +810,7 @@ export default function App() {
   // their options inline under the row; action rows run immediately.
   type SetEntry = {
     id: string; label: string; group: string; value?: string; display?: (v: string) => string;
-    options?: string[]; onPick?: (v: string) => void; action?: () => void; danger?: boolean;
+    options?: string[]; onPick?: (v: string) => void; onOpen?: () => void; action?: () => void; danger?: boolean;
   };
   const setEntries: SetEntry[] = [
     { id: "provider", label: "Provider", group: "Providers & Models", value: ready?.provider,
@@ -820,15 +820,23 @@ export default function App() {
     { id: "model", label: "Model", group: "Providers & Models", value: ready?.model,
       display: displayModel,
       options: [...(modelOpts.length ? modelOpts : [ready?.model ?? ""]), "custom…"],
+      onOpen: () => void send({ type: "command", name: "/models" }),
       onPick: (v) => v === "custom…" ? cmd("/model") : void send({ type: "command", name: `/model ${v}` }) },
     { id: "effort", label: "Reasoning effort", group: "Providers & Models", value: ready?.effort ?? "default",
       display: (v) => effortOption(v).label,
       options: [...EFFORT_LEVELS], onPick: (v) => void send({ type: "command", name: `/effort ${v}` }) },
     { id: "variant", label: "Model variant", group: "Providers & Models", value: ready?.variant ?? "default",
       options: ["default", ...(ready?.variants ?? [])], onPick: (v) => void send({ type: "command", name: `/variant ${v}` }) },
-    { id: "approvals", label: "Permissions", group: "Providers & Models", value: permissionMode(ready?.mode),
-      display: (v) => permissionOption(v).label,
-      options: PERMISSION_OPTIONS.map((o) => o.value), onPick: (v) => void send({ type: "command", name: `/approval ${v}` }) },
+    { id: "approvals", label: "Permissions", group: "Providers & Models", value: composerMode(ready?.mode, planMode),
+      display: (v) => MODE_OPTIONS.find((o) => o.value === v)?.label ?? v,
+      options: MODE_OPTIONS.map((o) => o.value),
+      onPick: (v) => {
+        if (v === "plan") setPlanMode(true);
+        else {
+          if (planMode) setPlanMode(false);
+          void send({ type: "command", name: `/approval ${v}` });
+        }
+      } },
     { id: "theme", label: "Theme", group: "Appearance", value: artSrc ? "dark — set by art" : theme,
       ...(artSrc ? {} : { options: ["system", "light", "dark"], onPick: (v) => setTheme(v as "system" | "light" | "dark") }) },
     { id: "artwork", label: "Artwork", group: "Appearance", value: artLabel || artDirLabel || "None",
@@ -1408,7 +1416,7 @@ export default function App() {
                     else {
                       const row = setPalRows[setI];
                       if (!row) return;
-                      if (row.options) { setSetPalOpen_(setI); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
+                      if (row.options) { row.onOpen?.(); setSetPalOpen_(setI); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
                       else row.action?.();
                     }
                   }
@@ -1431,7 +1439,7 @@ export default function App() {
                       aria-controls={row.options && setPalOpen_ === idx ? `setting-${row.id}-options` : undefined}
                       onMouseEnter={() => setSetPalIdx(idx)}
                       onClick={() => {
-                        if (row.options) { setSetPalOpen_(setPalOpen_ === idx ? -1 : idx); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
+                        if (row.options) { row.onOpen?.(); setSetPalOpen_(setPalOpen_ === idx ? -1 : idx); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
                         else row.action?.();
                       }}
                     >
@@ -1571,7 +1579,6 @@ export default function App() {
         planMode={planMode}
         setPlanMode={setPlanMode}
         running={running}
-        setupOpen={setupOpen}
         palette={palette}
         files={files}
         cmdSel={cmdSel}
@@ -1587,9 +1594,6 @@ export default function App() {
         startParallel={startParallel}
         stopWorker={stopWorker}
         resolveWorker={resolveWorker}
-        modelOpts={modelOpts}
-        sendCommand={(name) => void send({ type: "command", name })}
-        runBuiltin={cmd}
         openProject={openProject}
         cancelRun={() => void send({ type: "cancel" })}
         taRef={taRef}
