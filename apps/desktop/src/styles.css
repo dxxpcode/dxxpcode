@@ -5998,3 +5998,351 @@ html[data-theme="dark"] .agent-submit:disabled {
   color: rgb(255 255 255 / 0.30);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
 }
+
+/* Onboarding as a restrained macOS setup sheet: one clear decision, minimal copy, precise materials. */
+.setup-dialog {
+  width: min(444px, 100%);
+  max-height: min(650px, 100%);
+  border: 1px solid rgb(31 52 52 / 0.070);
+  border-radius: 18px;
+  background: rgb(249 250 250 / 0.97);
+  box-shadow: 0 28px 80px rgb(0 0 0 / 0.20), 0 2px 10px rgb(0 0 0 / 0.055);
+  backdrop-filter: blur(40px) saturate(1.02);
+}
+.setup-dialog .dialog-head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  min-height: 0;
+  height: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.setup-dialog .dialog-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.setup-dialog .dialog-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: rgb(18 26 26 / 0.42);
+  pointer-events: auto;
+}
+.setup-dialog .dialog-close:hover {
+  background: rgb(0 0 0 / 0.045);
+  color: rgb(18 26 26 / 0.72);
+}
+.setup-body {
+  padding: 24px 24px 16px;
+}
+.setup-hero {
+  margin: 0 0 22px;
+  text-align: center;
+}
+.setup-mark {
+  display: block;
+  width: 35px;
+  height: auto;
+  margin: 0 auto 12px;
+  color: rgb(18 26 26 / 0.82);
+}
+.setup-hero h3 {
+  margin: 0;
+  color: rgb(18 26 26 / 0.90);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.25;
+}
+.setup-hero p {
+  margin: 4px 0 0;
+  color: rgb(18 26 26 / 0.48);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.setup-section {
+  margin-bottom: 17px;
+}
+.setup-label {
+  margin-bottom: 6px;
+  color: rgb(18 26 26 / 0.46);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.002em;
+}
+.setup-providers {
+  gap: 7px;
+}
+.setup-provider {
+  min-height: 42px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.034);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025);
+}
+.setup-provider:hover:not(:disabled) {
+  border: none;
+  background: rgb(0 0 0 / 0.048);
+  color: rgb(18 26 26 / 0.84);
+}
+.setup-provider[data-selected] {
+  border: none;
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.045), 0 1px 3px rgb(30 62 72 / 0.045);
+}
+.setup-provider-icon {
+  width: 18px;
+  color: rgb(18 26 26 / 0.58);
+}
+.setup-provider[data-selected] .setup-provider-icon {
+  color: rgb(18 26 26 / 0.72);
+}
+.setup-provider-copy {
+  display: block;
+}
+.setup-provider-name {
+  color: rgb(18 26 26 / 0.80);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.002em;
+}
+.setup-provider-desc {
+  display: none;
+}
+.setup-provider > svg {
+  width: 13px;
+  height: 13px;
+  color: #007aff;
+  stroke-width: 2.2;
+}
+.setup-disclosure {
+  margin-top: 6px;
+  padding: 2px 0;
+  color: rgb(18 26 26 / 0.48);
+  font-size: 11.5px;
+}
+.setup-disclosure svg {
+  width: 11px;
+  height: 11px;
+}
+.setup-more {
+  margin-top: 6px;
+}
+.setup-field-head {
+  align-items: center;
+  margin-bottom: 6px;
+}
+.setup-link {
+  color: #007aff;
+  font-size: 11.5px;
+}
+.setup-link svg {
+  width: 10px;
+  height: 10px;
+}
+.setup-input {
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.034);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.028);
+  color: rgb(18 26 26 / 0.86);
+  font-size: 12.5px;
+}
+.setup-input:focus {
+  border: none;
+  background: rgb(255 255 255 / 0.58);
+  box-shadow: inset 0 0 0 1px rgb(0 122 255 / 0.32), 0 0 0 3px rgb(0 122 255 / 0.08);
+}
+.setup-input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px rgb(255 59 48 / 0.42), 0 0 0 3px rgb(255 59 48 / 0.07);
+}
+.setup-note,
+.setup-status {
+  margin-top: 5px;
+  color: rgb(18 26 26 / 0.42);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.setup-status.ok {
+  color: #248a3d;
+}
+.setup-error {
+  margin-top: 7px;
+  color: #d70015;
+  font-size: 11.5px;
+}
+.setup-project {
+  min-height: 47px;
+  padding: 8px 9px 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.030);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.024);
+}
+.setup-project-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgb(0 0 0 / 0.040);
+  color: rgb(18 26 26 / 0.52);
+}
+.setup-project-icon svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.8;
+}
+.setup-project-name {
+  color: rgb(18 26 26 / 0.80);
+  font-size: 12px;
+  font-weight: 500;
+}
+.setup-project-path {
+  color: rgb(18 26 26 / 0.40);
+  font-size: 9.2px;
+}
+.setup-project .btn {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: #007aff;
+  font-size: 11px;
+}
+.setup-demo {
+  justify-content: center;
+  margin-top: -2px;
+  padding: 4px 0 0;
+  border: none;
+  color: #007aff;
+  font-size: 11.5px;
+  text-align: center;
+}
+.setup-demo:hover {
+  color: #0069df;
+}
+.setup-actions {
+  padding: 11px 16px 14px;
+  border-top-color: rgb(31 52 52 / 0.052);
+}
+.setup-actions .btn {
+  min-width: 72px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.setup-actions .btn:last-child {
+  background: linear-gradient(180deg, #1686ff, #007aff);
+  color: white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1px rgb(0 80 190 / 0.16), 0 1px 2px rgb(0 74 160 / 0.13);
+}
+.setup-actions .btn:last-child:hover:not(:disabled) {
+  opacity: 1;
+  background: linear-gradient(180deg, #007aff, #006ee6);
+}
+.setup-actions .btn:last-child svg {
+  width: 12px;
+  height: 12px;
+}
+html[data-theme="dark"] .setup-dialog {
+  border-color: rgb(255 255 255 / 0.095);
+  background: rgb(34 39 46 / 0.97);
+  box-shadow: 0 28px 84px rgb(0 0 0 / 0.48), 0 2px 10px rgb(0 0 0 / 0.24);
+}
+html[data-theme="dark"] .setup-dialog .dialog-close {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .setup-dialog .dialog-close:hover {
+  background: rgb(255 255 255 / 0.070);
+  color: rgb(255 255 255 / 0.76);
+}
+html[data-theme="dark"] .setup-mark {
+  color: rgb(255 255 255 / 0.84);
+}
+html[data-theme="dark"] .setup-hero h3 {
+  color: rgb(255 255 255 / 0.90);
+}
+html[data-theme="dark"] .setup-hero p,
+html[data-theme="dark"] .setup-label,
+html[data-theme="dark"] .setup-note,
+html[data-theme="dark"] .setup-status {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .setup-provider {
+  background: rgb(255 255 255 / 0.052);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.035);
+}
+html[data-theme="dark"] .setup-provider:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.074);
+  color: rgb(255 255 255 / 0.84);
+}
+html[data-theme="dark"] .setup-provider[data-selected] {
+  background: rgb(255 255 255 / 0.092);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.065), 0 1px 3px rgb(0 0 0 / 0.14);
+}
+html[data-theme="dark"] .setup-provider-icon,
+html[data-theme="dark"] .setup-provider[data-selected] .setup-provider-icon {
+  color: rgb(255 255 255 / 0.60);
+}
+html[data-theme="dark"] .setup-provider-name {
+  color: rgb(255 255 255 / 0.82);
+}
+html[data-theme="dark"] .setup-provider > svg {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .setup-disclosure {
+  color: rgb(255 255 255 / 0.46);
+}
+html[data-theme="dark"] .setup-link,
+html[data-theme="dark"] .setup-demo {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .setup-input {
+  background: rgb(255 255 255 / 0.060);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.040);
+  color: rgb(255 255 255 / 0.86);
+}
+html[data-theme="dark"] .setup-input:focus {
+  background: rgb(255 255 255 / 0.078);
+  box-shadow: inset 0 0 0 1px rgb(10 132 255 / 0.44), 0 0 0 3px rgb(10 132 255 / 0.12);
+}
+html[data-theme="dark"] .setup-project {
+  background: rgb(255 255 255 / 0.048);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.034);
+}
+html[data-theme="dark"] .setup-project-icon {
+  background: rgb(255 255 255 / 0.060);
+  color: rgb(255 255 255 / 0.52);
+}
+html[data-theme="dark"] .setup-project-name {
+  color: rgb(255 255 255 / 0.82);
+}
+html[data-theme="dark"] .setup-project-path {
+  color: rgb(255 255 255 / 0.38);
+}
+html[data-theme="dark"] .setup-project .btn {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .setup-actions {
+  border-top-color: rgb(255 255 255 / 0.060);
+}
+html[data-theme="dark"] .setup-actions .btn:last-child {
+  background: linear-gradient(180deg, #1490ff, #0a84ff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.20), inset 0 0 0 1px rgb(0 70 160 / 0.20), 0 1px 2px rgb(0 0 0 / 0.20);
+}
+
+/* Keep onboarding visually single-purpose: dismissal lives in the footer, not duplicated in chrome. */
+.setup-dialog .dialog-close { display: none; }
+.setup-project-path { font-size: 10.5px; color: rgb(18 26 26 / 0.46); }
+html[data-theme="dark"] .setup-project-path { color: rgb(255 255 255 / 0.44); }

@@ -1,9 +1,10 @@
 import { useMemo, useState, type RefObject } from "react";
-import { ArrowRight, Check, ChevronDown, ExternalLink, Folder, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, Folder } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReadyInfo } from "../types";
 import { SETUP_PROVIDERS } from "../lib/setup";
 import { DesktopDialog } from "./desktop-dialog";
+import { Logo } from "../transcript";
 import { ProviderIcon, providerIconKey } from "./provider-icons";
 import { Button } from "./ui/button";
 
@@ -80,9 +81,11 @@ export function SetupSheet({
       returnFocusRef={returnFocusRef}
     >
       <div className="setup-body">
-        <p className="setup-intro">
-          Connect a provider and choose where to work. You can skip this and finish it later in Settings.
-        </p>
+        <div className="setup-hero">
+          <Logo className="setup-mark" />
+          <h3>Connect DxxpCode</h3>
+          <p>Choose a provider to begin.</p>
+        </div>
 
         <section className="setup-section" aria-labelledby="setup-provider-label">
           <div className="setup-label" id="setup-provider-label">Provider</div>
@@ -104,7 +107,7 @@ export function SetupSheet({
           }}
         >
           <div className="setup-field-head">
-            <label className="setup-label" htmlFor="setup-key">{selected.name} API key</label>
+            <label className="setup-label" htmlFor="setup-key">API key</label>
             {selected.keyUrl && (
               <a
                 className="setup-link"
@@ -133,7 +136,7 @@ export function SetupSheet({
             value={apiKey}
             onChange={(event) => onApiKeyChange(event.target.value.trim())}
           />
-          <p className="setup-note">Stored on this machine and validated before it is saved.</p>
+          <p className="setup-note">Stored locally on this Mac.</p>
           {provider === "custom" && (
             <>
               <label className="setup-label setup-secondary-label" htmlFor="setup-base">Base URL</label>
@@ -169,17 +172,14 @@ export function SetupSheet({
         </section>
 
         <button type="button" className="setup-demo" disabled={busy} onClick={onDemo}>
-          <Sparkles size={14} aria-hidden="true" />
           Explore demo mode
-          <span>No API key required</span>
         </button>
       </div>
 
       <footer className="setup-actions">
-        <Button type="button" variant="ghost" onClick={onClose}>Skip for now</Button>
+        <Button type="button" variant="ghost" onClick={onClose}>Not now</Button>
         <Button type="button" disabled={!connected && !canValidate} onClick={() => (connected ? onClose() : onValidate())}>
-          {busy ? "Validating…" : connected ? "Start working" : "Validate key"}
-          <ArrowRight size={14} aria-hidden="true" />
+          {busy ? "Connecting…" : connected ? "Continue" : "Connect"}
         </Button>
       </footer>
     </DesktopDialog>
