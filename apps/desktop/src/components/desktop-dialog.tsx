@@ -7,7 +7,7 @@ import { dialogTabTarget } from "../lib/dialog-navigation";
 import { cn } from "../lib/utils";
 
 export function DesktopDialog({
-  title, className, children, onClose, onEscape, returnFocusRef, activeKey, navigation = false, escapeHint = "Close",
+  title, className, children, onClose, onEscape, returnFocusRef, activeKey, navigation = false, escapeHint = "Close", chromeless = false,
 }: {
   title: string;
   className?: string;
@@ -18,6 +18,7 @@ export function DesktopDialog({
   activeKey?: string;
   navigation?: boolean;
   escapeHint?: string;
+  chromeless?: boolean;
 }) {
   const id = useId();
   const dialog = useRef<HTMLElement>(null);
@@ -50,7 +51,7 @@ export function DesktopDialog({
       if (event.target === event.currentTarget) onClose();
     }}>
       <section ref={dialog} className={cn("desktop-dialog sesspal-dialog", className)}
-        role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
+        role="dialog" aria-modal="true" aria-label={chromeless ? title : undefined} aria-labelledby={chromeless ? undefined : id} tabIndex={-1}
         onKeyDown={(event) => {
           if (event.defaultPrevented) return;
           if (event.key === "Escape") {
@@ -69,13 +70,15 @@ export function DesktopDialog({
             }
           }
         }}>
-        <header className="dialog-head">
-          <h2 id={id} className="dialog-title">{title}</h2>
-          <Button type="button" variant="ghost" size="icon" className="dialog-close"
-            aria-label={`Close ${title}`} onClick={onClose}>
-            <X size={14} aria-hidden="true" />
-          </Button>
-        </header>
+        {!chromeless && (
+          <header className="dialog-head">
+            <h2 id={id} className="dialog-title">{title}</h2>
+            <Button type="button" variant="ghost" size="icon" className="dialog-close"
+              aria-label={`Close ${title}`} onClick={onClose}>
+              <X size={14} aria-hidden="true" />
+            </Button>
+          </header>
+        )}
         {children}
         {navigation && <footer className="dialog-footer">
           <span><kbd>↑ ↓</kbd> Navigate</span>
