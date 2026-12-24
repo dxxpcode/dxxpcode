@@ -245,12 +245,14 @@ function TGroupImpl({ seg, running, lastIdx, onCmd }: { seg: Grouped[]; running:
   useEffect(() => {
     setOpen(anyPending || seg.length === 1);
   }, [anyPending, seg.length]);
-  // A single tool stays as one quiet line; a finished run collapses to "N tools".
-  if (seg.length === 1) {
-    const it = seg[0];
+  // Short runs remain visible as individual activity pills, matching the
+  // workspace's role/activity hierarchy; larger runs collapse progressively.
+  if (seg.length <= 3) {
     return (
-      <div className="tgroup">
-        <ItemView item={it.item} onCmd={onCmd} />
+      <div className="tgroup expanded-tools">
+        {seg.map((it) => (
+          <ItemView key={it.idx} item={it.item} onCmd={onCmd} />
+        ))}
       </div>
     );
   }
@@ -337,13 +339,7 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
         </details>
       )}
       {tail && <div className="out live">{tail}</div>}
-      {item.diff ? (
-        <div className="card" style={{ margin: "6px 0 0 22px" }}>
-          <div className="card-body" style={{ padding: "8px 0" }}>
-            <Diff diff={item.diff} />
-          </div>
-        </div>
-      ) : !item.pending && item.out && item.out.trim() ? (
+      {!item.pending && item.out && item.out.trim() && !item.diff ? (
         <details>
           <summary className={item.isError ? "" : ""}>{item.isError ? "error: " : ""}{first}{item.out.split("\n").length > 1 ? ` (+${item.out.split("\n").length - 1} lines)` : ""}</summary>
           <div className={`out${item.isError ? " err" : ""}`}>{item.out}</div>
@@ -356,8 +352,8 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
 type Grouped = { idx: number; item: Item };
 
 // Turn = a user prompt plus everything until the next one — rendered in a
-// `.turn` wrapper so prompts read as separators and whitespace does the
-// grouping, Codex-style.
+// turn wrapper so prompts read as separators and whitespace does the
+// grouping.
 export function groupTurns(segs: (Grouped | Grouped[])[]): (Grouped | Grouped[])[][] {
   const turns: (Grouped | Grouped[])[][] = [[]];
   for (const s of segs) {
@@ -401,7 +397,7 @@ export function PlanApproval({
   const finalSteps = () => edited.map((s) => s.trim()).filter(Boolean);
   return (
     <>
-      <div className="dec-body">
+      <div className="agent-review-body">
         {summary && <Md className="plan-summary text" text={summary} />}
         <ol className="plan-edit">
           {edited.map((s, i) => (
@@ -426,12 +422,11 @@ export function PlanApproval({
         </ol>
         <button className="plan-edit-add" onClick={() => setEdited((cur) => [...cur, ""])}>+ add step</button>
       </div>
-      <div className="dec-acts">
-        <button className="pill allow" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
-        <button className="pill deny" onClick={() => onAnswer("n", [])}>Deny</button>
-        {extraChoice && <span className="dec-sep" />}
+      <div className="agent-review-actions">
+        <button className="agent-action primary" onClick={() => onAnswer("y", finalSteps())}>Approve plan</button>
+        <button className="agent-action danger" onClick={() => onAnswer("n", [])}>Deny</button>
         {extraChoice && (
-          <button className="pill ghost" onClick={() => onAnswer(extraChoice.choice, finalSteps())}>
+          <button className="agent-action quiet" onClick={() => onAnswer(extraChoice.choice, finalSteps())}>
             {extraChoice.label}
           </button>
         )}
