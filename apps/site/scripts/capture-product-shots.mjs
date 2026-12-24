@@ -62,7 +62,7 @@ const workspaceEvents = [
         title: "Repair nested export paths",
         desc: `${today} · 18 msg`,
         task: "Run export verification and repair nested asset paths",
-        files: ["Sources/AssetExporter.swift", "Tests/AssetExporterTests.swift"],
+        files: ["Sources/AssetExporter.swift", "Sources/MarkdownRenderer.swift", "Tests/AssetExporterTests.swift"],
         status: "done",
       },
       {
@@ -249,6 +249,7 @@ const diffReviewEvents = [
     path: "Sources/MarkdownRenderer.swift",
     diff: rendererDiff,
   },
+  { type: "idle" },
 ];
 
 const events = [...workspaceEvents, ...diffReviewEvents];
@@ -261,7 +262,14 @@ const mockSource = `(() => {
   let nextEvent = 1;
   const params = new URLSearchParams(location.search);
   if (params.get('theme')) localStorage.setItem('theme', params.get('theme'));
-  const events = ${JSON.stringify(events)};
+  const allEvents = ${JSON.stringify(events)};
+  const events = params.get('variant') === 'loop'
+    ? allEvents
+      .filter((event) => event.type !== 'diff_review')
+      .map((event) => event.type === 'text' && String(event.text).includes('The three changed files are ready for review.')
+        ? { ...event, text: String(event.text).replace('\\n\\nThe three changed files are ready for review.', '') }
+        : event)
+    : allEvents;
   const encoded = (() => {
     const bytes = new TextEncoder().encode(events.map((event) => JSON.stringify(event)).join('\\n') + '\\n');
     return [Array.from(bytes)];
@@ -300,14 +308,13 @@ const mockSource = `(() => {
 
 const captureStyle = `
   .app:not(.has-art) { background:
-    radial-gradient(ellipse 88% 42% at 58% -10%, rgb(107 190 230 / 0.72), transparent 70%),
-    radial-gradient(ellipse 76% 48% at 54% 108%, rgb(74 105 76 / 0.54), transparent 74%),
-    radial-gradient(ellipse 42% 52% at 98% 54%, rgb(111 145 113 / 0.34), transparent 72%),
-    linear-gradient(145deg, #78bce4 0%, #a8d6e8 36%, #c9d8cf 68%, #5f825f 100%) !important; }
+    radial-gradient(ellipse 84% 46% at 66% -8%, rgb(151 164 255 / 0.26), transparent 70%),
+    radial-gradient(ellipse 70% 44% at 46% 108%, rgb(105 199 214 / 0.15), transparent 74%),
+    linear-gradient(145deg, #f8f9fd 0%, #f2f5f8 52%, #eaf2f1 100%) !important; }
   html[data-theme="dark"] .app:not(.has-art) { background:
-    radial-gradient(ellipse 82% 48% at 68% -8%, rgb(28 94 132 / 0.72), transparent 68%),
-    radial-gradient(ellipse 52% 42% at 96% 72%, rgb(44 91 67 / 0.42), transparent 72%),
-    linear-gradient(145deg, #182b3a 0%, #152938 42%, #14251f 100%) !important; }
+    radial-gradient(ellipse 82% 48% at 68% -8%, rgb(68 82 184 / 0.24), transparent 70%),
+    radial-gradient(ellipse 58% 44% at 92% 88%, rgb(34 125 149 / 0.15), transparent 72%),
+    linear-gradient(145deg, #11131a 0%, #10151a 52%, #101b19 100%) !important; }
   body::before { content:""; position:fixed; z-index:2147483647; left:47px; top:48px; width:54px; height:12px; pointer-events:none;
     background: radial-gradient(circle at 6px 6px, #ff5f57 5px, transparent 5.5px), radial-gradient(circle at 26px 6px, #febc2e 5px, transparent 5.5px), radial-gradient(circle at 46px 6px, #28c840 5px, transparent 5.5px); }
 `;
@@ -340,7 +347,7 @@ const browser = await chromium.launch({
   args: ["--no-sandbox", "--disable-dev-shm-usage"],
 });
 
-async function shoot(name, theme, focused) {
+async function shoot(name, theme, focused, variant = "diff") {
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
     deviceScaleFactor: 2,
@@ -352,7 +359,8 @@ async function shoot(name, theme, focused) {
     if (msg.type() === "error") console.error(`[${name}]`, msg.text());
   });
   const themeQuery = theme === "light" ? "&theme=light" : "";
-  await page.goto(`${desktopUrl}/?shot=diff${themeQuery}`, { waitUntil: "networkidle" });
+  const variantQuery = variant === "loop" ? "&variant=loop" : "";
+  await page.goto(`${desktopUrl}/?shot=diff${themeQuery}${variantQuery}`, { waitUntil: "networkidle" });
   await page.addStyleTag({ content: captureStyle });
   await page.waitForTimeout(700);
   if (!focused) await page.locator(".agent-conversation").evaluate((el) => { el.scrollTop = 0; });
@@ -367,6 +375,8 @@ async function shoot(name, theme, focused) {
 
 await shoot("workspace-dark", "dark", false);
 await shoot("workspace-light", "light", false);
+await shoot("loop-dark", "dark", false, "loop");
+await shoot("loop-light", "light", false, "loop");
 await shoot("review-dark", "dark", true);
 await shoot("review-light", "light", true);
 await browser.close();

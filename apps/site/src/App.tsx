@@ -11,12 +11,11 @@ import Pricing, { PricingSuccess } from "./Pricing";
 
 function Header({ dark, setDark }: { dark: boolean; setDark: (d: boolean) => void }) {
   return (
-    <header className="grid h-16 grid-cols-3 items-center px-6">
-      <span />
-      <a href="/" className="justify-self-center" aria-label="DxxpCode">
+    <header className="site-header flex h-16 items-center justify-between px-6">
+      <a href="/" aria-label="DxxpCode">
         <Logo className="h-[18px] w-auto" />
       </a>
-      <nav className="flex items-center gap-5 justify-self-end text-[13px] text-muted-foreground">
+      <nav className="flex items-center gap-5 text-[13px] text-muted-foreground">
         <button
           onClick={() => setDark(!dark)}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
@@ -62,7 +61,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-[100svh] bg-background">
+    <div className="landing-shell min-h-[100svh] bg-background">
       <Header dark={dark} setDark={setDark} />
       <Landing dark={dark} />
     </div>
