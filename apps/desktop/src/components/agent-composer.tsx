@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { ArrowUp, ChevronDown, CornerDownLeft, Folder, GitBranch, ListEnd, Square, X } from "lucide-react";
+import { ArrowUp, ChevronDown, CornerDownLeft, Folder, GitBranch, Plus, X } from "lucide-react";
 import type { ReadyInfo } from "../types";
 import { Button } from "./ui/button";
 
@@ -182,7 +182,7 @@ export function AgentComposer({
             {tokenRate > 0 && <span className="agent-token-rate">{tokenRate} tok/s</span>}
           </div>
         )}
-        <div className="agent-inputbox">
+        <div className={`agent-inputbox${running ? " has-stop" : ""}`}>
           <textarea
             ref={taRef}
             rows={1}
@@ -221,9 +221,9 @@ export function AgentComposer({
           <div className="agent-composer-toolbar">
             <div className="agent-composer-actions">
               {ready?.variant && <span className="agent-variant" title={`Model variant: ${ready.variant}`}>{ready.variant}</span>}
-              {running && <Button variant="ghost" size="icon" className="agent-stop" aria-label="Stop task" title="Stop task (Esc)" onClick={cancelRun}><Square size={13} /></Button>}
+              {running && <Button variant="ghost" size="icon" className="agent-stop" aria-label="Stop task" title="Stop task (Esc)" onClick={cancelRun}><span className="agent-stop-glyph" aria-hidden="true" /></Button>}
               <Button size="icon" className="agent-submit" aria-label={submitLabel} title={submitLabel} disabled={!ready || !input.trim()} onClick={() => { submit(); taRef.current?.focus(); }}>
-                {submitAction === "queue" ? <ListEnd size={16} /> : submitAction === "complete" ? <CornerDownLeft size={16} /> : <ArrowUp size={17} />}
+                {submitAction === "queue" ? <Plus size={15} strokeWidth={2.25} /> : submitAction === "complete" ? <CornerDownLeft size={15} strokeWidth={2.1} /> : <ArrowUp size={16} strokeWidth={2.25} />}
               </Button>
             </div>
           </div>

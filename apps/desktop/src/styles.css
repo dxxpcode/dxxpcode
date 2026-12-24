@@ -5911,3 +5911,90 @@ html[data-theme="dark"] .expanded-tools .tool:has(.tool-caret) .tsym {
   background: rgb(255 214 10 / 0.12);
   color: #ffd60a;
 }
+
+/* Composer decisions use compact circular macOS controls with solid, legible glyphs. */
+.agent-inputbox textarea {
+  padding-right: 44px;
+}
+.agent-inputbox.has-stop textarea {
+  padding-right: 78px;
+}
+.agent-composer-toolbar {
+  right: 8px;
+  bottom: 8px;
+}
+.agent-composer-actions {
+  gap: 6px;
+}
+.agent-submit,
+.agent-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), box-shadow 120ms var(--ease), transform 80ms var(--ease);
+}
+.agent-submit:active:not(:disabled),
+.agent-stop:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.agent-stop {
+  background: rgb(255 255 255 / 0.58);
+  color: rgb(18 26 26 / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.055), 0 1px 2px rgb(30 62 72 / 0.045);
+}
+.agent-stop:hover {
+  background: rgb(255 255 255 / 0.82);
+  color: rgb(18 26 26 / 0.86);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.075), 0 1px 3px rgb(30 62 72 / 0.065);
+}
+.agent-stop-glyph {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.agent-submit {
+  background: linear-gradient(180deg, #1686ff, #007aff);
+  color: white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 1px rgb(0 80 190 / 0.16), 0 1px 2px rgb(0 74 160 / 0.14);
+}
+.agent-submit:hover:not(:disabled) {
+  background: linear-gradient(180deg, #007aff, #006ee6);
+}
+.agent-submit:disabled {
+  background: rgb(0 0 0 / 0.045);
+  color: rgb(18 26 26 / 0.30);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035);
+  opacity: 1;
+}
+.agent-submit:focus-visible,
+.agent-stop:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(0 122 255 / 0.18), inset 0 0 0 1px rgb(0 122 255 / 0.16);
+}
+html[data-theme="dark"] .agent-stop {
+  background: rgb(255 255 255 / 0.090);
+  color: rgb(255 255 255 / 0.64);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.070), 0 1px 2px rgb(0 0 0 / 0.16);
+}
+html[data-theme="dark"] .agent-stop:hover {
+  background: rgb(255 255 255 / 0.135);
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .agent-submit {
+  background: linear-gradient(180deg, #1490ff, #0a84ff);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.20), inset 0 0 0 1px rgb(0 70 160 / 0.20), 0 1px 2px rgb(0 0 0 / 0.22);
+}
+html[data-theme="dark"] .agent-submit:hover:not(:disabled) {
+  background: linear-gradient(180deg, #0a84ff, #0078ee);
+}
+html[data-theme="dark"] .agent-submit:disabled {
+  background: rgb(255 255 255 / 0.070);
+  color: rgb(255 255 255 / 0.30);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
+}
