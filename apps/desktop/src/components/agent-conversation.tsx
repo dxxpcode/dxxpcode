@@ -24,6 +24,7 @@ export function AgentConversation({
   approvals,
   diffs,
   running,
+  status,
   scrollRef,
   onScroll,
   onCmd,
@@ -34,6 +35,7 @@ export function AgentConversation({
   approvals: Approval[];
   diffs: DiffReview[];
   running: boolean;
+  status: string | null;
   scrollRef: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onCmd: (name: string) => void;
@@ -102,8 +104,8 @@ export function AgentConversation({
         {running && !thinking && !waiting && (
           <div className="agent-activity" role="status">
             <span className="agent-activity-spinner" aria-hidden="true" />
-            <span>Working</span>
-            {lastTool && <span className="agent-activity-tool">{lastTool}</span>}
+            <span>{status || "Working"}</span>
+            {!status && lastTool && <span className="agent-activity-tool">{lastTool}</span>}
           </div>
         )}
 

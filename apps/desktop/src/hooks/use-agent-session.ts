@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Approval, Item, Plan, Todo } from "../types";
-import { toolArg } from "../types";
+import { TOOL_DISPLAY, toolArg } from "../types";
 
 export interface AgentEvent { type: string; [k: string]: unknown }
 
@@ -178,6 +178,7 @@ export function useAgentSession(queueKey: string | null) {
         setStatus(String(ev.message));
         break;
       case "think":
+        setStatus("Thinking…");
         appendThink(String(ev.text));
         break;
       case "text":
@@ -242,13 +243,16 @@ export function useAgentSession(queueKey: string | null) {
         });
         break;
       }
-      case "tool_start":
+      case "tool_start": {
+        const tool = String(ev.tool);
+        setStatus(`${TOOL_DISPLAY[tool] ?? tool}…`);
         push({
-          k: "tool", tool: String(ev.tool),
+          k: "tool", tool,
           arg: toolArg((ev.input as Record<string, unknown>) ?? {}),
           pending: true, startedAt: Date.now(),
         });
         break;
+      }
       case "tool_delta": {
         const delta = String(ev.text);
         setItems((prev) => {

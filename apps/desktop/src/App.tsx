@@ -1537,6 +1537,7 @@ export default function App() {
           approvals={approvals}
           diffs={diffs}
           running={running}
+          status={status}
           scrollRef={scrollRef}
           onScroll={onTranscriptScroll}
           onCmd={cmd}
