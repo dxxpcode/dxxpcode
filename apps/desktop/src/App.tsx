@@ -65,7 +65,6 @@ export default function App() {
     chatMode,
     queue,
     setQueue,
-    tokRate,
     lastSubmit,
     push,
     resetSession,
@@ -826,6 +825,7 @@ export default function App() {
       display: (v) => effortOption(v).label,
       options: [...EFFORT_LEVELS], onPick: (v) => void send({ type: "command", name: `/effort ${v}` }) },
     { id: "variant", label: "Model variant", group: "Providers & Models", value: ready?.variant ?? "default",
+      display: (v) => v.charAt(0).toUpperCase() + v.slice(1),
       options: ["default", ...(ready?.variants ?? [])], onPick: (v) => void send({ type: "command", name: `/variant ${v}` }) },
     { id: "approvals", label: "Permissions", group: "Providers & Models", value: composerMode(ready?.mode, planMode),
       display: (v) => MODE_OPTIONS.find((o) => o.value === v)?.label ?? v,
@@ -838,6 +838,7 @@ export default function App() {
         }
       } },
     { id: "theme", label: "Theme", group: "Appearance", value: artSrc ? "dark — set by art" : theme,
+      display: (v) => v.includes("—") ? v : v.charAt(0).toUpperCase() + v.slice(1),
       ...(artSrc ? {} : { options: ["system", "light", "dark"], onPick: (v) => setTheme(v as "system" | "light" | "dark") }) },
     { id: "artwork", label: "Artwork", group: "Appearance", value: artLabel || artDirLabel || "None",
       options: ["None", ...ART_PIECES.map((p) => p.title), "Custom folder…"],
@@ -908,12 +909,16 @@ export default function App() {
     ...(currentSession ? [currentSession] : []),
     ...sessions.filter((session) => session.pinned && session.id !== sessionInfo.id),
   ].slice(0, 3);
+  const focusSessionIds = new Set(focusSessions.map((session) => session.id));
+  const railDisplayGroups = railGroups
+    .map(([label, group]) => [label, group.filter((session) => !focusSessionIds.has(session.id))] as [string, typeof group])
+    .filter(([, group]) => group.length > 0);
   const firstPrompt = items.find((item) => item.k === "user")?.text;
   const workspaceTitle = currentSession?.title || firstPrompt || ready?.project.name || "DxxpCode";
   const workspaceState = pendingApprovals.length + pendingDiffs.length > 0
     ? "Waiting for review"
     : running
-      ? status || "Working"
+      ? "Working"
       : currentSession?.files?.length
         ? `${currentSession.files.length} changed file${currentSession.files.length === 1 ? "" : "s"}`
         : "Ready";
@@ -1165,7 +1170,7 @@ export default function App() {
                 </Button>
               </div>
             )}
-            {railGroups.map(([label, group]) => (
+            {railDisplayGroups.map(([label, group]) => (
               <div key={label}>
                 <div className="pal-group-label">{label}</div>
                 {group.map((s) => {
@@ -1615,9 +1620,6 @@ export default function App() {
         taRef={taRef}
         composerRef={composerRef}
         suggestionsRef={suggestionsRef}
-        status={status}
-        tokenRate={tokRate}
-        waitingForReview={approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided)}
       />
         </div>
         <ReviewPane

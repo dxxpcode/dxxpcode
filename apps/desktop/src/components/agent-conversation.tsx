@@ -70,6 +70,15 @@ export function AgentConversation({
     return false;
   }, [items]);
 
+  const activeTool = useMemo(() => {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (item.k === "user") break;
+      if (item.k === "tool") return Boolean(item.pending);
+    }
+    return false;
+  }, [items]);
+
   const turns = useMemo(() => groupTurns(groupItems(items)).filter((turn) => turn.length > 0), [items]);
   const waiting = approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided);
 
@@ -85,6 +94,7 @@ export function AgentConversation({
       {ready && bootGone && !running && turns.length === 0 && approvals.length === 0 && diffs.length === 0 && (
         <div className="agent-empty-hero" aria-hidden="true">
           <Logo className="agent-empty-mark" />
+          <span className="agent-empty-title">What would you like to work on?</span>
         </div>
       )}
 
@@ -101,7 +111,7 @@ export function AgentConversation({
           </section>
         ))}
 
-        {running && !thinking && !waiting && (
+        {running && !thinking && !waiting && !activeTool && (
           <div className="agent-activity" role="status">
             <span className="agent-activity-spinner" aria-hidden="true" />
             <span>{status || "Working"}</span>

@@ -49,9 +49,6 @@ export function AgentComposer({
   taRef,
   composerRef,
   suggestionsRef,
-  status,
-  tokenRate,
-  waitingForReview,
 }: {
   ready: ReadyInfo | null;
   input: string;
@@ -80,12 +77,8 @@ export function AgentComposer({
   taRef: RefObject<HTMLTextAreaElement | null>;
   composerRef: RefObject<HTMLDivElement | null>;
   suggestionsRef: RefObject<HTMLDivElement | null>;
-  status: string | null;
-  tokenRate: number;
-  waitingForReview: boolean;
 }) {
   const activeWorkers = workers.filter((w) => w.phase !== "merged" && w.phase !== "discarded");
-  const activity = waitingForReview ? "Waiting for review" : status;
 
   return (
     <div className="agent-composer" ref={composerRef}>
@@ -176,12 +169,6 @@ export function AgentComposer({
       )}
 
       <div className="agent-composer-stack">
-        {(activity || tokenRate > 0) && (
-          <div className="agent-composer-activity" role="status">
-            {activity && <span>{activity}</span>}
-            {tokenRate > 0 && <span className="agent-token-rate">{tokenRate} tok/s</span>}
-          </div>
-        )}
         <div className={`agent-inputbox${running ? " has-stop" : ""}`}>
           <textarea
             ref={taRef}
