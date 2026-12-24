@@ -1,13 +1,136 @@
-import { Files, ListChecks } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronDown, ChevronRight, FileCode2, Files, ListChecks, X } from "lucide-react";
 import type { Approval } from "../types";
 import { TOOL_DISPLAY } from "../types";
-import { ApprovalSummary, Diff, diffStats, PlanApproval } from "../transcript";
+import { ApprovalSummary, diffStats, PlanApproval } from "../transcript";
 
 interface DiffReview {
   id: number;
   path: string;
   diff: string;
   decided?: string;
+}
+
+type XcodeDiffRow = {
+  kind: "add" | "del" | "ctx" | "note";
+  oldLine: number | null;
+  newLine: number | null;
+  text: string;
+};
+
+type XcodeHunk = {
+  oldStart: number;
+  newStart: number;
+  label: string;
+  rows: XcodeDiffRow[];
+};
+
+function parseHunks(diff: string): XcodeHunk[] {
+  const hunks: XcodeHunk[] = [];
+  let current: XcodeHunk | null = null;
+  let oldLine = 0;
+  let newLine = 0;
+
+  for (const line of diff.split("\n")) {
+    const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@\s*(.*)$/.exec(line);
+    if (hunk) {
+      oldLine = Number(hunk[1]);
+      newLine = Number(hunk[3]);
+      const context = hunk[5]?.trim();
+      const newCount = Number(hunk[4] ?? "1");
+      const range = newCount > 1 ? `Lines ${newLine}–${newLine + newCount - 1}` : `Line ${newLine}`;
+      current = { oldStart: oldLine, newStart: newLine, label: context ? `in ${context}` : range, rows: [] };
+      hunks.push(current);
+      continue;
+    }
+    if (!current || line === "" || line.startsWith("+++") || line.startsWith("---") || line.startsWith("diff ") || line.startsWith("index ")) continue;
+    if (line.startsWith("+")) {
+      current.rows.push({ kind: "add", oldLine: null, newLine, text: line.slice(1) });
+      newLine++;
+    } else if (line.startsWith("-")) {
+      current.rows.push({ kind: "del", oldLine, newLine: null, text: line.slice(1) });
+      oldLine++;
+    } else if (line.startsWith("\\")) {
+      current.rows.push({ kind: "note", oldLine: null, newLine: null, text: "No newline at end of file" });
+    } else {
+      current.rows.push({ kind: "ctx", oldLine, newLine, text: line.startsWith(" ") ? line.slice(1) : line });
+      oldLine++;
+      newLine++;
+    }
+  }
+  return hunks.filter((h) => h.rows.length > 0);
+}
+
+function XcodeDiff({ diff }: { diff: string }) {
+  const hunks = parseHunks(diff);
+  return (
+    <div className="xcode-diff-scroll">
+      <div className="xcode-diff" role="table" aria-label="File diff">
+        {hunks.map((hunk, hunkIndex) => (
+          <section className="xcode-hunk" key={`${hunk.oldStart}-${hunk.newStart}-${hunkIndex}`}>
+            <div className="xcode-hunk-head">
+              <span className="xcode-hunk-label">{hunk.label}</span>
+            </div>
+            {hunk.rows.map((row, rowIndex) => (
+              <div className={`xcode-row ${row.kind}`} role="row" key={rowIndex}>
+                <span className="xcode-num" aria-hidden="true">{row.oldLine ?? ""}</span>
+                <span className="xcode-num" aria-hidden="true">{row.newLine ?? ""}</span>
+                <span className="xcode-sign" aria-hidden="true">{row.kind === "add" ? "+" : row.kind === "del" ? "−" : ""}</span>
+                <span className="xcode-code">{row.text || " "}</span>
+              </div>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DiffFileCard({ diff, onDecideDiff }: { diff: DiffReview; onDecideDiff: (id: number, decision: string) => void }) {
+  const [open, setOpen] = useState(true);
+  const stats = diffStats(diff.diff);
+  const fileName = diff.path.split("/").pop() ?? diff.path;
+  return (
+    <section className="agent-review xcode-file" data-pending-review="diff" tabIndex={-1} aria-labelledby={`diff-title-${diff.id}`}>
+      <div className="xcode-file-head">
+        <button
+          type="button"
+          className="xcode-disclosure"
+          aria-expanded={open}
+          aria-label={`${open ? "Collapse" : "Expand"} ${fileName}`}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        </button>
+        <span className="xcode-file-icon"><FileCode2 size={14} aria-hidden="true" /></span>
+        <span className="xcode-file-heading">
+          <span className="xcode-file-title" id={`diff-title-${diff.id}`}>{fileName}</span>
+          <span className="xcode-file-path" title={diff.path}>{diff.path}</span>
+        </span>
+        <span className="xcode-file-stats"><span>+{stats.add}</span><span>−{stats.del}</span></span>
+        <span className="xcode-file-actions">
+          <button
+            type="button"
+            aria-label={`Discard ${fileName}`}
+            title={`Discard ${fileName}`}
+            onClick={() => onDecideDiff(diff.id, "discard")}
+          >
+            <X size={13} />
+          </button>
+          <button
+            type="button"
+            className="apply"
+            aria-label={`Approve ${fileName}`}
+            title={`Approve ${fileName}`}
+            onClick={() => onDecideDiff(diff.id, "apply")}
+          >
+            <Check size={13} />
+          </button>
+        </span>
+      </div>
+      {open && <XcodeDiff diff={diff.diff} />}
+    </section>
+  );
 }
 
 export function ReviewPane({
@@ -66,23 +189,9 @@ export function ReviewPane({
           </section>
         ))}
 
-        {pendingDiffs.map((diff) => {
-          const stats = diffStats(diff.diff);
-          return (
-            <section className="agent-review" key={`df${diff.id}`} data-pending-review="diff" tabIndex={-1} aria-labelledby={`diff-title-${diff.id}`}>
-              <header className="agent-review-head">
-                <span className="agent-review-icon"><Files size={14} aria-hidden="true" /></span>
-                <span className="agent-review-heading">
-                  <span className="agent-review-title" id={`diff-title-${diff.id}`}>{diff.path.split("/").pop() ?? diff.path}</span>
-                  <span className="agent-review-meta" title={diff.path}>{diff.path}</span>
-                </span>
-                <span className="agent-review-diffstat"><span>+{stats.add}</span><span>−{stats.del}</span></span>
-              </header>
-              <div className="agent-review-body agent-review-diff"><Diff diff={diff.diff} /></div>
-
-            </section>
-          );
-        })}
+        {pendingDiffs.map((diff) => (
+          <DiffFileCard key={`df${diff.id}`} diff={diff} onDecideDiff={onDecideDiff} />
+        ))}
       </div>
       {pendingDiffs.length > 0 && (
         <div className="review-pane-footer">

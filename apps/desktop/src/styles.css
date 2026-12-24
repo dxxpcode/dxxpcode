@@ -1509,14 +1509,7 @@ html[data-platform="linux"] .app:not(.has-art) .rail {
   font-size: 11px;
   color: var(--faint);
 }
-.agent-review-diffstat { display: inline-flex; gap: 7px; flex: none; font-family: var(--font-mono); font-size: 11px; color: var(--dim); }
 .agent-review-body { padding: 13px 14px; }
-.agent-review-diff {
-  max-height: 340px;
-  overflow: auto;
-  padding: 8px 0;
-  background: color-mix(in srgb, var(--surface2) 42%, transparent);
-}
 .agent-review-reason { margin-top: 8px; color: var(--dim); font-size: 12.5px; }
 .agent-review-actions {
   display: flex;
@@ -2285,10 +2278,6 @@ html[data-platform="windows"] .header {
 }
 .review-pane .agent-review-body {
   padding: 12px;
-}
-.review-pane .agent-review-diff {
-  max-height: 260px;
-  background: rgb(255 255 255 / 0.14);
 }
 .review-pane .agent-review-actions {
   flex-wrap: wrap;
@@ -3239,61 +3228,6 @@ html[data-theme="dark"] .review-pane {
 .review-pane .agent-review-heading {
   gap: 1px;
 }
-.review-pane .agent-review-diffstat {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-.review-pane .agent-review-diffstat span:first-child {
-  color: #15933f;
-}
-.review-pane .agent-review-diffstat span:last-child {
-  color: #d94b43;
-}
-.review-pane .agent-review-diff {
-  padding-top: 0;
-}
-.review-pane .diff {
-  font-size: 10px;
-  line-height: 1.45;
-  overflow: hidden;
-}
-.review-pane .diff .gutter {
-  display: none;
-}
-.review-pane .diff .ln {
-  min-height: 17px;
-  padding: 1px 5px;
-  border-radius: 4px;
-}
-.review-pane .diff .sign {
-  width: 9px;
-  font-size: 9px;
-}
-.review-pane .diff .add {
-  background: rgb(52 199 89 / 0.13);
-  color: #247a3d;
-}
-.review-pane .diff .del {
-  background: rgb(255 59 48 / 0.11);
-  color: #a33c37;
-}
-.review-pane .diff .ctx {
-  color: rgb(35 45 45 / 0.68);
-}
-.review-pane .diff .hunk {
-  padding: 0 0 3px;
-}
-.review-pane .diff .hunkchip {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgb(255 220 224 / 0.58);
-  color: rgb(123 70 75 / 0.78);
-  font-size: 9px;
-}
-.review-pane .diff .fold {
-  display: none;
-}
 .review-pane .agent-review-actions {
   position: absolute;
   right: 14px;
@@ -3477,9 +3411,6 @@ html[data-theme="dark"] .review-pane {
 }
 
 /* Final reference proportions for compact review content and batch actions. */
-.review-pane .agent-review-diff {
-  max-height: 172px;
-}
 .review-pane-footer .agent-action.danger {
   min-width: 132px;
 }
@@ -4402,72 +4333,6 @@ html[data-theme="dark"] .agent-stop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.review-pane .agent-review-diffstat {
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 500;
-}
-.review-pane .agent-review-diffstat span:first-child {
-  color: #20733a;
-}
-.review-pane .agent-review-diffstat span:last-child {
-  color: #aa3e38;
-}
-.review-pane .agent-review-diff {
-  padding: 4px 0 6px;
-}
-.review-pane .diff {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.5;
-}
-.review-pane .diff .ln {
-  min-height: 16px;
-  padding: 0 6px 0 0;
-  border-radius: 0;
-}
-.review-pane .diff .sign {
-  width: 18px;
-  padding-left: 7px;
-  font-size: 9.5px;
-  font-weight: 500;
-}
-.review-pane .diff .add {
-  background: rgb(52 199 89 / 0.075);
-  box-shadow: inset 2px 0 0 rgb(52 199 89 / 0.48);
-  color: rgb(18 26 26 / 0.79);
-}
-.review-pane .diff .add .sign {
-  color: #20733a;
-}
-.review-pane .diff .del {
-  background: rgb(255 59 48 / 0.066);
-  box-shadow: inset 2px 0 0 rgb(255 59 48 / 0.42);
-  color: rgb(18 26 26 / 0.75);
-}
-.review-pane .diff .del .sign {
-  color: #aa3e38;
-}
-.review-pane .diff .ctx {
-  color: rgb(18 26 26 / 0.52);
-}
-.review-pane .diff .hunk {
-  padding: 0;
-}
-.review-pane .diff .hunkchip {
-  display: block;
-  width: 100%;
-  height: 0;
-  padding: 0;
-  overflow: hidden;
-  border-top: 1px solid rgb(31 52 52 / 0.045);
-  background: transparent;
-}
-.review-pane .diff mark.chg {
-  border-radius: 2px;
-  background: rgb(0 0 0 / 0.065);
-  color: inherit;
-}
 .review-pane-footer {
   gap: 8px;
   padding: 9px 12px 12px;
@@ -4522,37 +4387,6 @@ html[data-theme="dark"] .review-pane .agent-review-head {
 }
 html[data-theme="dark"] .review-pane .agent-review-meta {
   color: rgb(255 255 255 / 0.40);
-}
-html[data-theme="dark"] .review-pane .agent-review-diffstat span:first-child {
-  color: #8fd6a2;
-}
-html[data-theme="dark"] .review-pane .agent-review-diffstat span:last-child {
-  color: #ff9a94;
-}
-html[data-theme="dark"] .review-pane .diff .add {
-  background: rgb(48 209 88 / 0.085);
-  box-shadow: inset 2px 0 0 rgb(48 209 88 / 0.50);
-  color: rgb(255 255 255 / 0.82);
-}
-html[data-theme="dark"] .review-pane .diff .add .sign {
-  color: #8fd6a2;
-}
-html[data-theme="dark"] .review-pane .diff .del {
-  background: rgb(255 69 58 / 0.085);
-  box-shadow: inset 2px 0 0 rgb(255 69 58 / 0.46);
-  color: rgb(255 255 255 / 0.78);
-}
-html[data-theme="dark"] .review-pane .diff .del .sign {
-  color: #ff9a94;
-}
-html[data-theme="dark"] .review-pane .diff .ctx {
-  color: rgb(255 255 255 / 0.52);
-}
-html[data-theme="dark"] .review-pane .diff .hunkchip {
-  border-top-color: rgb(255 255 255 / 0.055);
-}
-html[data-theme="dark"] .review-pane .diff mark.chg {
-  background: rgb(255 255 255 / 0.09);
 }
 html[data-theme="dark"] .review-pane-footer {
   border-top-color: rgb(255 255 255 / 0.065);
@@ -4984,50 +4818,6 @@ html[data-theme="dark"] .rail-logo {
   font-size: 9.2px;
   letter-spacing: -0.012em;
 }
-.review-pane .agent-review-diffstat {
-  align-items: center;
-  height: 19px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 0.030);
-  font-size: 9.5px;
-  letter-spacing: -0.012em;
-}
-.review-pane .agent-review-diff {
-  margin: 0 7px 7px;
-  padding: 4px 0 5px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 0.026);
-  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025);
-}
-.review-pane .diff {
-  font-size: 9.4px;
-  line-height: 1.48;
-}
-.review-pane .diff .ln {
-  min-height: 15px;
-  padding-right: 5px;
-}
-.review-pane .diff .sign {
-  width: 17px;
-  padding-left: 6px;
-  font-size: 9px;
-}
-.review-pane .diff .add {
-  background: rgb(52 199 89 / 0.050);
-  box-shadow: inset 2px 0 0 rgb(52 199 89 / 0.36);
-}
-.review-pane .diff .del {
-  background: rgb(255 59 48 / 0.044);
-  box-shadow: inset 2px 0 0 rgb(255 59 48 / 0.34);
-}
-.review-pane .diff .ctx {
-  color: rgb(18 26 26 / 0.49);
-}
-.review-pane .diff mark.chg {
-  background: rgb(0 0 0 / 0.052);
-}
 .review-pane-footer {
   justify-content: flex-end;
   padding: 10px 10px 11px;
@@ -5069,21 +4859,6 @@ html[data-theme="dark"] .review-pane .agent-review-icon {
 }
 html[data-theme="dark"] .review-pane .agent-review-meta {
   color: rgb(255 255 255 / 0.39);
-}
-html[data-theme="dark"] .review-pane .agent-review-diffstat {
-  background: rgb(255 255 255 / 0.052);
-}
-html[data-theme="dark"] .review-pane .agent-review-diff {
-  background: rgb(0 0 0 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.032);
-}
-html[data-theme="dark"] .review-pane .diff .add {
-  background: rgb(48 209 88 / 0.060);
-  box-shadow: inset 2px 0 0 rgb(48 209 88 / 0.38);
-}
-html[data-theme="dark"] .review-pane .diff .del {
-  background: rgb(255 69 58 / 0.056);
-  box-shadow: inset 2px 0 0 rgb(255 69 58 / 0.35);
 }
 html[data-theme="dark"] .review-pane-footer .agent-action.danger {
   background: rgb(255 255 255 / 0.075);
@@ -6065,41 +5840,6 @@ html[data-theme="dark"] .agent-submit:disabled {
   color: rgb(18 22 22 / 0.48);
   font-size: 10.5px;
 }
-.review-pane .agent-review-diffstat {
-  font-size: 10px;
-}
-.review-pane .agent-review-diff {
-  overflow-x: auto;
-  background: rgb(0 0 0 / 0.024);
-}
-.review-pane .diff {
-  overflow-x: visible;
-  font-size: 10.5px;
-  line-height: 1.55;
-}
-.review-pane .diff .ln {
-  min-height: 16px;
-  width: max-content;
-  min-width: 100%;
-}
-.review-pane .diff .gutter {
-  width: 32px;
-  padding-right: 7px;
-  font-size: 9.5px;
-}
-.review-pane .diff .sign {
-  width: 14px;
-  font-size: 9.5px;
-}
-.review-pane .diff .ctx {
-  color: rgb(18 22 22 / 0.56);
-}
-.review-pane .diff .add {
-  background: rgb(52 199 89 / 0.065);
-}
-.review-pane .diff .del {
-  background: rgb(255 59 48 / 0.055);
-}
 html[data-theme="dark"] .review-pane {
   border-left-color: rgb(255 255 255 / 0.075);
 }
@@ -6112,12 +5852,6 @@ html[data-theme="dark"] .review-pane .agent-review {
 }
 html[data-theme="dark"] .review-pane .agent-review-meta {
   color: rgb(255 255 255 / 0.48);
-}
-html[data-theme="dark"] .review-pane .agent-review-diff {
-  background: rgb(0 0 0 / 0.13);
-}
-html[data-theme="dark"] .review-pane .diff .ctx {
-  color: rgb(255 255 255 / 0.54);
 }
 
 /* Settings: consistent row rhythm and legible values. */
@@ -6196,6 +5930,267 @@ html[data-theme="dark"] .expanded-tools .tool.pending .name {
 html[data-theme="dark"] .expanded-tools .tool.pending .arg {
   color: rgb(255 255 255 / 0.62);
 }
-.review-pane .diff {
+
+/* Xcode-style review inspector: file-first hierarchy, structured hunks, calm semantic color. */
+.review-pane .xcode-file {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: inset 0 0 0 1px rgb(31 32 32 / 0.045), 0 1px 3px rgb(0 0 0 / 0.025);
+}
+.xcode-file-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 7px 8px 7px 7px;
+}
+.xcode-disclosure {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(18 22 22 / 0.48);
+  cursor: pointer;
+}
+.xcode-disclosure:hover {
+  background: rgb(0 0 0 / 0.045);
+  color: rgb(18 22 22 / 0.72);
+}
+.xcode-file-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: rgb(0 0 0 / 0.040);
+  color: rgb(18 22 22 / 0.56);
+}
+.xcode-file-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.xcode-file-title {
+  overflow: hidden;
+  color: rgb(18 22 22 / 0.90);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xcode-file-path {
+  overflow: hidden;
+  color: rgb(18 22 22 / 0.43);
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xcode-file-stats {
+  display: inline-flex;
+  gap: 5px;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.xcode-file-stats span:first-child { color: #238344; }
+.xcode-file-stats span:last-child { color: #aa4540; }
+.xcode-file-actions {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+.xcode-file-actions button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(18 22 22 / 0.45);
+  cursor: pointer;
+}
+.xcode-file-actions button:hover {
+  background: rgb(0 0 0 / 0.048);
+  color: rgb(18 22 22 / 0.76);
+}
+.xcode-file-actions button.apply:hover {
+  background: rgb(0 122 255 / 0.09);
+  color: #007aff;
+}
+.xcode-diff-scroll {
+  overflow-x: auto;
+  border-top: 1px solid rgb(31 32 32 / 0.050);
+  background: rgb(248 248 247 / 0.72);
+}
+.xcode-diff {
+  width: max-content;
+  min-width: 100%;
+  font-family: var(--font-mono);
   font-size: 11px;
+  line-height: 1.55;
+}
+.xcode-hunk + .xcode-hunk {
+  border-top: 1px solid rgb(31 32 32 / 0.052);
+}
+.xcode-hunk-head {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  background: rgb(244 244 243 / 0.94);
+  color: rgb(18 22 22 / 0.44);
+}
+.xcode-hunk-label {
+  overflow: hidden;
+  max-width: 300px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xcode-row {
+  display: grid;
+  grid-template-columns: 31px 31px 18px max-content;
+  align-items: stretch;
+  min-width: 100%;
+  min-height: 20px;
+  color: rgb(18 22 22 / 0.68);
+}
+.xcode-num {
+  padding: 2px 6px 2px 0;
+  color: rgb(18 22 22 / 0.34);
+  font-size: 9.5px;
+  line-height: 1.7;
+  text-align: right;
+  user-select: none;
+}
+.xcode-sign {
+  padding: 2px 0;
+  color: rgb(18 22 22 / 0.35);
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: center;
+  user-select: none;
+}
+.xcode-code {
+  padding: 2px 12px 2px 0;
+  line-height: 1.7;
+  white-space: pre;
+}
+.xcode-row.ctx {
+  color: rgb(18 22 22 / 0.58);
+}
+.xcode-row.add {
+  background: rgb(52 199 89 / 0.052);
+  box-shadow: inset 2px 0 0 rgb(52 199 89 / 0.54);
+  color: rgb(18 26 26 / 0.86);
+}
+.xcode-row.add .xcode-sign {
+  color: #238344;
+  font-weight: 600;
+}
+.xcode-row.del {
+  background: rgb(255 59 48 / 0.047);
+  box-shadow: inset 2px 0 0 rgb(255 59 48 / 0.48);
+  color: rgb(18 26 26 / 0.80);
+}
+.xcode-row.del .xcode-sign {
+  color: #aa4540;
+  font-weight: 600;
+}
+.xcode-row.note {
+  color: rgb(18 22 22 / 0.42);
+  font-style: italic;
+}
+html[data-theme="dark"] .review-pane .xcode-file {
+  background: rgb(255 255 255 / 0.066);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.050), 0 1px 3px rgb(0 0 0 / 0.13);
+}
+html[data-theme="dark"] .xcode-disclosure {
+  color: rgb(255 255 255 / 0.46);
+}
+html[data-theme="dark"] .xcode-disclosure:hover {
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.76);
+}
+html[data-theme="dark"] .xcode-file-icon {
+  background: rgb(255 255 255 / 0.070);
+  color: rgb(255 255 255 / 0.58);
+}
+html[data-theme="dark"] .xcode-file-title {
+  color: rgb(255 255 255 / 0.90);
+}
+html[data-theme="dark"] .xcode-file-path {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .xcode-file-stats span:first-child { color: #4ccb73; }
+html[data-theme="dark"] .xcode-file-stats span:last-child { color: #e06860; }
+html[data-theme="dark"] .xcode-file-actions button {
+  color: rgb(255 255 255 / 0.45);
+}
+html[data-theme="dark"] .xcode-file-actions button:hover {
+  background: rgb(255 255 255 / 0.075);
+  color: rgb(255 255 255 / 0.78);
+}
+html[data-theme="dark"] .xcode-file-actions button.apply:hover {
+  background: rgb(10 132 255 / 0.14);
+  color: #4da3ff;
+}
+html[data-theme="dark"] .xcode-diff-scroll {
+  border-top-color: rgb(255 255 255 / 0.058);
+  background: rgb(0 0 0 / 0.13);
+}
+html[data-theme="dark"] .xcode-hunk + .xcode-hunk {
+  border-top-color: rgb(255 255 255 / 0.060);
+}
+html[data-theme="dark"] .xcode-hunk-head {
+  background: rgb(255 255 255 / 0.045);
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .xcode-row {
+  color: rgb(255 255 255 / 0.67);
+}
+html[data-theme="dark"] .xcode-num {
+  color: rgb(255 255 255 / 0.32);
+}
+html[data-theme="dark"] .xcode-sign {
+  color: rgb(255 255 255 / 0.34);
+}
+html[data-theme="dark"] .xcode-row.ctx {
+  color: rgb(255 255 255 / 0.56);
+}
+html[data-theme="dark"] .xcode-row.add {
+  background: rgb(48 209 88 / 0.070);
+  box-shadow: inset 2px 0 0 rgb(48 209 88 / 0.56);
+  color: rgb(255 255 255 / 0.84);
+}
+html[data-theme="dark"] .xcode-row.add .xcode-sign {
+  color: #4ccb73;
+}
+html[data-theme="dark"] .xcode-row.del {
+  background: rgb(255 69 58 / 0.065);
+  box-shadow: inset 2px 0 0 rgb(255 69 58 / 0.52);
+  color: rgb(255 255 255 / 0.78);
+}
+html[data-theme="dark"] .xcode-row.del .xcode-sign {
+  color: #e06860;
+}
+html[data-theme="dark"] .xcode-row.note {
+  color: rgb(255 255 255 / 0.42);
 }
