@@ -872,6 +872,15 @@ export default function App() {
     const q = setQ.trim().toLowerCase();
     return !q || e.label.toLowerCase().includes(q) || (e.value ?? "").toLowerCase().includes(q) || e.group.toLowerCase().includes(q);
   });
+  const setPalGroups: { group: string; rows: (SetEntry & { index: number })[] }[] = [];
+  setPalRows.forEach((row, index) => {
+    let group = setPalGroups[setPalGroups.length - 1];
+    if (!group || group.group !== row.group) {
+      group = { group: row.group, rows: [] };
+      setPalGroups.push(group);
+    }
+    group.rows.push({ ...row, index });
+  });
   const palRows = sessionGroups.flatMap(([, g]) => g);
   // Queued backlog shows above session history — picking one loads it into the
   // composer for editing and drops it from the queue.
@@ -1426,48 +1435,54 @@ export default function App() {
             </div>
             <ScrollArea className="pal-list">
               {setPalRows.length === 0 && <p className="pal-empty" role="status">No matching settings.</p>}
-              {(() => {
-                let lastGroup = "";
-                return setPalRows.map((row, idx) => (
-                  <div key={row.id}>
-                    {row.group !== lastGroup && <div className="pal-group-label">{(lastGroup = row.group)}</div>}
-                    <Button
-                      variant="ghost"
-                      data-active={setI === idx || undefined}
-                      className={`pal-row setpal-row${row.danger ? " danger" : ""}`}
-                      aria-expanded={row.options ? setPalOpen_ === idx : undefined}
-                      aria-controls={row.options && setPalOpen_ === idx ? `setting-${row.id}-options` : undefined}
-                      onMouseEnter={() => setSetPalIdx(idx)}
-                      onClick={() => {
-                        if (row.options) { row.onOpen?.(); setSetPalOpen_(setPalOpen_ === idx ? -1 : idx); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
-                        else row.action?.();
-                      }}
-                    >
-                      <span className="truncate">{row.label}</span>
-                      {row.value && <span className="setpal-val" title={row.value}>{row.display ? row.display(row.value) : row.value}</span>}
-                      {row.options && <ChevronDown size={11} className={`setpal-caret${setPalOpen_ === idx ? " up" : ""}`} />}
-                    </Button>
-                    {setPalOpen_ === idx && row.options && (
-                      <div className="setpal-opts" id={`setting-${row.id}-options`} role="group" aria-label={`${row.label} options`}>
-                        {row.options.map((o, oi) => (
+              {setPalGroups.map((group) => (
+                <section className="setpal-group" key={group.group}>
+                  <div className="pal-group-label">{group.group}</div>
+                  <div className="setpal-group-body">
+                    {group.rows.map((row) => {
+                      const idx = row.index;
+                      return (
+                        <div className="setpal-entry" key={row.id}>
                           <Button
-                            key={o}
                             variant="ghost"
-                            data-active={setPalOptIdx === oi || undefined}
-                            className="pal-row setpal-opt"
-                            aria-pressed={o === row.value}
-                            onMouseEnter={() => setSetPalOptIdx(oi)}
-                            onClick={() => row.onPick?.(o)}
+                            data-active={setI === idx || undefined}
+                            className={`pal-row setpal-row${row.danger ? " danger" : ""}`}
+                            aria-expanded={row.options ? setPalOpen_ === idx : undefined}
+                            aria-controls={row.options && setPalOpen_ === idx ? `setting-${row.id}-options` : undefined}
+                            onMouseEnter={() => setSetPalIdx(idx)}
+                            onClick={() => {
+                              if (row.options) { row.onOpen?.(); setSetPalOpen_(setPalOpen_ === idx ? -1 : idx); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
+                              else row.action?.();
+                            }}
                           >
-                            <span className="setpal-opt-check">{o === row.value ? "✓" : ""}</span>
-                            <span className="truncate">{row.display ? row.display(o) : o}</span>
+                            <span className="truncate">{row.label}</span>
+                            {row.value && <span className="setpal-val" title={row.value}>{row.display ? row.display(row.value) : row.value}</span>}
+                            {row.options && <ChevronDown size={11} className={`setpal-caret${setPalOpen_ === idx ? " up" : ""}`} />}
                           </Button>
-                        ))}
-                      </div>
-                    )}
+                          {setPalOpen_ === idx && row.options && (
+                            <div className="setpal-opts" id={`setting-${row.id}-options`} role="group" aria-label={`${row.label} options`}>
+                              {row.options.map((o, oi) => (
+                                <Button
+                                  key={o}
+                                  variant="ghost"
+                                  data-active={setPalOptIdx === oi || undefined}
+                                  className="pal-row setpal-opt"
+                                  aria-pressed={o === row.value}
+                                  onMouseEnter={() => setSetPalOptIdx(oi)}
+                                  onClick={() => row.onPick?.(o)}
+                                >
+                                  <span className="setpal-opt-check">{o === row.value ? "✓" : ""}</span>
+                                  <span className="truncate">{row.display ? row.display(o) : o}</span>
+                                </Button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                ));
-              })()}
+                </section>
+              ))}
             </ScrollArea>
         </DesktopDialog>
       )}

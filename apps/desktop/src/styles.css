@@ -5453,3 +5453,234 @@ html[data-theme="dark"] .permission-trigger[aria-expanded="true"] {
 html[data-theme="dark"] .agent-variant {
   color: rgb(255 255 255 / 0.44);
 }
+
+/* Settings palette as a macOS-style sheet: centered title, quiet search, grouped rows, menu-like inline options. */
+.setpal-dialog {
+  width: min(540px, 100%);
+  max-height: min(620px, 100%);
+  border-color: rgb(31 52 52 / 0.070);
+  border-radius: 16px;
+  background: rgb(249 250 250 / 0.94);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.18), 0 2px 10px rgb(0 0 0 / 0.055);
+  backdrop-filter: blur(38px) saturate(1.02);
+}
+.setpal-dialog .dialog-head {
+  position: relative;
+  justify-content: center;
+  min-height: 43px;
+  padding: 11px 44px 7px;
+}
+.setpal-dialog .dialog-title {
+  color: rgb(18 26 26 / 0.86);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  text-align: center;
+}
+.setpal-dialog .dialog-close {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: rgb(18 26 26 / 0.44);
+}
+.setpal-dialog .dialog-close:hover {
+  background: rgb(0 0 0 / 0.048);
+  color: rgb(18 26 26 / 0.72);
+}
+.setpal-dialog .pal-search {
+  height: 32px;
+  margin: 0 12px 8px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.042);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.035);
+  color: rgb(18 26 26 / 0.42);
+}
+.setpal-dialog .pal-search:focus-within {
+  background: rgb(255 255 255 / 0.56);
+  box-shadow: inset 0 0 0 1px rgb(0 122 255 / 0.24), 0 0 0 3px rgb(0 122 255 / 0.075);
+}
+.setpal-dialog .pal-search input {
+  height: 30px;
+  font-size: 12.5px;
+  letter-spacing: -0.002em;
+}
+.setpal-dialog .pal-list {
+  padding: 0 10px 10px;
+}
+.setpal-dialog .pal-group-label {
+  padding: 10px 8px 5px;
+  color: rgb(18 26 26 / 0.42);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+}
+.setpal-dialog .pal-row {
+  height: 31px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: rgb(18 26 26 / 0.78);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: -0.002em;
+}
+.setpal-dialog .pal-row:hover,
+.setpal-dialog .pal-row[data-active] {
+  background: rgb(0 0 0 / 0.043);
+  color: rgb(18 26 26 / 0.92);
+}
+.setpal-row .setpal-val {
+  color: rgb(18 26 26 / 0.44);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.setpal-caret {
+  width: 9px;
+  height: 9px;
+  margin-left: 2px;
+  color: rgb(18 26 26 / 0.34);
+  stroke-width: 2;
+}
+.setpal-dialog .setpal-opts {
+  margin: 2px 4px 5px;
+  padding: 3px;
+  border: none;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.027);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025);
+}
+.setpal-dialog .setpal-opt {
+  height: 27px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.setpal-dialog .setpal-opt[data-active],
+.setpal-dialog .setpal-opt:hover {
+  background: rgb(255 255 255 / 0.64);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.025);
+}
+.setpal-opt-check {
+  width: 13px;
+  color: #007aff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.setpal-dialog .dialog-footer {
+  display: none;
+}
+.setpal-dialog .pal-empty {
+  padding: 20px 8px;
+  color: rgb(18 26 26 / 0.42);
+  font-size: 12px;
+  text-align: center;
+}
+.sesspal {
+  background: rgb(30 42 48 / 0.13);
+  backdrop-filter: blur(4px);
+}
+html[data-theme="dark"] .setpal-dialog {
+  border-color: rgb(255 255 255 / 0.095);
+  background: rgb(35 40 48 / 0.95);
+  box-shadow: 0 24px 76px rgb(0 0 0 / 0.42), 0 2px 10px rgb(0 0 0 / 0.22);
+}
+html[data-theme="dark"] .setpal-dialog .dialog-title {
+  color: rgb(255 255 255 / 0.88);
+}
+html[data-theme="dark"] .setpal-dialog .dialog-close {
+  color: rgb(255 255 255 / 0.44);
+}
+html[data-theme="dark"] .setpal-dialog .dialog-close:hover {
+  background: rgb(255 255 255 / 0.070);
+  color: rgb(255 255 255 / 0.76);
+}
+html[data-theme="dark"] .setpal-dialog .pal-search {
+  background: rgb(255 255 255 / 0.062);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
+  color: rgb(255 255 255 / 0.42);
+}
+html[data-theme="dark"] .setpal-dialog .pal-search:focus-within {
+  background: rgb(255 255 255 / 0.082);
+  box-shadow: inset 0 0 0 1px rgb(10 132 255 / 0.38), 0 0 0 3px rgb(10 132 255 / 0.12);
+}
+html[data-theme="dark"] .setpal-dialog .pal-group-label {
+  color: rgb(255 255 255 / 0.40);
+}
+html[data-theme="dark"] .setpal-dialog .pal-row {
+  color: rgb(255 255 255 / 0.78);
+}
+html[data-theme="dark"] .setpal-dialog .pal-row:hover,
+html[data-theme="dark"] .setpal-dialog .pal-row[data-active] {
+  background: rgb(255 255 255 / 0.066);
+  color: rgb(255 255 255 / 0.93);
+}
+html[data-theme="dark"] .setpal-row .setpal-val {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .setpal-caret {
+  color: rgb(255 255 255 / 0.34);
+}
+html[data-theme="dark"] .setpal-dialog .setpal-opts {
+  background: rgb(255 255 255 / 0.040);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.035);
+}
+html[data-theme="dark"] .setpal-dialog .setpal-opt[data-active],
+html[data-theme="dark"] .setpal-dialog .setpal-opt:hover {
+  background: rgb(255 255 255 / 0.080);
+  box-shadow: none;
+}
+html[data-theme="dark"] .setpal-opt-check {
+  color: #4da3ff;
+}
+html[data-theme="dark"] .sesspal {
+  background: rgb(0 0 0 / 0.20);
+}
+
+/* Settings rows use continuous grouped macOS sections with hairline separators. */
+.setpal-group {
+  margin: 0 0 2px;
+}
+.setpal-group-body {
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.038);
+}
+.setpal-entry + .setpal-entry {
+  border-top: 1px solid rgb(31 52 52 / 0.043);
+}
+.setpal-dialog .pal-row {
+  height: 32px;
+  border-radius: 0;
+  background: transparent;
+}
+.setpal-dialog .pal-row:hover,
+.setpal-dialog .pal-row[data-active] {
+  background: rgb(0 0 0 / 0.035);
+}
+.setpal-dialog .setpal-opts {
+  margin: 0 5px 5px;
+  background: rgb(0 0 0 / 0.030);
+}
+.setpal-dialog .setpal-opt[data-active],
+.setpal-dialog .setpal-opt:hover {
+  background: rgb(255 255 255 / 0.56);
+}
+html[data-theme="dark"] .setpal-group-body {
+  background: rgb(255 255 255 / 0.046);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
+}
+html[data-theme="dark"] .setpal-entry + .setpal-entry {
+  border-top-color: rgb(255 255 255 / 0.052);
+}
+html[data-theme="dark"] .setpal-dialog .pal-row:hover,
+html[data-theme="dark"] .setpal-dialog .pal-row[data-active] {
+  background: rgb(255 255 255 / 0.055);
+}
+html[data-theme="dark"] .setpal-dialog .setpal-opts {
+  background: rgb(255 255 255 / 0.038);
+}
