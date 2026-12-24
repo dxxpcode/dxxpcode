@@ -127,7 +127,24 @@ function SegmentedControl({
   disabled?: boolean;
 }) {
   return (
-    <div className="settings-segmented" role="radiogroup" aria-label={label} aria-disabled={disabled || undefined}>
+    <div
+      className="settings-segmented"
+      role="radiogroup"
+      aria-label={label}
+      aria-disabled={disabled || undefined}
+      onKeyDown={(event) => {
+        if (disabled || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        event.preventDefault();
+        const currentIndex = Math.max(0, options.findIndex((option) => option.value === value));
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex = (currentIndex + delta + options.length) % options.length;
+        onChange(options[nextIndex].value);
+        const container = event.currentTarget;
+        requestAnimationFrame(() => {
+          container.querySelectorAll<HTMLButtonElement>("button")[nextIndex]?.focus();
+        });
+      }}
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -188,6 +205,11 @@ export function SettingsWindow({
   const models = useMemo(() => Array.from(new Set([ready.model, ...modelOptions])).filter(Boolean), [ready.model, modelOptions]);
   const variants = useMemo(() => Array.from(new Set(["default", ready.variant, ...(ready.variants ?? [])])).filter((variant): variant is string => Boolean(variant)), [ready.variant, ready.variants]);
   const permissionValue = composerMode(ready.mode, planMode);
+  const artworkDetail = artPiece
+    ? artPieces.find((piece) => piece.id === artPiece)?.title ?? artPiece
+    : artDir
+      ? artDir.split("/").filter(Boolean).pop() ?? "Custom folder"
+      : "None";
 
   const searchItems = useMemo(() => [
     { id: "provider", pane: "model" as PaneId, label: "Provider", detail: displayProvider(providerValue), keywords: "provider connection api setup" },
@@ -196,13 +218,13 @@ export function SettingsWindow({
     { id: "effort", pane: "model" as PaneId, label: "Reasoning effort", detail: effortOption(ready.effort ?? "default").label, keywords: "effort reasoning thinking budget" },
     { id: "permissions", pane: "permissions" as PaneId, label: "Execution mode", detail: MODE_OPTIONS.find((option) => option.value === permissionValue)?.label ?? permissionValue, keywords: "permissions approval plan access execution" },
     { id: "theme", pane: "appearance" as PaneId, label: "Theme", detail: artworkActive ? "Set by artwork" : titleCase(theme), keywords: "theme light dark system appearance" },
-    { id: "artwork", pane: "appearance" as PaneId, label: "Artwork", detail: artPiece || artDir || "None", keywords: "artwork wallpaper background" },
+    { id: "artwork", pane: "appearance" as PaneId, label: "Artwork", detail: artworkDetail, keywords: "artwork wallpaper background" },
     { id: "companion", pane: "companion" as PaneId, label: "iPhone companion", detail: companion?.running ? "On" : "Off", keywords: "iphone companion pairing mobile remote" },
     { id: "updates", pane: "about" as PaneId, label: "Updates", detail: update ? `Version ${update.version}` : "Automatic", keywords: "update version release" },
     { id: "documentation", pane: "about" as PaneId, label: "Documentation", detail: "Guides and reference", keywords: "docs documentation help" },
     { id: "changelog", pane: "about" as PaneId, label: "Changelog", detail: "Release notes", keywords: "changelog release notes" },
     { id: "version", pane: "about" as PaneId, label: "Version", detail: ready.version, keywords: "version about" },
-  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, artworkActive, theme, artPiece, artDir, companion?.running, update]);
+  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, artworkActive, theme, artworkDetail, companion?.running, update]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const results = normalizedQuery
@@ -320,7 +342,24 @@ export function SettingsWindow({
 
   const permissionsPane = (
     <SettingsGroup title="Execution mode" footer="These modes apply to new work in the current project. Reviewing diffs before they land remains available regardless of the mode you choose.">
-      <div className="settings-radio-grid" role="radiogroup" aria-label="Execution mode" data-setting-id="permissions">
+      <div
+        className="settings-radio-grid"
+        role="radiogroup"
+        aria-label="Execution mode"
+        data-setting-id="permissions"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const currentIndex = Math.max(0, MODE_OPTIONS.findIndex((option) => option.value === permissionValue));
+          const delta = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+          const nextIndex = (currentIndex + delta + MODE_OPTIONS.length) % MODE_OPTIONS.length;
+          onPermissionChange(MODE_OPTIONS[nextIndex].value);
+          const container = event.currentTarget;
+          requestAnimationFrame(() => {
+            container.querySelectorAll<HTMLButtonElement>("button")[nextIndex]?.focus();
+          });
+        }}
+      >
         {MODE_OPTIONS.map((option) => (
           <button
             key={option.value}
@@ -507,7 +546,17 @@ export function SettingsWindow({
             />
           </label>
         </div>
-        <nav className="settings-nav">
+        <nav
+          className="settings-nav"
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            const delta = event.key === "ArrowDown" ? 1 : -1;
+            const nextIndex = Math.max(0, Math.min(navItems.length - 1, activeNavIndex + delta));
+            setNavIndex(nextIndex);
+            event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[nextIndex]?.focus();
+          }}
+        >
           {normalizedQuery ? (
             results.length ? results.map((item, index) => {
               const itemPane = PANES.find((entry) => entry.id === item.pane) ?? PANES[0];
