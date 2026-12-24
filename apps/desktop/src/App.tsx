@@ -1027,7 +1027,6 @@ export default function App() {
       {ready && !setupOpen && (
         <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
           <div className="rail-brand" data-tauri-drag-region>
-            <Logo className="rail-logo" />
             {railOpen && (
               <div className="rail-actions">
                 <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
@@ -1316,9 +1315,6 @@ export default function App() {
           <div className="rail-footer">
             <Button variant="ghost" className="rail-navrow" onClick={() => setPalOpen(true)}>
               <span>Tasks</span>
-            </Button>
-            <Button variant="ghost" className="rail-navrow" disabled title="Shelved projects are not available yet">
-              <span>Shelved projects</span>
             </Button>
           </div>
           <div
