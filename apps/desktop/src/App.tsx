@@ -1022,7 +1022,7 @@ export default function App() {
       {ready && !setupOpen && (
         <aside className={`rail${railOpen ? "" : " rail-collapsed"}`} id="sessions-sidebar" aria-label="Sessions" style={{ width: railOpen ? displayedRailWidth : COLLAPSED_RAIL_WIDTH }}>
           <div className="rail-brand" data-tauri-drag-region>
-            <span className="rail-title">Thread list</span>
+            <Logo className="rail-logo" />
             {railOpen && (
               <div className="rail-actions">
                 <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>

@@ -5684,3 +5684,18 @@ html[data-theme="dark"] .setpal-dialog .pal-row[data-active] {
 html[data-theme="dark"] .setpal-dialog .setpal-opts {
   background: rgb(255 255 255 / 0.038);
 }
+
+/* Sidebar brand mark replaces the textual thread-list title. */
+.rail-logo {
+  display: block;
+  width: 27px;
+  height: auto;
+  flex: none;
+  color: rgb(18 26 26 / 0.82);
+}
+html[data-theme="dark"] .rail-logo {
+  color: rgb(255 255 255 / 0.84);
+}
+.rail-collapsed .rail-logo {
+  width: 24px;
+}
