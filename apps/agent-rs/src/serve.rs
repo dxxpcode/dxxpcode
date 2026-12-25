@@ -1,11 +1,11 @@
 //! `dxxpcode serve` — local HTTP API over the agent loop.
 //!
-//! Bind: 127.0.0.1 by default; `--lan` binds 0.0.0.0 so LAN clients (e.g. a
-//! companion phone app) can reach it. Every route requires
+//! Bind: 127.0.0.1 by default; `--lan` binds 0.0.0.0 so trusted LAN automation
+//! clients can reach it. Every route requires
 //! `Authorization: Bearer <token>` except GET /health; the token is
 //! auto-generated (0600) at ~/.dxxpcode/api-token on first run.
 //!
-//!   GET    /health               {name, version, api} — unauthenticated (pairing)
+//!   GET    /health               {name, version, api} — unauthenticated discovery
 //!   POST   /tasks                {prompt, cwd?, model?, effort?, variant?, mode?,
 //!                                 autoApprove?, planOnly?, approvedPlan?}
 //!   GET    /tasks                list
