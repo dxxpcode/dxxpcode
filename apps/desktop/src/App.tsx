@@ -14,9 +14,9 @@ import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
 import { ReviewPane } from "./components/review-pane";
 import { SetupSheet } from "./components/setup-sheet";
-import { MODE_OPTIONS, composerMode } from "./lib/permission-mode";
 import { DesktopDialog } from "./components/desktop-dialog";
-import { EFFORT_LEVELS, displayModel, displayProvider, effortOption } from "./lib/composer-selector";
+import { SettingsWindow } from "./components/settings-window";
+import type { ComposerMode } from "./lib/permission-mode";
 import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, sessionAge } from "./lib/sidebar-layout";
 import { composerAction } from "./lib/composer-layout";
 import { SETUP_PROVIDERS, setupConnection } from "./lib/setup";
@@ -74,7 +74,7 @@ export default function App() {
     decideDiff,
   } = useAgentSession(queueKey);
   const [input, setInput] = useState("");
-  const [planMode, setPlanMode] = useState(false);
+  const [planMode, setPlanMode] = useState(() => localStorage.getItem("planMode") === "1");
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [promptReq, setPromptReq] = useState<PromptState | null>(null);
   const [promptVal, setPromptVal] = useState("");
@@ -83,10 +83,6 @@ export default function App() {
   const [modelOpts, setModelOpts] = useState<string[]>([]);
   const fileReqId = useRef(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [setQ, setSetPalQuery] = useState("");
-  const [setI, setSetPalIdx] = useState(0);
-  const [setPalOpen_, setSetPalOpen_] = useState(-1); // expanded row index within filtered list
-  const [setPalOptIdx, setSetPalOptIdx] = useState(0);
   // iPhone companion: `dxxpcode serve --lan` child + pairing QR card.
   const [companion, setCompanion] = useState<{ running: boolean; url?: string | null; pairUrl?: string | null } | null>(null);
   const [pairOpen, setPairOpen] = useState(false);
@@ -185,12 +181,6 @@ export default function App() {
       .then((r) => setArtSrc(r.dataUrl))
       .catch(() => {});
   }, [artPiece, artDir]);
-  const artLabel = artPiece
-    ? (ART_PIECES.find((p) => p.id === artPiece)?.title ?? artPiece)
-    : artDir
-      ? (artDir.split("/").filter(Boolean).pop() ?? "Folder")
-      : "";
-  const artDirLabel = artDir.split("/").filter(Boolean).pop() ?? "";
   const dark = artSrc != null || (shownTheme === "system" ? sysDark : shownTheme === "dark");
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -214,6 +204,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("railProjectExpanded", projectExpanded ? "1" : "0");
   }, [projectExpanded]);
+  useEffect(() => {
+    localStorage.setItem("planMode", planMode ? "1" : "0");
+  }, [planMode]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -655,6 +648,38 @@ export default function App() {
     });
   };
 
+  const sendCommand = useCallback((name: string) => {
+    void send({ type: "command", name });
+  }, []);
+  const changePermission = useCallback((mode: ComposerMode) => {
+    if (mode === "plan") {
+      setPlanMode(true);
+      return;
+    }
+    if (planMode) setPlanMode(false);
+    void send({ type: "command", name: `/approval ${mode}` });
+  }, [planMode]);
+  const chooseArtworkFolder = useCallback(() => {
+    void invoke<string | null>("pick_folder").then((dir) => {
+      if (dir) {
+        setArtPiece("");
+        setArtDir(dir);
+      }
+    });
+  }, []);
+  const selectArtwork = useCallback((id: string) => {
+    setArtPiece(id);
+    setArtDir("");
+  }, []);
+  const clearArtwork = useCallback(() => {
+    setArtPiece("");
+    setArtDir("");
+  }, []);
+  const openProviderSetup = useCallback(() => {
+    setSettingsOpen(false);
+    openSetup();
+  }, [openSetup]);
+
   const submitPrompt = () => {
     const p = promptReq;
     if (!p) return;
@@ -702,15 +727,6 @@ export default function App() {
       setPalIdx(0);
     }
   }, [palOpen]);
-  useEffect(() => {
-    if (settingsOpen) {
-      setSetPalQuery("");
-      setSetPalIdx(0);
-      setSetPalOpen_(-1);
-      setSetPalOptIdx(0);
-    }
-  }, [settingsOpen]);
-
   // Sessions feed both the ⌘K palette and the rail — refresh on ready, on
   // session change, and when a run settles (a first run assigns the title).
   useEffect(() => {
@@ -805,83 +821,6 @@ export default function App() {
     }] : []),
   ];
   const needsAttention = attentionItems.length > 0;
-  // Settings palette: every setting is a searchable row. Select rows expand
-  // their options inline under the row; action rows run immediately.
-  type SetEntry = {
-    id: string; label: string; group: string; value?: string; display?: (v: string) => string;
-    options?: string[]; onPick?: (v: string) => void; onOpen?: () => void; action?: () => void; danger?: boolean;
-  };
-  const setEntries: SetEntry[] = [
-    { id: "provider", label: "Provider", group: "Providers & Models", value: ready?.provider,
-      display: displayProvider,
-      options: [...(ready?.providers?.length ? ready.providers : [ready?.provider ?? ""]), "connect a provider…"],
-      onPick: (v) => v === "connect a provider…" ? cmd("/providers") : void send({ type: "command", name: `/provider ${v}` }) },
-    { id: "model", label: "Model", group: "Providers & Models", value: ready?.model,
-      display: displayModel,
-      options: [...(modelOpts.length ? modelOpts : [ready?.model ?? ""]), "custom…"],
-      onOpen: () => void send({ type: "command", name: "/models" }),
-      onPick: (v) => v === "custom…" ? cmd("/model") : void send({ type: "command", name: `/model ${v}` }) },
-    { id: "effort", label: "Reasoning effort", group: "Providers & Models", value: ready?.effort ?? "default",
-      display: (v) => effortOption(v).label,
-      options: [...EFFORT_LEVELS], onPick: (v) => void send({ type: "command", name: `/effort ${v}` }) },
-    { id: "variant", label: "Model variant", group: "Providers & Models", value: ready?.variant ?? "default",
-      display: (v) => v.charAt(0).toUpperCase() + v.slice(1),
-      options: ["default", ...(ready?.variants ?? [])], onPick: (v) => void send({ type: "command", name: `/variant ${v}` }) },
-    { id: "approvals", label: "Permissions", group: "Providers & Models", value: composerMode(ready?.mode, planMode),
-      display: (v) => MODE_OPTIONS.find((o) => o.value === v)?.label ?? v,
-      options: MODE_OPTIONS.map((o) => o.value),
-      onPick: (v) => {
-        if (v === "plan") setPlanMode(true);
-        else {
-          if (planMode) setPlanMode(false);
-          void send({ type: "command", name: `/approval ${v}` });
-        }
-      } },
-    { id: "theme", label: "Theme", group: "Appearance", value: artSrc ? "dark — set by art" : theme,
-      display: (v) => v.includes("—") ? v : v.charAt(0).toUpperCase() + v.slice(1),
-      ...(artSrc ? {} : { options: ["system", "light", "dark"], onPick: (v) => setTheme(v as "system" | "light" | "dark") }) },
-    { id: "artwork", label: "Artwork", group: "Appearance", value: artLabel || artDirLabel || "None",
-      options: ["None", ...ART_PIECES.map((p) => p.title), "Custom folder…"],
-      onPick: (v) => {
-        if (v === "None") { setArtPiece(""); setArtDir(""); }
-        else if (v === "Custom folder…") {
-          void invoke<string | null>("pick_folder").then((dir) => { if (dir) { setArtPiece(""); setArtDir(dir); } });
-        } else {
-          const p = ART_PIECES.find((x) => x.title === v);
-          if (p) setArtPiece(artPiece === p.id ? "" : p.id);
-        }
-      } },
-    { id: "project", label: "Open a project…", group: "Session", action: () => { setSettingsOpen(false); openProject(); } },
-    { id: "setup", label: "Run setup…", group: "Session", action: () => { setSettingsOpen(false); openSetup(); } },
-    { id: "resume", label: "Resume a session…", group: "Session", action: () => { setSettingsOpen(false); setPalOpen(true); } },
-    { id: "compact", label: "Compact context", group: "Session", action: () => cmd("/compact") },
-    { id: "undo", label: "Undo checkpoint", group: "Session", action: () => cmd("/undo") },
-    { id: "new", label: "New session", group: "Session", action: () => cmd("/new") },
-    { id: "companion", label: "iPhone companion", group: "Companion",
-      value: companion?.running ? "on" : "off",
-      options: ["off", "on"],
-      onPick: (v) => void companionToggle(v === "on") },
-    ...(companion?.running ? [{ id: "pairing", label: "Show pairing code…", group: "Companion", action: () => void openPair() }] : []),
-    ...(update?.status === "ready" ? [{ id: "update", label: `Update ready — v${update.version}`, group: "DxxpCode", action: () => void relaunch() }] : []),
-    ...(update?.status === "downloading" ? [{ id: "update", label: `Downloading update v${update.version}…`, group: "DxxpCode" }] : []),
-    { id: "docs", label: "Documentation", group: "DxxpCode", action: () => cmd("/docs") },
-    { id: "changelog", label: "Changelog", group: "DxxpCode", action: () => cmd("/changelog") },
-    { id: "version", label: "Version", group: "DxxpCode", value: `v${ready?.version ?? ""}` },
-    { id: "quit", label: "Quit dxxpcode", group: "DxxpCode", action: () => cmd("/exit"), danger: true },
-  ];
-  const setPalRows = setEntries.filter((e) => {
-    const q = setQ.trim().toLowerCase();
-    return !q || e.label.toLowerCase().includes(q) || (e.value ?? "").toLowerCase().includes(q) || e.group.toLowerCase().includes(q);
-  });
-  const setPalGroups: { group: string; rows: (SetEntry & { index: number })[] }[] = [];
-  setPalRows.forEach((row, index) => {
-    let group = setPalGroups[setPalGroups.length - 1];
-    if (!group || group.group !== row.group) {
-      group = { group: row.group, rows: [] };
-      setPalGroups.push(group);
-    }
-    group.rows.push({ ...row, index });
-  });
   const palRows = sessionGroups.flatMap(([, g]) => g);
   // Queued backlog shows above session history — picking one loads it into the
   // composer for editing and drops it from the queue.
@@ -1397,94 +1336,33 @@ export default function App() {
       </header>
 
       {settingsOpen && ready && (
-        <DesktopDialog title="Settings" className="setpal-dialog" navigation returnFocusRef={taRef}
-          activeKey={`${setI}:${setPalOpen_}:${setPalOptIdx}:${setQ}`} onClose={() => setSettingsOpen(false)}
-          escapeHint={setPalOpen_ >= 0 ? "Back" : "Close"}
-          onEscape={() => setPalOpen_ >= 0 ? setSetPalOpen_(-1) : setSettingsOpen(false)}>
-            <div className="pal-search">
-              <Search size={13} />
-              <input
-                autoFocus
-                type="text"
-                placeholder="Search settings…"
-                aria-label="Search settings"
-                value={setQ}
-                onChange={(e) => { setSetPalQuery(e.target.value); setSetPalIdx(0); setSetPalOpen_(-1); }}
-                onKeyDown={(e) => {
-                  const expanded = setPalOpen_ >= 0 ? setPalRows[setPalOpen_] : undefined;
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    if (expanded?.options) setSetPalOptIdx((i) => Math.min(i + 1, expanded.options!.length - 1));
-                    else setSetPalIdx((i) => Math.min(i + 1, setPalRows.length - 1));
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    if (expanded?.options) setSetPalOptIdx((i) => Math.max(i - 1, 0));
-                    else setSetPalIdx((i) => Math.max(i - 1, 0));
-                  } else if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (expanded?.options) expanded.onPick?.(expanded.options[setPalOptIdx]);
-                    else {
-                      const row = setPalRows[setI];
-                      if (!row) return;
-                      if (row.options) { row.onOpen?.(); setSetPalOpen_(setI); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
-                      else row.action?.();
-                    }
-                  }
-                }}
-                spellCheck={false}
-              />
-            </div>
-            <ScrollArea className="pal-list">
-              {setPalRows.length === 0 && <p className="pal-empty" role="status">No matching settings.</p>}
-              {setPalGroups.map((group) => (
-                <section className="setpal-group" key={group.group}>
-                  <div className="pal-group-label">{group.group}</div>
-                  <div className="setpal-group-body">
-                    {group.rows.map((row) => {
-                      const idx = row.index;
-                      return (
-                        <div className="setpal-entry" key={row.id}>
-                          <Button
-                            variant="ghost"
-                            data-active={setI === idx || undefined}
-                            className={`pal-row setpal-row${row.danger ? " danger" : ""}`}
-                            aria-expanded={row.options ? setPalOpen_ === idx : undefined}
-                            aria-controls={row.options && setPalOpen_ === idx ? `setting-${row.id}-options` : undefined}
-                            onMouseEnter={() => setSetPalIdx(idx)}
-                            onClick={() => {
-                              if (row.options) { row.onOpen?.(); setSetPalOpen_(setPalOpen_ === idx ? -1 : idx); setSetPalOptIdx(Math.max(0, row.options.indexOf(row.value ?? ""))); }
-                              else row.action?.();
-                            }}
-                          >
-                            <span className="truncate">{row.label}</span>
-                            {row.value && <span className="setpal-val" title={row.value}>{row.display ? row.display(row.value) : row.value}</span>}
-                            {row.options && <ChevronDown size={11} className={`setpal-caret${setPalOpen_ === idx ? " up" : ""}`} />}
-                          </Button>
-                          {setPalOpen_ === idx && row.options && (
-                            <div className="setpal-opts" id={`setting-${row.id}-options`} role="group" aria-label={`${row.label} options`}>
-                              {row.options.map((o, oi) => (
-                                <Button
-                                  key={o}
-                                  variant="ghost"
-                                  data-active={setPalOptIdx === oi || undefined}
-                                  className="pal-row setpal-opt"
-                                  aria-pressed={o === row.value}
-                                  onMouseEnter={() => setSetPalOptIdx(oi)}
-                                  onClick={() => row.onPick?.(o)}
-                                >
-                                  <span className="setpal-opt-check">{o === row.value ? "✓" : ""}</span>
-                                  <span className="truncate">{row.display ? row.display(o) : o}</span>
-                                </Button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </ScrollArea>
+        <DesktopDialog title="Settings" className="settings-window-dialog" chromeless modeless draggable returnFocusRef={taRef}
+          onClose={() => setSettingsOpen(false)}>
+          <SettingsWindow
+            ready={ready}
+            modelOptions={modelOpts}
+            planMode={planMode}
+            theme={theme}
+            artworkActive={artSrc != null}
+            artPiece={artPiece}
+            artDir={artDir}
+            artPieces={ART_PIECES}
+            customArtworkSrc={!artPiece && artDir ? artSrc : null}
+            companion={companion}
+            update={update}
+            onClose={() => setSettingsOpen(false)}
+            sendCommand={sendCommand}
+            onCommand={cmd}
+            onPermissionChange={changePermission}
+            onThemeChange={setTheme}
+            onSelectArtwork={selectArtwork}
+            onClearArtwork={clearArtwork}
+            onChooseArtworkFolder={chooseArtworkFolder}
+            onCompanionToggle={(on) => void companionToggle(on)}
+            onShowPairing={() => void openPair()}
+            onOpenSetup={openProviderSetup}
+            onRelaunch={() => void relaunch()}
+          />
         </DesktopDialog>
       )}
       {pairOpen && (
