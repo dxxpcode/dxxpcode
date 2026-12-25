@@ -1428,23 +1428,15 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     verify_attempts += 1;
                     emit(json!({"type": "status", "message": format!("Verifying ({vcmd})…")}));
                     let vinput = json!({"command": vcmd});
-                    emit(json!({"type": "tool_start", "tool": "run_command", "input": vinput}));
+                    emit(json!({"type": "verify_start", "command": vcmd}));
                     stats.tool_calls += 1;
                     let (ok, output) = run_verify(&opts.project_root, &vcmd);
-                    let vres = ToolResult {
-                        content: if output.is_empty() {
-                            "(no output)".into()
-                        } else {
-                            output.clone()
-                        },
-                        is_error: !ok,
-                        changed_file: None,
-                        diff: None,
-                        images: vec![],
-                    };
-                    emit(
-                        json!({"type": "tool_end", "tool": "run_command", "result": tool_result_json(&vres)}),
-                    );
+                    emit(json!({
+                        "type": "verify_end",
+                        "command": vcmd,
+                        "ok": ok,
+                        "output": output,
+                    }));
                     session
                         .tool_calls
                         .push(recorded("run_command", &vinput, !ok, false));
@@ -1469,6 +1461,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
             if review_attempts < REVIEW_MAX_ATTEMPTS && !session.files_changed.is_empty() {
                 review_attempts += 1;
                 emit(json!({"type": "status", "message": "Reviewing changes…"}));
+                emit(json!({"type": "review_start"}));
                 match review_changes(
                     opts.provider,
                     &opts.model,
@@ -1479,8 +1472,12 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     Ok(text) => {
                         let findings = text.trim();
                         if findings.is_empty() || findings.starts_with("CLEAN") {
+                            emit(json!({"type": "review_end", "state": "clean"}));
                             emit(json!({"type": "note", "text": "review: clean"}));
                         } else {
+                            emit(
+                                json!({"type": "review_end", "state": "issues", "findings": findings}),
+                            );
                             emit(json!({"type": "note", "text": "review found issues — fixing…"}));
                             session.messages.push(Message {
                                 role: "user".into(),
@@ -1494,6 +1491,9 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                         }
                     }
                     Err(e) => {
+                        emit(
+                            json!({"type": "review_end", "state": "skipped", "error": e.to_string()}),
+                        );
                         emit(json!({"type": "note", "text": format!("review skipped ({e})")}));
                     }
                 }
@@ -1728,6 +1728,11 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
             if name == "run_command" {
                 if let Some(c) = input.get("command").and_then(|v| v.as_str()) {
                     session.commands.push(c.to_string());
+                    if !result.is_error
+                        && detect_verify_cmd(&opts.project_root).as_deref() == Some(c.trim())
+                    {
+                        verified_upto = session.files_changed.len();
+                    }
                 }
             }
             if let Some(cf) = &result.changed_file {

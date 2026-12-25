@@ -22,6 +22,7 @@ export function useAgentSession(queueKey: string | null) {
   const lastDone = useRef<string | null>(null);
   const lastSubmit = useRef<{ text: string; planOnly: boolean } | null>(null);
   const textBuf = useRef("");
+  const textTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thinkBuf = useRef("");
   const thinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rateChars = useRef(0);
@@ -77,6 +78,8 @@ export function useAgentSession(queueKey: string | null) {
   }, [flushThink]);
 
   const flushText = useCallback(() => {
+    if (textTimer.current) clearTimeout(textTimer.current);
+    textTimer.current = null;
     const t = textBuf.current;
     textBuf.current = "";
     if (!t) return;
@@ -90,7 +93,8 @@ export function useAgentSession(queueKey: string | null) {
   const appendText = useCallback((t: string) => {
     textBuf.current += t;
     countStream(t.length);
-  }, [countStream]);
+    if (!textTimer.current) textTimer.current = setTimeout(flushText, 32);
+  }, [countStream, flushText]);
 
   const push = useCallback((item: Item) => {
     flushText();
@@ -110,6 +114,8 @@ export function useAgentSession(queueKey: string | null) {
   const resetSession = useCallback(() => {
     textBuf.current = "";
     thinkBuf.current = "";
+    if (textTimer.current) clearTimeout(textTimer.current);
+    textTimer.current = null;
     if (thinkTimer.current) clearTimeout(thinkTimer.current);
     thinkTimer.current = null;
     stopRate();
@@ -125,6 +131,8 @@ export function useAgentSession(queueKey: string | null) {
   const clearSession = useCallback(() => {
     textBuf.current = "";
     thinkBuf.current = "";
+    if (textTimer.current) clearTimeout(textTimer.current);
+    textTimer.current = null;
     setItems([]);
   }, []);
 
@@ -284,6 +292,56 @@ export function useAgentSession(queueKey: string | null) {
         setStatus("Thinking…");
         break;
       }
+      case "verify_start":
+        push({ k: "verify", command: String(ev.command), pending: true, startedAt: Date.now() });
+        break;
+      case "verify_end": {
+        setItems((prev) => {
+          const next = [...prev];
+          for (let i = next.length - 1; i >= 0; i--) {
+            const it = next[i];
+            if (it.k === "verify" && it.pending) {
+              next[i] = {
+                ...it,
+                pending: false,
+                ok: ev.ok === true,
+                output: typeof ev.output === "string" ? ev.output : undefined,
+                ms: it.startedAt ? Date.now() - it.startedAt : undefined,
+              };
+              return next;
+            }
+            if (it.k === "user" || it.k === "done") break;
+          }
+          return next;
+        });
+        break;
+      }
+      case "review_start":
+        push({ k: "review", pending: true, startedAt: Date.now() });
+        break;
+      case "review_end": {
+        const state = ev.state === "clean" || ev.state === "issues" || ev.state === "skipped" ? ev.state : "skipped";
+        setItems((prev) => {
+          const next = [...prev];
+          for (let i = next.length - 1; i >= 0; i--) {
+            const it = next[i];
+            if (it.k === "review" && it.pending) {
+              next[i] = {
+                ...it,
+                pending: false,
+                state,
+                findings: typeof ev.findings === "string" ? ev.findings : undefined,
+                error: typeof ev.error === "string" ? ev.error : undefined,
+                ms: it.startedAt ? Date.now() - it.startedAt : undefined,
+              };
+              return next;
+            }
+            if (it.k === "user" || it.k === "done") break;
+          }
+          return next;
+        });
+        break;
+      }
       case "todo": {
         flushText();
         closeThink();
@@ -371,9 +429,12 @@ export function useAgentSession(queueKey: string | null) {
       case "steer":
         push({ k: "note", text: `steering: ${ev.text}`, steer: true });
         break;
-      case "note":
-        push({ k: "note", text: String(ev.text) });
+      case "note": {
+        const text = String(ev.text);
+        if (/^review(: clean| found issues| skipped)/.test(text)) break;
+        push({ k: "note", text });
         break;
+      }
       case "mode": {
         const chat = String(ev.mode) === "chat";
         setChatMode(chat);
