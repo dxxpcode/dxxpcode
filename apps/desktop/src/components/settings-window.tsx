@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   Cpu,
-  ExternalLink,
   Folder,
   Info,
   Palette,
@@ -57,7 +57,7 @@ const PANES: { id: PaneId; label: string; subtitle: string; icon: typeof Cpu; ke
   { id: "model", label: "Model", subtitle: "Provider, model, and reasoning", icon: Cpu, keywords: "provider model variant effort reasoning api connection setup" },
   { id: "permissions", label: "Permissions", subtitle: "Control how actions are approved", icon: ShieldCheck, keywords: "permissions approval plan access execution mode" },
   { id: "appearance", label: "Appearance", subtitle: "Theme and workspace artwork", icon: Palette, keywords: "appearance theme light dark system artwork wallpaper" },
-  { id: "companion", label: "Companion", subtitle: "Pair and control your iPhone", icon: Smartphone, keywords: "companion iphone pairing mobile remote" },
+  { id: "companion", label: "Companion", subtitle: "Control DxxpCode from your iPhone", icon: Smartphone, keywords: "companion iphone pairing mobile remote" },
   { id: "about", label: "About", subtitle: "Version, updates, and resources", icon: Info, keywords: "about version update documentation changelog" },
 ];
 
@@ -126,6 +126,7 @@ function SegmentedControl({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
   return (
     <div
       className="settings-segmented"
@@ -133,19 +134,24 @@ function SegmentedControl({
       aria-label={label}
       aria-disabled={disabled || undefined}
       onKeyDown={(event) => {
-        if (disabled || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+        if (disabled || (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End")) return;
         event.preventDefault();
-        const currentIndex = Math.max(0, options.findIndex((option) => option.value === value));
-        const delta = event.key === "ArrowRight" ? 1 : -1;
-        const nextIndex = (currentIndex + delta + options.length) % options.length;
-        onChange(options[nextIndex].value);
         const container = event.currentTarget;
+        const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>("button"));
+        const focusedIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const startIndex = focusedIndex >= 0 ? focusedIndex : selectedIndex;
+        const nextIndex = event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? options.length - 1
+            : (startIndex + (event.key === "ArrowRight" ? 1 : -1) + options.length) % options.length;
+        onChange(options[nextIndex].value);
         requestAnimationFrame(() => {
-          container.querySelectorAll<HTMLButtonElement>("button")[nextIndex]?.focus();
+          buttons[nextIndex]?.focus();
         });
       }}
     >
-      {options.map((option) => (
+      {options.map((option, index) => (
         <button
           key={option.value}
           type="button"
@@ -153,6 +159,7 @@ function SegmentedControl({
           aria-checked={option.value === value}
           data-active={option.value === value || undefined}
           disabled={disabled}
+          tabIndex={!disabled && index === selectedIndex ? 0 : -1}
           onClick={() => onChange(option.value)}
         >
           {option.label}
@@ -193,6 +200,7 @@ export function SettingsWindow({
   });
   const [query, setQuery] = useState("");
   const [navIndex, setNavIndex] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
 
   const setPane = (id: PaneId) => {
@@ -205,6 +213,7 @@ export function SettingsWindow({
   const models = useMemo(() => Array.from(new Set([ready.model, ...modelOptions])).filter(Boolean), [ready.model, modelOptions]);
   const variants = useMemo(() => Array.from(new Set(["default", ready.variant, ...(ready.variants ?? [])])).filter((variant): variant is string => Boolean(variant)), [ready.variant, ready.variants]);
   const permissionValue = composerMode(ready.mode, planMode);
+  const permissionIndex = Math.max(0, MODE_OPTIONS.findIndex((option) => option.value === permissionValue));
   const artworkDetail = artPiece
     ? artPieces.find((piece) => piece.id === artPiece)?.title ?? artPiece
     : artDir
@@ -248,7 +257,11 @@ export function SettingsWindow({
     if (!item) return;
     const isResult = "pane" in item;
     setPane(isResult ? item.pane : item.id);
-    if (isResult) revealSetting(item.id);
+    if (isResult) {
+      revealSetting(item.id);
+      setAnnouncement(`${item.label}, ${PANES.find((entry) => entry.id === item.pane)?.label ?? "settings"} settings`);
+      window.setTimeout(() => setAnnouncement(""), 1200);
+    }
     if (normalizedQuery) {
       setQuery("");
       setNavIndex(0);
@@ -268,11 +281,9 @@ export function SettingsWindow({
               value={providerValue}
               options={[
                 ...providers.map((provider) => ({ value: provider, label: displayProvider(provider) })),
-                { value: "__connect", label: "Connect a provider…" },
               ]}
               onChange={(value) => {
-                if (value === "__connect") onOpenSetup();
-                else if (value !== providerValue) sendCommand(`/provider ${value}`);
+                if (value !== providerValue) sendCommand(`/provider ${value}`);
               }}
             />
           )}
@@ -297,7 +308,7 @@ export function SettingsWindow({
               value={ready.model}
               options={[
                 ...models.map((model) => ({ value: model, label: displayModel(model) })),
-                { value: "__custom", label: "Choose from all models…" },
+                { value: "__custom", label: "Custom model…" },
               ]}
               onChange={(value) => {
                 if (value === "__custom") onCommand("/model");
@@ -348,25 +359,31 @@ export function SettingsWindow({
         aria-label="Execution mode"
         data-setting-id="permissions"
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
           event.preventDefault();
-          const currentIndex = Math.max(0, MODE_OPTIONS.findIndex((option) => option.value === permissionValue));
-          const delta = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
-          const nextIndex = (currentIndex + delta + MODE_OPTIONS.length) % MODE_OPTIONS.length;
-          onPermissionChange(MODE_OPTIONS[nextIndex].value);
           const container = event.currentTarget;
+          const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>("button"));
+          const focusedIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          const startIndex = focusedIndex >= 0 ? focusedIndex : permissionIndex;
+          const nextIndex = event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? MODE_OPTIONS.length - 1
+              : (startIndex + (event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1) + MODE_OPTIONS.length) % MODE_OPTIONS.length;
+          onPermissionChange(MODE_OPTIONS[nextIndex].value);
           requestAnimationFrame(() => {
-            container.querySelectorAll<HTMLButtonElement>("button")[nextIndex]?.focus();
+            buttons[nextIndex]?.focus();
           });
         }}
       >
-        {MODE_OPTIONS.map((option) => (
+        {MODE_OPTIONS.map((option, index) => (
           <button
             key={option.value}
             type="button"
             role="radio"
             aria-checked={permissionValue === option.value}
             data-active={permissionValue === option.value || undefined}
+            tabIndex={index === permissionIndex ? 0 : -1}
             className="settings-radio-card"
             onClick={() => onPermissionChange(option.value)}
           >
@@ -428,7 +445,7 @@ export function SettingsWindow({
 
   const companionPane = (
     <>
-      <SettingsGroup title="iPhone" footer="The companion server runs only on this Mac and is intended for devices on the same local network. Pairing shows a one-time QR code.">
+      <SettingsGroup title="iPhone" footer="The companion server runs only on this Mac and is intended for devices on the same local network. Pairing uses a QR code.">
         <SettingsRow
           settingId="companion"
           label="iPhone companion"
@@ -495,11 +512,11 @@ export function SettingsWindow({
       <SettingsGroup title="Resources">
         <button type="button" className="settings-link-row" data-setting-id="documentation" onClick={() => onCommand("/docs")}>
           <span>Documentation</span>
-          <ExternalLink size={12} aria-hidden="true" />
+          <ChevronRight size={12} aria-hidden="true" />
         </button>
         <button type="button" className="settings-link-row" data-setting-id="changelog" onClick={() => onCommand("/changelog")}>
           <span>Changelog</span>
-          <ExternalLink size={12} aria-hidden="true" />
+          <ChevronRight size={12} aria-hidden="true" />
         </button>
       </SettingsGroup>
     </>
@@ -513,12 +530,12 @@ export function SettingsWindow({
     about: aboutPane,
   };
   const activePane = PANES.find((item) => item.id === pane) ?? PANES[0];
-  const ActiveIcon = activePane.icon;
 
   return (
     <div className="settings-window" ref={rootRef}>
+      <span className="settings-sr-only" role="status" aria-live="polite">{announcement}</span>
       <aside className="settings-sidebar" aria-label="Settings navigation">
-        <div className="settings-sidebar-top">
+        <div className="settings-sidebar-top" data-dialog-drag-handle>
           <button type="button" className="settings-close" aria-label="Close Settings" onClick={onClose}>
             <X size={12} aria-hidden="true" />
           </button>
@@ -568,6 +585,7 @@ export function SettingsWindow({
                   className="settings-nav-item result"
                   data-active={index === activeNavIndex || undefined}
                   onMouseEnter={() => setNavIndex(index)}
+                  onFocus={() => setNavIndex(index)}
                   onClick={() => chooseNav(index)}
                 >
                   <span className={`settings-nav-icon tone-${itemPane.id}`}><ItemIcon size={14} aria-hidden="true" /></span>
@@ -589,6 +607,7 @@ export function SettingsWindow({
                 data-kactive={(index === activeNavIndex && pane !== item.id) || undefined}
                 aria-current={pane === item.id ? "page" : undefined}
                 onMouseEnter={() => setNavIndex(index)}
+                onFocus={() => setNavIndex(index)}
                 onClick={() => setPane(item.id)}
               >
                 <span className={`settings-nav-icon tone-${item.id}`}><ItemIcon size={14} aria-hidden="true" /></span>
@@ -599,8 +618,7 @@ export function SettingsWindow({
         </nav>
       </aside>
       <main className="settings-detail" aria-label={`${activePane.label} settings`}>
-        <header className="settings-detail-head">
-          <span className={`settings-detail-icon tone-${activePane.id}`}><ActiveIcon size={18} aria-hidden="true" /></span>
+        <header className="settings-detail-head" data-dialog-drag-handle>
           <div>
             <h2>{activePane.label}</h2>
             <p>{activePane.subtitle}</p>

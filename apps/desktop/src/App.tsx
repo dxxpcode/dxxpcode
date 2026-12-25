@@ -74,7 +74,7 @@ export default function App() {
     decideDiff,
   } = useAgentSession(queueKey);
   const [input, setInput] = useState("");
-  const [planMode, setPlanMode] = useState(false);
+  const [planMode, setPlanMode] = useState(() => localStorage.getItem("planMode") === "1");
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [promptReq, setPromptReq] = useState<PromptState | null>(null);
   const [promptVal, setPromptVal] = useState("");
@@ -204,6 +204,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("railProjectExpanded", projectExpanded ? "1" : "0");
   }, [projectExpanded]);
+  useEffect(() => {
+    localStorage.setItem("planMode", planMode ? "1" : "0");
+  }, [planMode]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -1333,7 +1336,7 @@ export default function App() {
       </header>
 
       {settingsOpen && ready && (
-        <DesktopDialog title="Settings" className="settings-window-dialog" chromeless returnFocusRef={taRef}
+        <DesktopDialog title="Settings" className="settings-window-dialog" chromeless modeless draggable returnFocusRef={taRef}
           onClose={() => setSettingsOpen(false)}>
           <SettingsWindow
             ready={ready}
