@@ -7739,3 +7739,448 @@ html[data-theme="dark"] .rail-focusprogress {
   padding-top: 3px;
   padding-bottom: 3px;
 }
+
+/* Sophisticated run-aware sidebar: grouped attention cards, semantic focus state, and quiet quality signaling. */
+.rail-brand {
+  height: 64px;
+  padding-bottom: 8px;
+}
+.rail-list {
+  padding: 4px 14px 12px;
+}
+.rail-section-head,
+.rail .pal-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 18px;
+  margin: 13px 2px 6px;
+  padding: 0 3px;
+  color: rgb(48 58 58 / 0.54);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.012em;
+}
+.rail-list > .rail-section-head:first-child {
+  margin-top: 2px;
+}
+.rail-inbox-count {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(18 26 26 / 0.065);
+  color: rgb(48 58 58 / 0.62);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rail-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.rail-inbox-item {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border: 1px solid rgb(31 52 52 / 0.055);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.25));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 1px 3px rgb(30 62 72 / 0.025);
+  color: var(--text);
+}
+.rail-inbox-item:hover {
+  border-color: rgb(31 52 52 / 0.085);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.34));
+}
+.rail-inbox-item.warn {
+  border-color: rgb(217 119 6 / 0.16);
+  background: linear-gradient(180deg, rgb(255 247 237 / 0.60), rgb(255 255 255 / 0.28));
+}
+.rail-inbox-item.bad {
+  border-color: rgb(220 38 38 / 0.17);
+  background: linear-gradient(180deg, rgb(254 242 242 / 0.62), rgb(255 255 255 / 0.28));
+}
+.rail-inbox-icon,
+.rail-focusicon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(18 26 26 / 0.055);
+  color: rgb(48 58 58 / 0.66);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+.rail-inbox-item.warn .rail-inbox-icon,
+.rail-focusrow[data-tone="warn"] .rail-focusicon {
+  background: rgb(217 119 6 / 0.115);
+  color: #b45309;
+}
+.rail-inbox-item.bad .rail-inbox-icon,
+.rail-focusrow[data-tone="bad"] .rail-focusicon {
+  background: rgb(220 38 38 / 0.105);
+  color: #dc2626;
+}
+.rail-focusrow[data-tone="ok"] .rail-focusicon {
+  background: rgb(22 163 74 / 0.105);
+  color: #15803d;
+}
+.rail-focusrow[data-phase] .rail-focusicon,
+.rail-focusrow[data-tone="running"] .rail-focusicon {
+  background: rgb(10 132 255 / 0.105);
+  color: #0a84ff;
+}
+.rail-inbox-copy {
+  flex: 1;
+  gap: 2px;
+}
+.rail-inbox-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+.rail-inbox-detail {
+  color: rgb(48 58 58 / 0.57);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.rail-inbox-chevron {
+  flex: none;
+  color: rgb(48 58 58 / 0.34);
+}
+.rail-focus .rail-inbox-item {
+  min-height: 58px;
+  border-color: rgb(31 52 52 / 0.045);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.40), rgb(255 255 255 / 0.20));
+}
+.rail-focus .rail-inbox-item[data-active] {
+  border-color: rgb(10 132 255 / 0.16);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.58), rgb(240 247 255 / 0.28));
+  box-shadow: inset 2px 0 0 #0a84ff, inset 0 1px 0 rgb(255 255 255 / 0.36), 0 1px 4px rgb(30 62 72 / 0.03);
+}
+.rail-focusquality {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.rail-quality {
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(18 26 26 / 0.055);
+  color: rgb(48 58 58 / 0.61);
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rail-quality.ok {
+  background: rgb(22 163 74 / 0.105);
+  color: #15803d;
+}
+.rail-quality.bad {
+  background: rgb(220 38 38 / 0.105);
+  color: #dc2626;
+}
+.rail-quality.warn {
+  background: rgb(217 119 6 / 0.12);
+  color: #b45309;
+}
+.rail-quality.running {
+  background: rgb(10 132 255 / 0.105);
+  color: #0a84ff;
+}
+.rail-focusmeta {
+  margin-top: 3px;
+  color: rgb(48 58 58 / 0.43);
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+.rail-focusprogress {
+  height: 3px;
+  margin-top: 5px;
+  background: rgb(18 26 26 / 0.065);
+}
+.rail-focusprogress > span {
+  background: linear-gradient(90deg, #0a84ff, #64d2ff);
+}
+.rail-workspace {
+  margin: 4px 0 7px;
+  padding: 3px;
+  border: 1px solid rgb(31 52 52 / 0.05);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.25);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26);
+}
+.rail-workspace-main {
+  min-height: 36px;
+  gap: 8px;
+  padding: 3px 4px;
+  color: var(--text);
+}
+.rail-workspace-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(10 132 255 / 0.09);
+  color: #0a84ff;
+}
+.rail-workspace-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+.rail-workspace-meta {
+  display: block;
+  color: rgb(48 58 58 / 0.52);
+  font-size: 10px;
+  line-height: 1.3;
+}
+.rail-count {
+  height: 18px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(18 26 26 / 0.045);
+}
+.rail-workspace-open {
+  display: inline-flex;
+  opacity: 0;
+}
+.rail-workspace:hover .rail-workspace-open,
+.rail-workspace:focus-within .rail-workspace-open {
+  opacity: 1;
+}
+.rail-sessions {
+  margin-left: 8px;
+}
+.rail-sessrow {
+  min-height: 40px;
+  margin: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.rail-sesspick {
+  min-height: 40px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 7px;
+}
+.rail-glyph {
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  box-shadow: 0 0 0 2.5px rgb(18 26 26 / 0.035);
+}
+.rail-glyph.ok {
+  width: 5px;
+  height: 5px;
+  background: var(--green);
+  opacity: 0.72;
+}
+.rail-sesstitle {
+  font-size: 12.5px;
+  font-weight: 450;
+  letter-spacing: -0.006em;
+}
+.rail-sessmeta {
+  margin-top: 1px;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.rail-sessmeta.ok {
+  color: rgb(21 128 61 / 0.82);
+}
+.rail-sessrow:hover {
+  border-color: rgb(31 52 52 / 0.04);
+  background: rgb(255 255 255 / 0.25);
+}
+.rail-sessrow[data-active] {
+  border-color: rgb(10 132 255 / 0.12);
+  background: rgb(255 255 255 / 0.44);
+  box-shadow: inset 2px 0 0 #0a84ff;
+}
+.rail-worker-row {
+  min-height: 34px;
+  margin: 2px 0;
+  border: 1px solid rgb(31 52 52 / 0.04);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.22);
+}
+.rail-phase {
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  background: rgb(18 26 26 / 0.045);
+  font-size: 9.5px;
+  font-weight: 650;
+}
+.rail-phase.running {
+  background: rgb(10 132 255 / 0.09);
+}
+.rail-phase.failed {
+  background: rgb(220 38 38 / 0.09);
+}
+.rail-footer {
+  padding: 9px 14px 13px;
+  border-top-color: rgb(31 52 52 / 0.055);
+}
+.rail-footer .rail-navrow {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.20);
+  font-weight: 500;
+}
+.rail-footer .rail-navrow:hover {
+  background: rgb(255 255 255 / 0.36);
+}
+html[data-theme="dark"] .rail-section-head,
+html[data-theme="dark"] .rail .pal-group-label {
+  color: rgb(255 255 255 / 0.43);
+}
+html[data-theme="dark"] .rail-inbox-count,
+html[data-theme="dark"] .rail-count {
+  background: rgb(255 255 255 / 0.085);
+  color: rgb(255 255 255 / 0.58);
+}
+html[data-theme="dark"] .rail-inbox-item,
+html[data-theme="dark"] .rail-focus .rail-inbox-item,
+html[data-theme="dark"] .rail-workspace,
+html[data-theme="dark"] .rail-worker-row,
+html[data-theme="dark"] .rail-footer .rail-navrow {
+  border-color: rgb(255 255 255 / 0.085);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.045));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.055);
+}
+html[data-theme="dark"] .rail-inbox-item.warn {
+  border-color: rgb(255 159 10 / 0.18);
+  background: linear-gradient(180deg, rgb(255 159 10 / 0.10), rgb(255 255 255 / 0.045));
+}
+html[data-theme="dark"] .rail-inbox-item.bad {
+  border-color: rgb(255 69 58 / 0.20);
+  background: linear-gradient(180deg, rgb(255 69 58 / 0.10), rgb(255 255 255 / 0.045));
+}
+html[data-theme="dark"] .rail-inbox-item:hover,
+html[data-theme="dark"] .rail-sessrow:hover,
+html[data-theme="dark"] .rail-footer .rail-navrow:hover {
+  background: rgb(255 255 255 / 0.085);
+}
+html[data-theme="dark"] .rail-focus .rail-inbox-item[data-active],
+html[data-theme="dark"] .rail-sessrow[data-active] {
+  border-color: rgb(10 132 255 / 0.28);
+  background: linear-gradient(180deg, rgb(10 132 255 / 0.13), rgb(255 255 255 / 0.065));
+}
+html[data-theme="dark"] .rail-inbox-icon,
+html[data-theme="dark"] .rail-focusicon,
+html[data-theme="dark"] .rail-quality,
+html[data-theme="dark"] .rail-phase {
+  background: rgb(255 255 255 / 0.085);
+  color: rgb(255 255 255 / 0.60);
+  box-shadow: none;
+}
+html[data-theme="dark"] .rail-inbox-item.warn .rail-inbox-icon,
+html[data-theme="dark"] .rail-focusrow[data-tone="warn"] .rail-focusicon,
+html[data-theme="dark"] .rail-quality.warn {
+  background: rgb(255 159 10 / 0.14);
+  color: #ffb340;
+}
+html[data-theme="dark"] .rail-inbox-item.bad .rail-inbox-icon,
+html[data-theme="dark"] .rail-focusrow[data-tone="bad"] .rail-focusicon,
+html[data-theme="dark"] .rail-quality.bad {
+  background: rgb(255 69 58 / 0.14);
+  color: #ff6961;
+}
+html[data-theme="dark"] .rail-focusrow[data-tone="ok"] .rail-focusicon,
+html[data-theme="dark"] .rail-quality.ok {
+  background: rgb(48 209 88 / 0.14);
+  color: #30d158;
+}
+html[data-theme="dark"] .rail-focusrow[data-phase] .rail-focusicon,
+html[data-theme="dark"] .rail-focusrow[data-tone="running"] .rail-focusicon,
+html[data-theme="dark"] .rail-quality.running,
+html[data-theme="dark"] .rail-workspace-icon {
+  background: rgb(10 132 255 / 0.15);
+  color: #64a9ff;
+}
+html[data-theme="dark"] .rail-inbox-detail,
+html[data-theme="dark"] .rail-workspace-meta {
+  color: rgb(255 255 255 / 0.46);
+}
+html[data-theme="dark"] .rail-focusmeta {
+  color: rgb(255 255 255 / 0.34);
+}
+html[data-theme="dark"] .rail-inbox-chevron {
+  color: rgb(255 255 255 / 0.30);
+}
+html[data-theme="dark"] .rail-glyph {
+  box-shadow: 0 0 0 2.5px rgb(255 255 255 / 0.055);
+}
+html[data-theme="dark"] .rail-sessmeta.ok {
+  color: rgb(48 209 88 / 0.86);
+}
+
+/* Semantic outcome colors take precedence over live-phase blue once a run has a verdict. */
+.rail-focusrow[data-tone="warn"] .rail-focusicon {
+  background: rgb(217 119 6 / 0.115);
+  color: #b45309;
+}
+.rail-focusrow[data-tone="bad"] .rail-focusicon {
+  background: rgb(220 38 38 / 0.105);
+  color: #dc2626;
+}
+.rail-focusrow[data-tone="ok"] .rail-focusicon {
+  background: rgb(22 163 74 / 0.105);
+  color: #15803d;
+}
+html[data-theme="dark"] .rail-focusrow[data-tone="warn"] .rail-focusicon {
+  background: rgb(255 159 10 / 0.14);
+  color: #ffb340;
+}
+html[data-theme="dark"] .rail-focusrow[data-tone="bad"] .rail-focusicon {
+  background: rgb(255 69 58 / 0.14);
+  color: #ff6961;
+}
+html[data-theme="dark"] .rail-focusrow[data-tone="ok"] .rail-focusicon {
+  background: rgb(48 209 88 / 0.14);
+  color: #30d158;
+}
+
+/* Positive session outcomes stay archival-neutral; the small status glyph carries the green signal. */
+.rail-sessmeta.ok,
+html[data-theme="dark"] .rail-sessmeta.ok {
+  color: rgb(48 58 58 / 0.57);
+}
+html[data-theme="dark"] .rail-sessmeta.ok {
+  color: rgb(255 255 255 / 0.46);
+}
+.rail-focusrow[data-phase="complete"] .rail-focusicon {
+  background: rgb(22 163 74 / 0.105);
+  color: #15803d;
+}
+html[data-theme="dark"] .rail-focusrow[data-phase="complete"] .rail-focusicon {
+  background: rgb(48 209 88 / 0.14);
+  color: #30d158;
+}

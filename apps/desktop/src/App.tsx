@@ -4,11 +4,11 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid, FlaskConical } from "lucide-react";
+import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid, FlaskConical, ShieldCheck, TerminalSquare, CircleCheck, CircleAlert } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import type { Item, MenuState, PromptState, ReadyInfo, SessionSummary, Todo } from "./types";
-import { Logo, Md } from "./transcript";
+import { Logo, Md, toolPhase } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
 import { ReviewPane } from "./components/review-pane";
@@ -55,8 +55,21 @@ interface WTask {
 type VerifyItem = Extract<Item, { k: "verify" }>;
 type ReviewItem = Extract<Item, { k: "review" }>;
 type DoneItem = Extract<Item, { k: "done" }>;
+type ToolItem = Extract<Item, { k: "tool" }>;
 
 const prettyStatus = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+
+const runIconFor = (phase: string | undefined, tone: string) => {
+  if (tone === "bad") return CircleAlert;
+  if (tone === "ok" || phase === "complete") return CircleCheck;
+  if (phase === "waiting") return Files;
+  if (phase === "understand") return Search;
+  if (phase === "change") return PencilLine;
+  if (phase === "verify") return FlaskConical;
+  if (phase === "review") return ShieldCheck;
+  if (phase === "plan") return ListChecks;
+  return TerminalSquare;
+};
 
 export default function App() {
   const [ready, setReady] = useState<ReadyInfo | null>(null);
@@ -684,12 +697,18 @@ export default function App() {
     let verify: VerifyItem | undefined;
     let review: ReviewItem | undefined;
     let doneItem: DoneItem | undefined;
+    let latestTool: ToolItem | undefined;
+    let latestWorkTool: ToolItem | undefined;
     for (let i = items.length - 1; i >= 0; i--) {
       const item = items[i];
       if (!todos && item.k === "todos") todos = item.items;
       if (!verify && item.k === "verify") verify = item;
       if (!review && item.k === "review") review = item;
       if (!doneItem && item.k === "done") doneItem = item;
+      if (item.k === "tool") {
+        if (!latestTool) latestTool = item;
+        if (!latestWorkTool && item.tool !== "todo_write" && item.tool !== "propose_plan") latestWorkTool = item;
+      }
       if (item.k === "user") break;
     }
     const total = todos?.length ?? 0;
@@ -698,14 +717,6 @@ export default function App() {
       : todos?.filter((todo) => todo.status === "completed").length ?? 0;
     const active = todos?.find((todo) => todo.status === "in_progress");
     const progressText = total ? `${doneCount}/${total}` : undefined;
-    const verifyText = verify && !verify.pending ? (verify.ok ? "Verified" : "Verification failed") : undefined;
-    const reviewText = review && !review.pending
-      ? review.state === "clean"
-        ? "Review clean"
-        : review.state === "issues"
-          ? "Review findings"
-          : "Review skipped"
-      : undefined;
     const finishedText = doneItem
       ? doneItem.status === "completed"
         ? "Complete"
@@ -727,13 +738,20 @@ export default function App() {
         : running
           ? (activeText ?? status ?? "Working")
           : (finishedText ?? "Ready");
-    const qualityText = [verifyText, reviewText].filter(Boolean).join(" · ");
+    const activeTool = latestWorkTool ?? latestTool;
+    const phase = verify?.pending
+      ? "verify"
+      : review?.pending
+        ? "review"
+        : running
+          ? (activeTool ? toolPhase(activeTool) : "execute")
+          : doneItem
+            ? "complete"
+            : "ready";
     const detail = running || !doneItem
-      ? [primary, progressText, qualityText].filter(Boolean).join(" · ")
-      : doneItem.status === "completed" && qualityText
-        ? qualityText
-        : [primary, doneCount < total ? progressText : undefined, qualityText].filter(Boolean).join(" · ");
-    return { verify, review, doneItem, detail, progressText, primary, progressRatio: total ? doneCount / total : undefined };
+      ? [primary, progressText].filter(Boolean).join(" · ")
+      : [primary, doneCount < total ? progressText : undefined].filter(Boolean).join(" · ");
+    return { verify, review, doneItem, detail, progressText, primary, phase, progressRatio: total ? doneCount / total : undefined };
   }, [items, running, status]);
 
   // Group sessions by recency: desc is "<yyyy-mm-dd> · N msg".
@@ -749,7 +767,9 @@ export default function App() {
         ? "running"
         : verifyFailed || failedOutcome
           ? "bad"
-          : "none";
+          : s.run?.verifyOk === true || outcome === "completed"
+            ? "ok"
+            : "none";
     const bits: string[] = [];
     if (waiting) {
       bits.push(diffs.some((d) => !d.decided) ? "Review changes" : "Needs approval");
@@ -1056,6 +1076,7 @@ export default function App() {
                           <span className="rail-inbox-title truncate">{item.title}</span>
                           <span className="rail-inbox-detail truncate">{item.detail}</span>
                         </span>
+                        <ChevronRight className="rail-inbox-chevron" size={13} aria-hidden />
                       </Button>
                     );
                   })}
@@ -1068,30 +1089,78 @@ export default function App() {
                   <span>Current focus</span>
                 </div>
                 <div className="rail-inbox rail-focus">
-                  {focusSessions.map((session, index) => {
+                  {focusSessions.map((session) => {
                     const current = session.id === sessionInfo.id;
-                    const persistedDetail = sessionState(session, current).label;
+                    const state = sessionState(session, current);
+                    const persistedDetail = state.label;
                     const liveDetail = currentRun.detail === "Ready" ? persistedDetail : currentRun.detail;
-                    const focusDetail = current
-                      ? (pendingApprovals.length + pendingDiffs.length > 0 ? workspaceState : liveDetail)
-                      : persistedDetail;
+                    const waiting = current && pendingApprovals.length + pendingDiffs.length > 0;
+                    const focusDetail = current ? (waiting ? workspaceState : liveDetail) : persistedDetail;
+                    const focusPhase = current ? (waiting ? "waiting" : currentRun.phase) : undefined;
+                    const FocusIcon = !current && session.pinned && state.kind === "none" ? Pin : runIconFor(focusPhase, state.kind);
+                    const usePersistedQuality = !current || currentRun.detail === "Ready";
+                    const verifyQuality = current && currentRun.verify
+                      ? { pending: currentRun.verify.pending, ok: currentRun.verify.ok }
+                      : usePersistedQuality && session.run?.verifyOk !== undefined
+                        ? { pending: false, ok: session.run.verifyOk }
+                        : undefined;
+                    const reviewQuality = current && currentRun.review
+                      ? { pending: currentRun.review.pending, state: currentRun.review.state }
+                      : usePersistedQuality && session.run?.reviewState
+                        ? { pending: false, state: session.run.reviewState }
+                        : undefined;
+                    const qualityBadges = [
+                      ...(verifyQuality ? [{
+                        key: "verify",
+                        icon: FlaskConical,
+                        label: verifyQuality.pending ? "Verifying" : verifyQuality.ok ? "Verified" : "Failed",
+                        tone: verifyQuality.pending ? "running" : verifyQuality.ok ? "ok" : "bad",
+                      }] : []),
+                      ...(reviewQuality ? [{
+                        key: "review",
+                        icon: ShieldCheck,
+                        label: reviewQuality.pending
+                          ? "Reviewing"
+                          : reviewQuality.state === "clean"
+                            ? "Clean"
+                            : reviewQuality.state === "issues"
+                              ? "Findings"
+                              : "Skipped",
+                        tone: reviewQuality.pending ? "running" : reviewQuality.state === "clean" ? "ok" : reviewQuality.state === "issues" ? "warn" : "none",
+                      }] : []),
+                    ];
+                    const visibleQualityBadges = current ? qualityBadges : [];
                     return (
                       <Button
                         key={session.id}
                         variant="ghost"
                         className="rail-inbox-item rail-focusrow"
                         data-active={current || undefined}
+                        data-tone={state.kind}
+                        data-phase={focusPhase}
                         onClick={() => { if (!current) void send({ type: "resume", id: session.id }); }}
                       >
-                        <span className="rail-focusdot" aria-hidden="true" />
+                        <span className="rail-focusicon" aria-hidden><FocusIcon size={13} strokeWidth={1.9} /></span>
                         <span className="rail-inbox-copy">
                           <span className="rail-inbox-title truncate">{session.title || "Untitled"}</span>
                           {focusDetail && focusDetail !== "Ready" && <span className="rail-inbox-detail truncate">{focusDetail}</span>}
+                          {visibleQualityBadges.length > 0 && (
+                            <span className="rail-focusquality" role="group" aria-label="Run quality">
+                              {visibleQualityBadges.map((badge) => {
+                                const QualityIcon = badge.icon;
+                                return (
+                                  <span key={badge.key} className={`rail-quality ${badge.tone}`}>
+                                    <QualityIcon size={10} strokeWidth={2} aria-hidden />
+                                    <span>{badge.label}</span>
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          )}
                           {current && running && currentRun.progressRatio !== undefined && (
                             <span className="rail-focusprogress" aria-hidden><span style={{ width: `${Math.round(currentRun.progressRatio * 100)}%` }} /></span>
                           )}
                         </span>
-                        {index === 0 && <span className="rail-focusproject truncate">{ready.project.name}</span>}
                       </Button>
                     );
                   })}
@@ -1156,7 +1225,7 @@ export default function App() {
                 <span className="rail-workspace-copy">
                   <span className="rail-workspace-title truncate">{ready.project.name}</span>
                   <span className="rail-workspace-meta truncate">
-                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"} · {ready.model}
+                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"}
                   </span>
                 </span>
                 <span className="rail-count">{sessions.length}</span>

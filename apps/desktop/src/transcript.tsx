@@ -306,7 +306,7 @@ type ToolPhase = "understand" | "change" | "verify" | "execute" | "plan";
 
 const VERIFY_COMMAND_RE = /\b(test|tests|typecheck|lint|check|build|verify|pytest|vitest|jest)\b/i;
 
-function toolPhase(item: ToolItem): ToolPhase {
+export function toolPhase(item: ToolItem): ToolPhase {
   if (["read_file", "list_directory", "search_files", "git_status", "git_diff", "git_log"].includes(item.tool)) return "understand";
   if (["write_file", "edit_file", "delete_file"].includes(item.tool)) return "change";
   if (["propose_plan", "todo_write"].includes(item.tool)) return "plan";
