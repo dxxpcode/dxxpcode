@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
-  Folder,
   Info,
   Palette,
   RotateCw,
@@ -22,7 +21,6 @@ import appIcon from "../../src-tauri/icons/icon.png";
 type ThemeMode = "light" | "dark" | "system";
 type PaneId = "model" | "permissions" | "appearance" | "about";
 
-export type ArtworkPiece = { id: string; title: string; artist: string; src: string };
 export type UpdateState = { version: string; status: "downloading" | "ready" } | null;
 
 type SettingsWindowProps = {
@@ -30,20 +28,12 @@ type SettingsWindowProps = {
   modelOptions: string[];
   planMode: boolean;
   theme: ThemeMode;
-  artworkActive: boolean;
-  artPiece: string;
-  artDir: string;
-  artPieces: ArtworkPiece[];
-  customArtworkSrc: string | null;
   update: UpdateState;
   onClose: () => void;
   sendCommand: (name: string) => void;
   onCommand: (name: string) => void;
   onPermissionChange: (mode: ComposerMode) => void;
   onThemeChange: (theme: ThemeMode) => void;
-  onSelectArtwork: (id: string) => void;
-  onClearArtwork: () => void;
-  onChooseArtworkFolder: () => void;
   onOpenSetup: () => void;
   onRelaunch: () => void;
 };
@@ -51,7 +41,7 @@ type SettingsWindowProps = {
 const PANES: { id: PaneId; label: string; subtitle: string; icon: typeof Cpu; keywords: string }[] = [
   { id: "model", label: "Model", subtitle: "Provider, model, and reasoning", icon: Cpu, keywords: "provider model variant effort reasoning api connection setup" },
   { id: "permissions", label: "Permissions", subtitle: "Control how actions are approved", icon: ShieldCheck, keywords: "permissions approval plan access execution mode" },
-  { id: "appearance", label: "Appearance", subtitle: "Theme and workspace artwork", icon: Palette, keywords: "appearance theme light dark system artwork wallpaper" },
+  { id: "appearance", label: "Appearance", subtitle: "Theme and workspace appearance", icon: Palette, keywords: "appearance theme light dark system" },
   { id: "about", label: "About", subtitle: "Version, updates, and resources", icon: Info, keywords: "about version update documentation changelog" },
 ];
 
@@ -168,20 +158,12 @@ export function SettingsWindow({
   modelOptions,
   planMode,
   theme,
-  artworkActive,
-  artPiece,
-  artDir,
-  artPieces,
-  customArtworkSrc,
   update,
   onClose,
   sendCommand,
   onCommand,
   onPermissionChange,
   onThemeChange,
-  onSelectArtwork,
-  onClearArtwork,
-  onChooseArtworkFolder,
   onOpenSetup,
   onRelaunch,
 }: SettingsWindowProps) {
@@ -205,25 +187,18 @@ export function SettingsWindow({
   const variants = useMemo(() => Array.from(new Set(["default", ready.variant, ...(ready.variants ?? [])])).filter((variant): variant is string => Boolean(variant)), [ready.variant, ready.variants]);
   const permissionValue = composerMode(ready.mode, planMode);
   const permissionIndex = Math.max(0, MODE_OPTIONS.findIndex((option) => option.value === permissionValue));
-  const artworkDetail = artPiece
-    ? artPieces.find((piece) => piece.id === artPiece)?.title ?? artPiece
-    : artDir
-      ? artDir.split("/").filter(Boolean).pop() ?? "Custom folder"
-      : "None";
-
   const searchItems = useMemo(() => [
     { id: "provider", pane: "model" as PaneId, label: "Provider", detail: displayProvider(providerValue), keywords: "provider connection api setup" },
     { id: "model", pane: "model" as PaneId, label: "Model", detail: displayModel(ready.model), keywords: "model intelligence" },
     { id: "variant", pane: "model" as PaneId, label: "Model variant", detail: titleCase(ready.variant ?? "default"), keywords: "variant version snapshot" },
     { id: "effort", pane: "model" as PaneId, label: "Reasoning effort", detail: effortOption(ready.effort ?? "default").label, keywords: "effort reasoning thinking budget" },
     { id: "permissions", pane: "permissions" as PaneId, label: "Execution mode", detail: MODE_OPTIONS.find((option) => option.value === permissionValue)?.label ?? permissionValue, keywords: "permissions approval plan access execution" },
-    { id: "theme", pane: "appearance" as PaneId, label: "Theme", detail: artworkActive ? "Set by artwork" : titleCase(theme), keywords: "theme light dark system appearance" },
-    { id: "artwork", pane: "appearance" as PaneId, label: "Artwork", detail: artworkDetail, keywords: "artwork wallpaper background" },
+    { id: "theme", pane: "appearance" as PaneId, label: "Theme", detail: titleCase(theme), keywords: "theme light dark system appearance" },
     { id: "updates", pane: "about" as PaneId, label: "Updates", detail: update ? `Version ${update.version}` : "Automatic", keywords: "update version release" },
     { id: "documentation", pane: "about" as PaneId, label: "Documentation", detail: "Guides and reference", keywords: "docs documentation help" },
     { id: "changelog", pane: "about" as PaneId, label: "Changelog", detail: "Release notes", keywords: "changelog release notes" },
     { id: "version", pane: "about" as PaneId, label: "Version", detail: ready.version, keywords: "version about" },
-  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, artworkActive, theme, artworkDetail, update]);
+  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, theme, update]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const results = normalizedQuery
@@ -388,19 +363,17 @@ export function SettingsWindow({
     </SettingsGroup>
   );
 
-  const customFolderName = artDir.split("/").filter(Boolean).pop() ?? "";
   const appearancePane = (
     <>
-      <SettingsGroup title="Theme" footer={artworkActive ? "Artwork uses a dark treatment for legibility, so theme selection is unavailable while artwork is active." : "System follows the appearance of your Mac."}>
+      <SettingsGroup title="Theme" footer="System follows the appearance of your Mac.">
         <SettingsRow
           settingId="theme"
           label="Appearance"
-          hint={artworkActive ? "Set by artwork" : "Choose the workspace appearance"}
+          hint="Choose the workspace appearance"
           control={(
             <SegmentedControl
               label="Appearance"
               value={theme}
-              disabled={artworkActive}
               options={[
                 { value: "system", label: "System" },
                 { value: "light", label: "Light" },
@@ -410,25 +383,6 @@ export function SettingsWindow({
             />
           )}
         />
-      </SettingsGroup>
-
-      <SettingsGroup title="Artwork" footer="Artwork sits behind the workspace and uses a darker treatment to keep the conversation readable. Choose None to return to the standard system appearance.">
-        <div className="settings-art-grid" data-setting-id="artwork">
-          <button type="button" className="settings-art-card" data-active={!artPiece && !artDir || undefined} onClick={onClearArtwork}>
-            <span className="settings-art-none" aria-hidden="true" />
-            <span>None</span>
-          </button>
-          {artPieces.map((piece) => (
-            <button key={piece.id} type="button" className="settings-art-card" data-active={artPiece === piece.id || undefined} onClick={() => onSelectArtwork(piece.id)}>
-              <img src={piece.src} alt="" />
-              <span>{piece.title}</span>
-            </button>
-          ))}
-          <button type="button" className="settings-art-card" data-active={Boolean(artDir && !artPiece) || undefined} onClick={onChooseArtworkFolder}>
-            {customArtworkSrc ? <img src={customArtworkSrc} alt="" /> : <span className="settings-art-folder"><Folder size={22} aria-hidden="true" /></span>}
-            <span>{artDir && !artPiece ? customFolderName || "Custom folder" : "Custom folder…"}</span>
-          </button>
-        </div>
       </SettingsGroup>
     </>
   );
