@@ -20,23 +20,6 @@ import { clampRailWidth, COLLAPSED_RAIL_WIDTH, DEFAULT_RAIL_WIDTH, MAX_RAIL_WIDT
 import { composerAction } from "./lib/composer-layout";
 import { SETUP_PROVIDERS, setupConnection } from "./lib/setup";
 import { useAgentSession } from "./hooks/use-agent-session";
-import artStarryNight from "./assets/art/starry-night_van-gogh.jpg";
-import artGreatWave from "./assets/art/great-wave_hokusai.jpg";
-import artOhashiRain from "./assets/art/ohashi-rain_hiroshige.jpg";
-import artWanderer from "./assets/art/wanderer_friedrich.jpg";
-import artWaterLilies from "./assets/art/waterlilies_monet.jpg";
-import artRedFuji from "./assets/art/red-fuji_hokusai.jpg";
-
-// Curated built-in art backdrops — all public domain.
-const ART_PIECES = [
-  { id: "starry-night", title: "Starry Night", artist: "Vincent van Gogh", src: artStarryNight },
-  { id: "great-wave", title: "The Great Wave off Kanagawa", artist: "Katsushika Hokusai", src: artGreatWave },
-  { id: "ohashi-rain", title: "Sudden Shower over Shin-Ōhashi Bridge", artist: "Utagawa Hiroshige", src: artOhashiRain },
-  { id: "wanderer", title: "Wanderer above the Sea of Fog", artist: "Caspar David Friedrich", src: artWanderer },
-  { id: "water-lilies", title: "Water Lilies", artist: "Claude Monet", src: artWaterLilies },
-  { id: "red-fuji", title: "Fine Wind, Clear Morning", artist: "Katsushika Hokusai", src: artRedFuji },
-];
-
 
 const send = (cmd: object) => invoke("pty_write", { data: JSON.stringify(cmd) + "\n" });
 
@@ -159,24 +142,12 @@ export default function App() {
   }, []);
   const [previewTheme, setPreviewTheme] = useState<"light" | "dark" | "system" | null>(null);
   const shownTheme = previewTheme ?? theme;
-  const [artPiece, setArtPiece] = useState(() => localStorage.getItem("artPiece") ?? "");
-  const [artDir, setArtDir] = useState(() => localStorage.getItem("artDir") ?? "");
-  const [artSrc, setArtSrc] = useState<string | null>(null);
+  // Drop preferences from the removed artwork backdrop feature.
   useEffect(() => {
-    const piece = ART_PIECES.find((p) => p.id === artPiece);
-    localStorage.setItem("artPiece", piece ? artPiece : "");
-    localStorage.setItem("artDir", artDir);
-    if (piece) {
-      setArtSrc(piece.src);
-      return;
-    }
-    setArtSrc(null);
-    if (!artDir) return;
-    invoke<{ dataUrl: string }>("art_image", { dir: artDir })
-      .then((r) => setArtSrc(r.dataUrl))
-      .catch(() => {});
-  }, [artPiece, artDir]);
-  const dark = artSrc != null || (shownTheme === "system" ? sysDark : shownTheme === "dark");
+    localStorage.removeItem("artPiece");
+    localStorage.removeItem("artDir");
+  }, []);
+  const dark = shownTheme === "system" ? sysDark : shownTheme === "dark";
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("theme", theme);
@@ -599,22 +570,6 @@ export default function App() {
     if (planMode) setPlanMode(false);
     void send({ type: "command", name: `/approval ${mode}` });
   }, [planMode]);
-  const chooseArtworkFolder = useCallback(() => {
-    void invoke<string | null>("pick_folder").then((dir) => {
-      if (dir) {
-        setArtPiece("");
-        setArtDir(dir);
-      }
-    });
-  }, []);
-  const selectArtwork = useCallback((id: string) => {
-    setArtPiece(id);
-    setArtDir("");
-  }, []);
-  const clearArtwork = useCallback(() => {
-    setArtPiece("");
-    setArtDir("");
-  }, []);
   const openProviderSetup = useCallback(() => {
     setSettingsOpen(false);
     openSetup();
@@ -819,8 +774,7 @@ export default function App() {
   });
 
   return (
-    <div className={artSrc ? "app has-art" : "app"} data-resizing={railResizing || undefined}>
-      {artSrc && <div className="art-bg" style={{ backgroundImage: `url(${artSrc})` }} />}
+    <div className="app" data-resizing={railResizing || undefined}>
       {palOpen && ready && (
         <DesktopDialog title="Sessions" navigation returnFocusRef={taRef}
           activeKey={`${palIdx}:${palQuery}`} onClose={() => setPalOpen(false)}>
@@ -1283,20 +1237,12 @@ export default function App() {
             modelOptions={modelOpts}
             planMode={planMode}
             theme={theme}
-            artworkActive={artSrc != null}
-            artPiece={artPiece}
-            artDir={artDir}
-            artPieces={ART_PIECES}
-            customArtworkSrc={!artPiece && artDir ? artSrc : null}
             update={update}
             onClose={() => setSettingsOpen(false)}
             sendCommand={sendCommand}
             onCommand={cmd}
             onPermissionChange={changePermission}
             onThemeChange={setTheme}
-            onSelectArtwork={selectArtwork}
-            onClearArtwork={clearArtwork}
-            onChooseArtworkFolder={chooseArtworkFolder}
             onOpenSetup={openProviderSetup}
             onRelaunch={() => void relaunch()}
           />
