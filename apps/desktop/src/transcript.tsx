@@ -1,6 +1,6 @@
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Folder } from "lucide-react";
-import type { Item } from "./types";
+import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, FlaskConical, Folder, ListChecks, PenLine, Search, ShieldCheck, TerminalSquare } from "lucide-react";
+import type { Item, Plan, Todo } from "./types";
 import { TOOL_DISPLAY } from "./types";
 import { md } from "./lib/markdown";
 
@@ -11,10 +11,27 @@ export const Md = memo(function Md({ text, className }: { text: string; classNam
   return <div className={className} dangerouslySetInnerHTML={html} />;
 });
 
-function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: number; onCmd?: (name: string) => void }) {
+const MENTION_RE = /(^|\s)(@[A-Za-z0-9_./~-]+(?:#\d+(?:-\d+)?)?)/g;
+
+function UserText({ text }: { text: string }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  let key = 0;
+  for (const match of text.matchAll(MENTION_RE)) {
+    const token = match[2];
+    const start = match.index + match[1].length;
+    if (start > last) parts.push(text.slice(last, start));
+    parts.push(<span className="mention-chip" key={key++}>{token}</span>);
+    last = start + token.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; toolCount?: number; tokRate?: number; onCmd?: (name: string) => void }) {
   switch (item.k) {
     case "user":
-      return <div className="usermsg row">{item.text}</div>;
+      return <div className="usermsg row"><UserText text={item.text} /></div>;
     case "text":
       return (
         <div className="reply row">
@@ -26,13 +43,13 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
       // Reasoning tokens: live dim stream while arriving, collapsible after.
       return item.live ? (
         <div className="think row">
-          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Thinking…</span></div>
+          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Reasoning…</span>{tokRate > 0 && <span className="think-rate">{tokRate} tok/s</span>}</div>
           <div className="think-text">{item.text}<span className="caret tool-caret" aria-hidden /></div>
         </div>
       ) : (
         <details className="think row">
           <summary>
-            {item.ms != null ? `Thought for ${Math.max(1, Math.round(item.ms / 1000))}s` : "Thought"}
+            {item.ms != null ? `Reasoning · ${Math.max(1, Math.round(item.ms / 1000))}s` : "Reasoning"}
             <span className="think-n">{item.text.trim().split("\n")[0].slice(0, 64)}{(item.text.trim().split("\n")[0] ?? "").length > 64 || item.text.includes("\n") ? "…" : ""}</span>
           </summary>
           <div className="think-text">{item.text}</div>
@@ -169,6 +186,10 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
           )}
         </div>
       );
+    case "verify":
+      return <VerifyGate item={item} />;
+    case "review":
+      return <ReviewGate item={item} />;
     case "done": {
       const ok = item.status === "completed";
       const cancelled = item.status === "cancelled";
@@ -176,13 +197,13 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
       const meta = [
         toolCount ? `${toolCount} tool${toolCount === 1 ? "" : "s"}` : null,
         item.filesChanged.length > 0 ? `${item.filesChanged.length} file${item.filesChanged.length === 1 ? "" : "s"}` : null,
-        item.tokens ? fmtK(item.tokens) + " tok" : null,
+        item.tokens ? fmtK(item.tokens) + " tokens" : null,
       ].filter(Boolean).join(" · ");
-      const label = ok ? "Worked" : cancelled ? "Stopped" : fail ? "Failed" : item.status === "incomplete" ? "Incomplete" : item.status === "max_iterations" ? "Stopped at limit" : item.status;
+      const label = ok ? "Completed" : cancelled ? "Stopped" : fail ? "Failed" : item.status === "incomplete" ? "Incomplete" : item.status === "max_iterations" ? "Stopped at limit" : item.status;
       return (
         <div className={`worked row${ok ? "" : cancelled ? " stop" : fail ? " fail" : " warn"}`}>
           <span className="worked-dot" />
-          <span className="worked-label">{label}{item.secs != null ? ` for ${fmtDuration(item.secs)}` : ""}</span>
+          <span className="worked-label">{label}{item.secs != null ? ` ${ok ? "in" : "after"} ${fmtDuration(item.secs)}` : ""}</span>
           {meta && <span className="meta">{meta}</span>}
           {item.filesChanged.length > 0 && (
             <div className="fchips">
@@ -200,6 +221,55 @@ function ItemViewImpl({ item, toolCount, onCmd }: { item: Item; toolCount?: numb
 // Item objects keep their identity across `setItems` appends, so memo
 // skips every row except the one still streaming.
 export const ItemView = memo(ItemViewImpl);
+
+function gateDuration(ms?: number) {
+  return ms != null ? fmtDuration(Math.max(1, Math.round(ms / 1000))) : null;
+}
+
+function VerifyGate({ item }: { item: Extract<Item, { k: "verify" }> }) {
+  const state = item.pending ? "running" : item.ok ? "passed" : "failed";
+  const output = item.output?.trim();
+  return (
+    <div className={`quality-gate row verify-gate ${state}`}>
+      <div className="quality-main">
+        <span className="quality-icon" aria-hidden><FlaskConical size={13} strokeWidth={1.9} /></span>
+        <span className="quality-title">Verification</span>
+        <code className="quality-command">{item.command}</code>
+        <span className="quality-state">{item.pending ? "Running" : item.ok ? "Passed" : "Failed"}</span>
+        {item.pending && item.startedAt ? <Elapsed since={item.startedAt} /> : gateDuration(item.ms) && <span className="quality-time">{gateDuration(item.ms)}</span>}
+      </div>
+      {output && (
+        <details className="quality-details" open={state === "failed"}>
+          <summary>{state === "failed" ? "Failure output" : "Output"}</summary>
+          <pre>{output}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function ReviewGate({ item }: { item: Extract<Item, { k: "review" }> }) {
+  const state = item.pending ? "running" : item.state ?? "skipped";
+  const label = item.pending ? "Reviewing" : state === "clean" ? "Clean" : state === "issues" ? "Issues found" : "Skipped";
+  const detail = item.findings?.trim() || item.error?.trim();
+  return (
+    <div className={`quality-gate row review-gate ${state}`}>
+      <div className="quality-main">
+        <span className="quality-icon" aria-hidden><ShieldCheck size={13} strokeWidth={1.9} /></span>
+        <span className="quality-title">Blind review</span>
+        <span className="quality-subtitle">fresh context · diff only</span>
+        <span className="quality-state">{label}</span>
+        {item.pending && item.startedAt ? <Elapsed since={item.startedAt} /> : gateDuration(item.ms) && <span className="quality-time">{gateDuration(item.ms)}</span>}
+      </div>
+      {detail && (
+        <details className="quality-details" open={state === "issues"}>
+          <summary>{state === "issues" ? "Findings" : "Details"}</summary>
+          <pre>{detail}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
 
 const Chevron = (
   <svg className="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6"/></svg>
@@ -231,48 +301,107 @@ const FILE_ARG_TOOLS = new Set([
   "read_file", "write_file", "edit_file", "delete_file", "list_directory", "search_files", "git_diff",
 ]);
 
-function toolLabel(it: Extract<Item, { k: "tool" }>): string {
-  const name = TOOL_DISPLAY[it.tool] ?? it.tool;
-  const a = it.arg.trim();
-  if (!a) return name;
-  const tail = FILE_ARG_TOOLS.has(it.tool) ? (a.split("/").pop() ?? a) : a.split(/\s+/).slice(0, 3).join(" ");
-  return `${name} ${tail.length > 26 ? tail.slice(0, 25) + "…" : tail}`;
+type ToolItem = Extract<Item, { k: "tool" }>;
+type ToolPhase = "understand" | "change" | "verify" | "execute" | "plan";
+
+const VERIFY_COMMAND_RE = /\b(test|tests|typecheck|lint|check|build|verify|pytest|vitest|jest)\b/i;
+
+function toolPhase(item: ToolItem): ToolPhase {
+  if (["read_file", "list_directory", "search_files", "git_status", "git_diff", "git_log"].includes(item.tool)) return "understand";
+  if (["write_file", "edit_file", "delete_file"].includes(item.tool)) return "change";
+  if (["propose_plan", "todo_write"].includes(item.tool)) return "plan";
+  if (["run_command", "run_background", "check_process", "kill_process"].includes(item.tool)) {
+    return VERIFY_COMMAND_RE.test(item.arg) ? "verify" : "execute";
+  }
+  return "execute";
 }
 
-function TGroupImpl({ seg, running, lastIdx, onCmd }: { seg: Grouped[]; running: boolean; lastIdx: number; onCmd?: (name: string) => void }) {
-  const anyPending = seg.some((g) => g.item.k === "tool" && g.item.pending);
-  const [open, setOpen] = useState(true);
-  useEffect(() => {
-    setOpen(anyPending || seg.length === 1);
-  }, [anyPending, seg.length]);
-  // Short runs remain visible as individual activity pills, matching the
-  // workspace's role/activity hierarchy; larger runs collapse progressively.
-  if (seg.length <= 3) {
-    return (
-      <div className="tgroup expanded-tools">
-        {seg.map((it) => (
-          <ItemView key={it.idx} item={it.item} onCmd={onCmd} />
-        ))}
-      </div>
-    );
+function compactTarget(item: ToolItem): string {
+  const arg = item.arg.trim();
+  if (!arg) return TOOL_DISPLAY[item.tool] ?? item.tool;
+  if (FILE_ARG_TOOLS.has(item.tool)) return arg.split("/").pop() ?? arg;
+  return arg.length > 34 ? `${arg.slice(0, 33)}…` : arg;
+}
+
+function phaseSummary(phase: ToolPhase, tools: ToolItem[]): string {
+  const count = tools.length;
+  const first = compactTarget(tools[0]);
+  if (phase === "understand") return count === 1 ? first : `${count} inspections`;
+  if (phase === "change") {
+    let add = 0;
+    let del = 0;
+    for (const tool of tools) {
+      if (!tool.diff) continue;
+      const stats = diffStats(tool.diff);
+      add += stats.add;
+      del += stats.del;
+    }
+    const base = count === 1 ? first : `${count} changes`;
+    return add || del ? `${base} · +${add} −${del}` : base;
   }
-  const tools = seg.map((g) => g.item as Extract<Item, { k: "tool" }>);
-  const preview = tools.slice(0, 3).map(toolLabel).join(" · ") + (tools.length > 3 ? ` · +${tools.length - 3}` : "");
+  if (phase === "verify") return count === 1 ? first : `${count} checks`;
+  if (phase === "plan") return count === 1 ? "planning update" : `${count} planning updates`;
+  return count === 1 ? first : `${count} actions`;
+}
+
+function phaseTitle(phase: ToolPhase): string {
+  return phase === "understand" ? "Understand" : phase === "change" ? "Change" : phase === "verify" ? "Verify" : phase === "plan" ? "Plan" : "Execute";
+}
+
+function PhaseIcon({ phase }: { phase: ToolPhase }) {
+  const Icon = phase === "understand" ? Search : phase === "change" ? PenLine : phase === "verify" ? FlaskConical : phase === "plan" ? ListChecks : TerminalSquare;
+  return <Icon size={13} strokeWidth={1.9} />;
+}
+
+function PhaseGroup({ phase, seg, onCmd }: { phase: ToolPhase; seg: Grouped[]; onCmd?: (name: string) => void }) {
+  const tools = seg.map((g) => g.item as ToolItem);
+  const anyPending = tools.some((tool) => tool.pending);
+  const anyError = tools.some((tool) => tool.isError);
+  const [open, setOpen] = useState(anyPending);
+  const bodyId = useId();
+  useEffect(() => {
+    setOpen(anyPending);
+  }, [anyPending]);
+  const state = anyPending ? "running" : anyError ? "failed" : "complete";
   return (
-    <div className="tgroup">
-      <button
-        className="tg-summary"
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className={`tg-dot${anyPending ? " live" : ""}`} />{seg.length} tools<span className="tg-preview">{preview}</span>
+    <section className={`activity-phase phase-${phase} ${state}`}>
+      <button className="phase-summary" type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
+        <span className="phase-icon" aria-hidden><PhaseIcon phase={phase} /></span>
+        <span className="phase-title">{phaseTitle(phase)}</span>
+        <span className="phase-meta">{phaseSummary(phase, tools)}</span>
+        {anyPending && <span className="phase-state">Running</span>}
+        {!anyPending && anyError && <span className="phase-state error">Failed</span>}
+        {!anyPending && !anyError && phase === "verify" && <span className="phase-state passed">Passed</span>}
+        <ChevronDown className={`phase-chevron${open ? " open" : ""}`} size={13} strokeWidth={1.9} aria-hidden />
       </button>
       {open && (
-        <div className="tg-body">
+        <div className="phase-tools" id={bodyId}>
           {seg.map((it) => (
             <ItemView key={it.idx} item={it.item} onCmd={onCmd} />
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+function TGroupImpl({ seg, onCmd }: { seg: Grouped[]; onCmd?: (name: string) => void }) {
+  const phases = useMemo(() => {
+    const grouped: { phase: ToolPhase; seg: Grouped[] }[] = [];
+    for (const entry of seg) {
+      if (entry.item.k !== "tool") continue;
+      const phase = toolPhase(entry.item);
+      const last = grouped[grouped.length - 1];
+      if (last?.phase === phase) last.seg.push(entry);
+      else grouped.push({ phase, seg: [entry] });
+    }
+    return grouped;
+  }, [seg]);
+  return (
+    <div className="run-ledger">
+      {phases.map((group, index) => (
+        <PhaseGroup key={`${group.phase}-${group.seg[0]?.idx ?? index}`} phase={group.phase} seg={group.seg} onCmd={onCmd} />
+      ))}
     </div>
   );
 }
@@ -280,12 +409,56 @@ function TGroupImpl({ seg, running, lastIdx, onCmd }: { seg: Grouped[]; running:
 // Grouped wrappers are rebuilt on every render — compare by item identity
 // so finished groups don't re-render while siblings stream.
 export const TGroup = memo(TGroupImpl, (a, b) =>
-  a.running === b.running &&
-  a.lastIdx === b.lastIdx &&
   a.onCmd === b.onCmd &&
   a.seg.length === b.seg.length &&
   a.seg.every((g, i) => g.idx === b.seg[i].idx && g.item === b.seg[i].item),
 );
+
+type ProgressStep = { label: string; activeLabel?: string; status: string };
+
+export function RunProgress({ plan, todos, running, completed = false }: { plan?: Plan; todos?: Todo[]; running: boolean; completed?: boolean }) {
+  const sourceSteps: ProgressStep[] = todos?.length
+    ? todos.map((todo) => ({ label: todo.content, activeLabel: todo.activeForm, status: todo.status }))
+    : (plan?.steps ?? []).map((step, index) => ({ label: step, status: plan?.stepStatus?.[index] ?? "pending" }));
+  const steps = completed ? sourceSteps.map((step) => ({ ...step, status: "completed" })) : sourceSteps;
+  const [open, setOpen] = useState(running);
+  const bodyId = useId();
+  useEffect(() => {
+    setOpen(running);
+  }, [running]);
+  if (!steps.length) return null;
+  const done = steps.filter((step) => step.status === "completed").length;
+  const activeIndex = steps.findIndex((step) => step.status === "in_progress");
+  const active = activeIndex >= 0 ? steps[activeIndex] : undefined;
+  const complete = done === steps.length;
+  const position = complete ? `${done}/${steps.length}` : activeIndex >= 0 ? `Step ${activeIndex + 1} of ${steps.length}` : `${done}/${steps.length}`;
+  const current = active ? (active.activeLabel ?? active.label) : complete ? "Complete" : (plan?.summary ?? "Execution plan");
+  const percent = Math.round((done / steps.length) * 100);
+  return (
+    <section className={`run-progress row${complete ? " complete" : ""}`}>
+      <button className="progress-summary" type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
+        <span className="progress-icon" aria-hidden><ListChecks size={13} strokeWidth={1.9} /></span>
+        <span className="progress-count">{position}</span>
+        <span className="progress-current">{current}</span>
+        <span className="progress-meter" aria-hidden><span style={{ width: `${percent}%` }} /></span>
+        <ChevronDown className={`phase-chevron${open ? " open" : ""}`} size={13} strokeWidth={1.9} aria-hidden />
+      </button>
+      {open && (
+        <div className="progress-body" id={bodyId}>
+          {plan?.summary && <p className="progress-intro">{plan.summary}{plan.amended && <span className="plan-amended">edited by you</span>}</p>}
+          <ol className="progress-steps">
+            {steps.map((step, index) => (
+              <li className={`progress-step${step.status === "completed" ? " done" : step.status === "in_progress" ? " active" : ""}`} key={index}>
+                <span className="progress-step-mark" aria-hidden />
+                <span>{step.status === "in_progress" && step.activeLabel ? step.activeLabel : step.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function FileChip({ path }: { path: string }) {
   const base = path.split("/").pop() ?? path;
@@ -304,9 +477,26 @@ function FileChip({ path }: { path: string }) {
   );
 }
 
+function toolName(item: ToolItem): string {
+  if (item.tool === "run_command") return VERIFY_COMMAND_RE.test(item.arg) ? "Verify" : "Run";
+  if (item.tool === "run_background") return "Start";
+  if (item.tool === "check_process") return "Monitor";
+  if (item.tool === "kill_process") return "Stop";
+  return TOOL_DISPLAY[item.tool] ?? item.tool;
+}
+
+function outputSummary(output: string): string | undefined {
+  const lines = output.split("\n").filter((line) => line.trim());
+  if (!lines.length) return undefined;
+  const failure = lines.find((line) => /\b(error|failed|failure)\b/i.test(line) && !/\b0\s+(failed|failures?|errors?)\b/i.test(line));
+  if (failure) return failure.trim().slice(0, 120);
+  const tests = lines.find((line) => /(\d+\s+(tests?|specs?)\s+passed|test result:\s*ok|typecheck passed|build succeeded)/i.test(line));
+  return (tests ?? lines[0]).trim().slice(0, 120);
+}
+
 function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
-  const name = TOOL_DISPLAY[item.tool] ?? item.tool;
-  const first = item.out?.split("\n").filter((l) => l.trim())[0]?.slice(0, 120);
+  const name = toolName(item);
+  const first = item.out ? outputSummary(item.out) : undefined;
   // While running, show the tail of the streamed output; once finished it
   // collapses into the usual details/summary.
   const tail = item.pending && item.out?.trim()
@@ -332,7 +522,7 @@ function ToolRow({ item }: { item: Extract<Item, { k: "tool" }> }) {
       {item.think && (
         <details className="think tool-think">
           <summary>
-            {item.think.ms != null ? `Thought for ${Math.max(1, Math.round(item.think.ms / 1000))}s` : "Thought"}
+            {item.think.ms != null ? `Reasoning · ${Math.max(1, Math.round(item.think.ms / 1000))}s` : "Reasoning"}
             <span className="think-n">{item.think.text.trim().split("\n")[0].slice(0, 64)}…</span>
           </summary>
           <div className="think-text">{item.think.text}</div>

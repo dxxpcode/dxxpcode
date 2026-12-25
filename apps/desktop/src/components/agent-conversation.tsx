@@ -1,5 +1,5 @@
 import { useMemo, type RefObject } from "react";
-import type { Approval, Item, ReadyInfo } from "../types";
+import type { Approval, Item, Plan, ReadyInfo, Todo } from "../types";
 import { TOOL_DISPLAY } from "../types";
 import {
   diffStats,
@@ -7,6 +7,7 @@ import {
   groupTurns,
   ItemView,
   Logo,
+  RunProgress,
   TGroup,
 } from "../transcript";
 
@@ -25,6 +26,7 @@ export function AgentConversation({
   diffs,
   running,
   status,
+  tokRate,
   scrollRef,
   onScroll,
   onCmd,
@@ -36,6 +38,7 @@ export function AgentConversation({
   diffs: DiffReview[];
   running: boolean;
   status: string | null;
+  tokRate: number;
   scrollRef: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onCmd: (name: string) => void;
@@ -79,11 +82,47 @@ export function AgentConversation({
     return false;
   }, [items]);
 
-  const turns = useMemo(() => groupTurns(groupItems(items)).filter((turn) => turn.length > 0), [items]);
+  const activeGate = useMemo(() => {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (item.k === "user" || item.k === "done") break;
+      if (item.k === "verify" || item.k === "review") return Boolean(item.pending);
+      if (item.k === "tool" || item.k === "text" || item.k === "think") return false;
+    }
+    return false;
+  }, [items]);
+
+  const streamingText = running && items[items.length - 1]?.k === "text";
+
+  const turns = useMemo(() => groupTurns(groupItems(items)).filter((turn) => turn.length > 0).map((turn) => {
+    let plan: Plan | undefined;
+    let todos: Todo[] | undefined;
+    const body = turn.filter((segment) => {
+      if (Array.isArray(segment)) return true;
+      if (segment.item.k === "plan") {
+        plan = segment.item.plan;
+        return false;
+      }
+      if (segment.item.k === "todos") {
+        todos = segment.item.items;
+        return false;
+      }
+      return true;
+    });
+    return { body, plan, todos };
+  }), [items]);
   const waiting = approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided);
 
+  const renderSegment = (segment: (typeof turns)[number]["body"][number], segmentIndex: number) =>
+    Array.isArray(segment) ? (
+      <TGroup key={`g${segmentIndex}`} seg={segment} onCmd={onCmd} />
+    ) : (
+      <ItemView key={segment.idx} item={segment.item} toolCount={turnTools.get(segment.idx)} tokRate={tokRate} onCmd={onCmd} />
+    );
+
   return (
-    <div className="agent-conversation" ref={scrollRef} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions" aria-label="Agent conversation">
+    <div className="agent-conversation" ref={scrollRef} onScroll={onScroll} role="log" aria-label="Agent conversation">
+      <span className="sr-only" aria-live="polite">{status}</span>
       {(!ready || !bootGone) && (
         <div className={`agent-boot${ready ? " out" : ""}`} role="status">
           <Logo className="agent-boot-mark" />
@@ -99,19 +138,20 @@ export function AgentConversation({
       )}
 
       <div className="agent-timeline">
-        {turns.map((turn, turnIndex) => (
-          <section className="agent-turn" key={turnIndex}>
-            {turn.map((segment, segmentIndex) =>
-              Array.isArray(segment) ? (
-                <TGroup key={`g${segmentIndex}`} seg={segment} running={running} lastIdx={items.length - 1} onCmd={onCmd} />
-              ) : (
-                <ItemView key={segment.idx} item={segment.item} toolCount={turnTools.get(segment.idx)} onCmd={onCmd} />
-              ),
-            )}
-          </section>
-        ))}
+        {turns.map((turn, turnIndex) => {
+          const [head, ...rest] = turn.body;
+          const currentTurn = turnIndex === turns.length - 1;
+          const completed = turn.body.some((segment) => !Array.isArray(segment) && segment.item.k === "done" && segment.item.status === "completed");
+          return (
+            <section className="agent-turn" key={turnIndex}>
+              {head && renderSegment(head, 0)}
+              {(turn.plan || turn.todos) && <RunProgress plan={turn.plan} todos={turn.todos} running={running && currentTurn} completed={completed} />}
+              {rest.map((segment, segmentIndex) => renderSegment(segment, segmentIndex + 1))}
+            </section>
+          );
+        })}
 
-        {running && !thinking && !waiting && !activeTool && (
+        {running && !thinking && !streamingText && !waiting && !activeTool && !activeGate && (
           <div className="agent-activity" role="status">
             <span className="agent-activity-spinner" aria-hidden="true" />
             <span>{status || "Working"}</span>

@@ -46,6 +46,8 @@ export type Item =
   | { k: "error"; text: string; hint?: string; detail?: string; code?: string }
   | { k: "denied"; tool: string; reason: string }
   | { k: "checkpoint"; seq: number; paths: string[] }
+  | { k: "verify"; command: string; pending: boolean; ok?: boolean; output?: string; startedAt?: number; ms?: number }
+  | { k: "review"; pending: boolean; state?: "clean" | "issues" | "skipped"; findings?: string; error?: string; startedAt?: number; ms?: number }
   | { k: "done"; status: string; summary: string; filesChanged: string[]; secs?: number; tokens?: number }
   | { k: "table"; title: string; rows: [string, string][] }
   | { k: "markdown"; title: string; text: string }

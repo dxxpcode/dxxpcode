@@ -64,6 +64,7 @@ export default function App() {
     chatMode,
     queue,
     setQueue,
+    tokRate,
     lastSubmit,
     push,
     resetSession,
@@ -1337,6 +1338,7 @@ export default function App() {
           diffs={diffs}
           running={running}
           status={status}
+          tokRate={tokRate}
           scrollRef={scrollRef}
           onScroll={onTranscriptScroll}
           onCmd={cmd}
