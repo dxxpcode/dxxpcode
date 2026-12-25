@@ -11,7 +11,6 @@ import {
   RotateCw,
   Search,
   ShieldCheck,
-  Smartphone,
   X,
 } from "lucide-react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -21,10 +20,9 @@ import { composerMode, MODE_OPTIONS, type ComposerMode } from "../lib/permission
 import appIcon from "../../src-tauri/icons/icon.png";
 
 type ThemeMode = "light" | "dark" | "system";
-type PaneId = "model" | "permissions" | "appearance" | "companion" | "about";
+type PaneId = "model" | "permissions" | "appearance" | "about";
 
 export type ArtworkPiece = { id: string; title: string; artist: string; src: string };
-export type CompanionStatus = { running: boolean; url?: string | null; pairUrl?: string | null } | null;
 export type UpdateState = { version: string; status: "downloading" | "ready" } | null;
 
 type SettingsWindowProps = {
@@ -37,7 +35,6 @@ type SettingsWindowProps = {
   artDir: string;
   artPieces: ArtworkPiece[];
   customArtworkSrc: string | null;
-  companion: CompanionStatus;
   update: UpdateState;
   onClose: () => void;
   sendCommand: (name: string) => void;
@@ -47,8 +44,6 @@ type SettingsWindowProps = {
   onSelectArtwork: (id: string) => void;
   onClearArtwork: () => void;
   onChooseArtworkFolder: () => void;
-  onCompanionToggle: (on: boolean) => void;
-  onShowPairing: () => void;
   onOpenSetup: () => void;
   onRelaunch: () => void;
 };
@@ -57,7 +52,6 @@ const PANES: { id: PaneId; label: string; subtitle: string; icon: typeof Cpu; ke
   { id: "model", label: "Model", subtitle: "Provider, model, and reasoning", icon: Cpu, keywords: "provider model variant effort reasoning api connection setup" },
   { id: "permissions", label: "Permissions", subtitle: "Control how actions are approved", icon: ShieldCheck, keywords: "permissions approval plan access execution mode" },
   { id: "appearance", label: "Appearance", subtitle: "Theme and workspace artwork", icon: Palette, keywords: "appearance theme light dark system artwork wallpaper" },
-  { id: "companion", label: "Companion", subtitle: "Control DxxpCode from your iPhone", icon: Smartphone, keywords: "companion iphone pairing mobile remote" },
   { id: "about", label: "About", subtitle: "Version, updates, and resources", icon: Info, keywords: "about version update documentation changelog" },
 ];
 
@@ -179,7 +173,6 @@ export function SettingsWindow({
   artDir,
   artPieces,
   customArtworkSrc,
-  companion,
   update,
   onClose,
   sendCommand,
@@ -189,8 +182,6 @@ export function SettingsWindow({
   onSelectArtwork,
   onClearArtwork,
   onChooseArtworkFolder,
-  onCompanionToggle,
-  onShowPairing,
   onOpenSetup,
   onRelaunch,
 }: SettingsWindowProps) {
@@ -228,12 +219,11 @@ export function SettingsWindow({
     { id: "permissions", pane: "permissions" as PaneId, label: "Execution mode", detail: MODE_OPTIONS.find((option) => option.value === permissionValue)?.label ?? permissionValue, keywords: "permissions approval plan access execution" },
     { id: "theme", pane: "appearance" as PaneId, label: "Theme", detail: artworkActive ? "Set by artwork" : titleCase(theme), keywords: "theme light dark system appearance" },
     { id: "artwork", pane: "appearance" as PaneId, label: "Artwork", detail: artworkDetail, keywords: "artwork wallpaper background" },
-    { id: "companion", pane: "companion" as PaneId, label: "iPhone companion", detail: companion?.running ? "On" : "Off", keywords: "iphone companion pairing mobile remote" },
     { id: "updates", pane: "about" as PaneId, label: "Updates", detail: update ? `Version ${update.version}` : "Automatic", keywords: "update version release" },
     { id: "documentation", pane: "about" as PaneId, label: "Documentation", detail: "Guides and reference", keywords: "docs documentation help" },
     { id: "changelog", pane: "about" as PaneId, label: "Changelog", detail: "Release notes", keywords: "changelog release notes" },
     { id: "version", pane: "about" as PaneId, label: "Version", detail: ready.version, keywords: "version about" },
-  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, artworkActive, theme, artworkDetail, companion?.running, update]);
+  ], [providerValue, ready.model, ready.variant, ready.effort, ready.version, permissionValue, artworkActive, theme, artworkDetail, update]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const results = normalizedQuery
@@ -443,47 +433,6 @@ export function SettingsWindow({
     </>
   );
 
-  const companionPane = (
-    <>
-      <SettingsGroup title="iPhone" footer="The companion server runs only on this Mac and is intended for devices on the same local network. Pairing uses a QR code.">
-        <SettingsRow
-          settingId="companion"
-          label="iPhone companion"
-          hint={companion?.running ? "On — available on your local network" : "Off"}
-          control={(
-            <button
-              type="button"
-              role="switch"
-              aria-checked={Boolean(companion?.running)}
-              aria-label="iPhone companion"
-              className="settings-switch"
-              data-on={companion?.running || undefined}
-              onClick={() => onCompanionToggle(!companion?.running)}
-            >
-              <span />
-            </button>
-          )}
-        />
-        {companion?.running && (
-          <>
-            <SettingsRow
-              label="Local address"
-              hint={companion.url ?? "Available after pairing service starts"}
-              control={<span className="settings-status-dot" aria-label="Running" />}
-            />
-            <div className="settings-row settings-action-row">
-              <div className="settings-row-copy">
-                <span>Pair a device</span>
-                <small>Show a QR code for the DxxpCode iPhone app</small>
-              </div>
-              <button type="button" className="settings-inline-action" onClick={onShowPairing}>Show code…</button>
-            </div>
-          </>
-        )}
-      </SettingsGroup>
-    </>
-  );
-
   const aboutPane = (
     <>
       <div className="settings-about-hero">
@@ -526,7 +475,6 @@ export function SettingsWindow({
     model: modelPane,
     permissions: permissionsPane,
     appearance: appearancePane,
-    companion: companionPane,
     about: aboutPane,
   };
   const activePane = PANES.find((item) => item.id === pane) ?? PANES[0];

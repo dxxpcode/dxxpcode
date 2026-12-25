@@ -121,25 +121,6 @@ button { transition: color var(--duration-fast) var(--ease), background-color va
   color: var(--faint);
 }
 
-/* iPhone companion pairing card */
-.pair-dialog { width: min(320px, 100%); }
-.pair-body {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 14px; padding: 8px 20px 20px; min-height: 0; overflow-y: auto;
-}
-.pair-qr {
-  display: block; width: 232px;
-  max-width: 100%; height: auto; flex-shrink: 0;
-  background: #fff; padding: 8px; border-radius: var(--radius-sm);
-}
-.pair-url {
-  font-size: 10.5px; line-height: 1.5; color: var(--faint);
-  word-break: break-all; text-align: center;
-  user-select: all; max-height: 44px; overflow: hidden;
-}
-.pair-hint { font-size: 12px; line-height: 1.6; color: var(--dim); text-align: center; }
-.pair-err { font-size: 12px; color: var(--red); text-align: center; }
-
 /* Sessions rail */
 .rail {
   --rail-bg: color-mix(in srgb, var(--bg) 76%, var(--surface));
@@ -6658,9 +6639,6 @@ html[data-theme="dark"] .review-focus-decisions > span {
 .tone-appearance {
   background: linear-gradient(180deg, #c66bff, #af52de);
 }
-.tone-companion {
-  background: linear-gradient(180deg, #43d964, #28bd4c);
-}
 .tone-about {
   background: linear-gradient(180deg, #9a9aa0, #74747a);
 }
@@ -6979,32 +6957,6 @@ html[data-theme="dark"] .review-focus-decisions > span {
 .settings-art-none {
   font-size: 11px;
 }
-.settings-switch {
-  position: relative;
-  width: 39px;
-  height: 23px;
-  padding: 2px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.18);
-  transition: background 0.15s var(--ease);
-}
-.settings-switch span {
-  display: block;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.20), inset 0 0 0 1px rgb(0 0 0 / 0.025);
-  transform: translateX(0);
-  transition: transform 0.15s var(--ease);
-}
-.settings-switch[data-on] {
-  background: #34c759;
-}
-.settings-switch[data-on] span {
-  transform: translateX(16px);
-}
 .settings-status-dot {
   width: 8px;
   height: 8px;
@@ -7231,12 +7183,6 @@ html[data-theme="dark"] .settings-art-none,
 html[data-theme="dark"] .settings-art-folder {
   background: rgb(255 255 255 / 0.065);
   color: rgb(255 255 255 / 0.42);
-}
-html[data-theme="dark"] .settings-switch {
-  background: rgb(255 255 255 / 0.22);
-}
-html[data-theme="dark"] .settings-switch[data-on] {
-  background: #30d158;
 }
 html[data-theme="dark"] .settings-app-icon {
   background: rgb(255 255 255 / 0.095);

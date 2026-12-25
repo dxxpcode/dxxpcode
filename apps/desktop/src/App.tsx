@@ -7,7 +7,6 @@ import { ScrollArea } from "./components/ui/scroll-area";
 import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import QRCode from "qrcode";
 import type { MenuState, PromptState, ReadyInfo } from "./types";
 import { Logo, Md } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
@@ -83,11 +82,6 @@ export default function App() {
   const [modelOpts, setModelOpts] = useState<string[]>([]);
   const fileReqId = useRef(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // iPhone companion: `dxxpcode serve --lan` child + pairing QR card.
-  const [companion, setCompanion] = useState<{ running: boolean; url?: string | null; pairUrl?: string | null } | null>(null);
-  const [pairOpen, setPairOpen] = useState(false);
-  const [pairQr, setPairQr] = useState("");
-  const [pairErr, setPairErr] = useState("");
   // In-app updates: checked once on launch, downloaded in the background,
   // then surfaced as a restart row in Settings → About.
   const [update, setUpdate] = useState<{ version: string; status: "downloading" | "ready" } | null>(null);
@@ -577,63 +571,8 @@ export default function App() {
   useEffect(() => {
     if (settingsOpen) {
       void send({ type: "command", name: "/models" });
-      void invoke<typeof companion>("companion_status").then(setCompanion).catch(() => {});
     }
   }, [settingsOpen]);
-  // Companion autostart: if it was left on last session, relaunch serve once
-  // the app is ready (the child dies with the app, so "on" is persisted
-  // intent). Gated on `ready` so the invoke stays clear of the mount-time
-  // listener-registration window.
-  const companionBooted = useRef(false);
-  useEffect(() => {
-    if (!ready || companionBooted.current) return;
-    companionBooted.current = true;
-    void invoke<typeof companion>("companion_status")
-      .then(async (i) => {
-        if (i?.running) { setCompanion(i); return; }
-        if (localStorage.getItem("companion") === "1") {
-          await invoke<typeof companion>("companion_start").then(setCompanion).catch(() => {});
-        }
-      })
-      .catch(() => {});
-  }, [ready]);
-
-  const openPair = async (info?: typeof companion) => {
-    const i = info ?? (await invoke<typeof companion>("companion_status").catch(() => null));
-    if (i) setCompanion(i);
-    setPairErr("");
-    if (!i?.pairUrl) {
-      setPairQr("");
-      setPairErr("Companion isn't listening — toggle it off and on again.");
-    } else {
-      const qr = await QRCode.toDataURL(i.pairUrl, { margin: 1, width: 440, color: { dark: "#000000", light: "#ffffff" } });
-      setPairQr(qr);
-    }
-    setPairOpen(true);
-  };
-
-  const companionToggle = async (on: boolean) => {
-    if (on) {
-      try {
-        const info = await invoke<typeof companion>("companion_start");
-        setCompanion(info);
-        localStorage.setItem("companion", "1");
-        await openPair(info);
-      } catch (e) {
-        setPairErr(String(e));
-        setPairQr("");
-        setPairOpen(true);
-      }
-    } else {
-      await invoke("companion_stop").catch(() => {});
-      localStorage.setItem("companion", "0");
-      // Refresh real status rather than assume off — an adopted external
-      // serve can't be killed from here and stays running.
-      const s = await invoke<typeof companion>("companion_status").catch(() => null);
-      setCompanion(s ?? { running: false });
-      if (!s?.running) setPairOpen(false);
-    }
-  };
   useEffect(() => {
     setModelOpts([]);
     if (ready && !ready.needsSetup) void send({ type: "command", name: "/models" });
@@ -1348,7 +1287,6 @@ export default function App() {
             artDir={artDir}
             artPieces={ART_PIECES}
             customArtworkSrc={!artPiece && artDir ? artSrc : null}
-            companion={companion}
             update={update}
             onClose={() => setSettingsOpen(false)}
             sendCommand={sendCommand}
@@ -1358,27 +1296,9 @@ export default function App() {
             onSelectArtwork={selectArtwork}
             onClearArtwork={clearArtwork}
             onChooseArtworkFolder={chooseArtworkFolder}
-            onCompanionToggle={(on) => void companionToggle(on)}
-            onShowPairing={() => void openPair()}
             onOpenSetup={openProviderSetup}
             onRelaunch={() => void relaunch()}
           />
-        </DesktopDialog>
-      )}
-      {pairOpen && (
-        <DesktopDialog title="iPhone companion" className="pair-dialog" returnFocusRef={taRef}
-          onClose={() => setPairOpen(false)}>
-            <div className="pair-body">
-              {pairErr ? (
-                <div className="pair-err">{pairErr}</div>
-              ) : (
-                <>
-                  <img className="pair-qr" src={pairQr} alt="Pairing code" width={232} height={232} />
-                  <div className="pair-url mono">{companion?.pairUrl}</div>
-                  <div className="pair-hint">Scan with the DxxpCode iOS app — both devices must be on the same network.</div>
-                </>
-              )}
-            </div>
         </DesktopDialog>
       )}
       {docView && (
