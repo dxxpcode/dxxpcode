@@ -4,10 +4,10 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
+import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid, FlaskConical } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import type { MenuState, PromptState, ReadyInfo } from "./types";
+import type { Item, MenuState, PromptState, ReadyInfo, SessionSummary, Todo } from "./types";
 import { Logo, Md } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
@@ -51,6 +51,12 @@ interface WTask {
   phase: "running" | "done" | "failed" | "merged" | "discarded";
   status: string; calls: number; result?: string;
 }
+
+type VerifyItem = Extract<Item, { k: "verify" }>;
+type ReviewItem = Extract<Item, { k: "review" }>;
+type DoneItem = Extract<Item, { k: "done" }>;
+
+const prettyStatus = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 
 export default function App() {
   const [ready, setReady] = useState<ReadyInfo | null>(null);
@@ -143,7 +149,7 @@ export default function App() {
   const [bootGone, setBootGone] = useState(false);
   const composerRef = useRef<HTMLDivElement>(null);
   const composerTop = useRef<number | null>(null);
-  const [sessions, setSessions] = useState<{ id: string; title: string; desc: string; task?: string; files?: string[]; status?: string; when?: string; pinned?: boolean }[]>([]);
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [sessMenu, setSessMenu] = useState<string | null>(null);
   const [renamingSess, setRenamingSess] = useState<string | null>(null);
   const [theme, setTheme] = useState<"light" | "dark" | "system">(() => {
@@ -279,7 +285,7 @@ export default function App() {
         setSessionInfo({ id: ev.id as string | null, tokens: Number(ev.tokens) });
         break;
       case "sessions":
-        setSessions(Array.isArray(ev.items) ? (ev.items as { id: string; title: string; desc: string; task?: string; files?: string[]; status?: string; when?: string; pinned?: boolean }[]) : []);
+        setSessions(Array.isArray(ev.items) ? (ev.items as SessionSummary[]) : []);
         break;
       case "files":
         if (Number(ev.id) === fileReqId.current)
@@ -673,37 +679,111 @@ export default function App() {
     if (ready) void send({ type: "sessions" });
   }, [ready, sessionInfo.id, running]);
 
+  const currentRun = useMemo(() => {
+    let todos: Todo[] | undefined;
+    let verify: VerifyItem | undefined;
+    let review: ReviewItem | undefined;
+    let doneItem: DoneItem | undefined;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      if (!todos && item.k === "todos") todos = item.items;
+      if (!verify && item.k === "verify") verify = item;
+      if (!review && item.k === "review") review = item;
+      if (!doneItem && item.k === "done") doneItem = item;
+      if (item.k === "user") break;
+    }
+    const total = todos?.length ?? 0;
+    const doneCount = doneItem?.status === "completed"
+      ? total
+      : todos?.filter((todo) => todo.status === "completed").length ?? 0;
+    const active = todos?.find((todo) => todo.status === "in_progress");
+    const progressText = total ? `${doneCount}/${total}` : undefined;
+    const verifyText = verify && !verify.pending ? (verify.ok ? "Verified" : "Verification failed") : undefined;
+    const reviewText = review && !review.pending
+      ? review.state === "clean"
+        ? "Review clean"
+        : review.state === "issues"
+          ? "Review findings"
+          : "Review skipped"
+      : undefined;
+    const finishedText = doneItem
+      ? doneItem.status === "completed"
+        ? "Complete"
+        : doneItem.status === "cancelled"
+          ? "Stopped"
+          : doneItem.status === "error"
+            ? "Failed"
+            : doneItem.status === "incomplete"
+              ? "Incomplete"
+              : doneItem.status === "max_iterations"
+                ? "Stopped at limit"
+                : prettyStatus(doneItem.status)
+      : undefined;
+    const activeText = active ? (active.activeForm ?? active.content) : undefined;
+    const primary = verify?.pending
+      ? "Verifying"
+      : review?.pending
+        ? "Reviewing"
+        : running
+          ? (activeText ?? status ?? "Working")
+          : (finishedText ?? "Ready");
+    const qualityText = [verifyText, reviewText].filter(Boolean).join(" · ");
+    const detail = running || !doneItem
+      ? [primary, progressText, qualityText].filter(Boolean).join(" · ")
+      : doneItem.status === "completed" && qualityText
+        ? qualityText
+        : [primary, doneCount < total ? progressText : undefined, qualityText].filter(Boolean).join(" · ");
+    return { verify, review, doneItem, detail, progressText, primary, progressRatio: total ? doneCount / total : undefined };
+  }, [items, running, status]);
+
   // Group sessions by recency: desc is "<yyyy-mm-dd> · N msg".
-  const sessGlyph = (status?: string) => {
-    const v = (status ?? "").toLowerCase();
-    if (v.includes("fail") || v.includes("error") || v.includes("denied") || v.includes("cancel")) return "bad";
-    if (v) return "ok";
-    return "none";
-  };
-  const prettyStatus = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
-  const sessionState = (s: { title: string; desc: string; files?: string[]; status?: string; pinned?: boolean }, current: boolean) => {
-    const kind = current && running
-      ? "running"
-      : current && approvals.some((a) => !a.answered)
-        ? "warn"
-        : sessGlyph(s.status) === "bad"
+  const sessionState = (s: SessionSummary, current: boolean) => {
+    const outcome = (s.status ?? "").toLowerCase();
+    const failedOutcome = ["error", "failed", "denied", "cancelled", "incomplete", "max_iterations"].some((value) => outcome.includes(value));
+    const verifyFailed = s.run?.verifyOk === false;
+    const reviewIssues = s.run?.reviewState === "issues";
+    const waiting = current && (approvals.some((a) => !a.answered) || diffs.some((d) => !d.decided));
+    const kind = waiting
+      ? "warn"
+      : current && running
+        ? "running"
+        : verifyFailed || failedOutcome
           ? "bad"
-          : s.files && s.files.length > 0
-            ? "warn"
-            : "none";
+          : "none";
     const bits: string[] = [];
-    if (kind === "running") bits.push(status || "Running");
-    else if (current && approvals.some((a) => !a.answered)) bits.push("Needs approval");
-    else if (s.files && s.files.length > 0) bits.push(`${s.files.length} changed file${s.files.length === 1 ? "" : "s"}`);
-    else if (s.status) bits.push(prettyStatus(s.status));
-    if (current && kind !== "running") bits.unshift("Current");
+    if (waiting) {
+      bits.push(diffs.some((d) => !d.decided) ? "Review changes" : "Needs approval");
+    } else if (kind === "running") {
+      bits.push(currentRun.primary || status || "Running");
+      if (currentRun.progressText) bits.push(currentRun.progressText);
+    } else if (verifyFailed) {
+      bits.push("Verification failed");
+    } else if (failedOutcome) {
+      bits.push(prettyStatus(s.status ?? "Failed"));
+    } else if (reviewIssues) {
+      bits.push("Review findings");
+    } else if (s.run?.verifyOk === true) {
+      bits.push("Verified");
+    } else if (outcome === "completed") {
+      bits.push("Complete");
+    } else if (s.status) {
+      bits.push(prettyStatus(s.status));
+    }
+    if (outcome !== "completed" && s.run?.progressTotal && s.run.progressDone !== undefined && s.run.progressDone < s.run.progressTotal) {
+      bits.push(`${s.run.progressDone}/${s.run.progressTotal}`);
+    }
+    if (s.files && s.files.length > 0 && bits.length < 2) {
+      bits.push(`${s.files.length} changed file${s.files.length === 1 ? "" : "s"}`);
+    }
     const detail = s.desc.split("·")[1]?.trim();
     if (detail) bits.push(detail);
     return { kind, label: bits.join(" · ") };
   };
   const groupSessions = (query: string) => {
     const q = query.trim().toLowerCase();
-    const filtered = q ? sessions.filter((s) => s.title.toLowerCase().includes(q)) : sessions;
+    const filtered = q
+      ? sessions.filter((s) => [s.title, s.task ?? "", s.status ?? "", ...(s.files ?? [])].join("\n").toLowerCase().includes(q))
+      : sessions;
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const groups: [string, typeof filtered][] = [];
@@ -734,6 +814,16 @@ export default function App() {
     });
   };
   const scrollRailWorkers = () => document.getElementById("rail-workers")?.scrollIntoView({ block: "nearest" });
+  const scrollToQuality = (kind: "verify" | "review") => {
+    setSettingsOpen(false);
+    requestAnimationFrame(() => {
+      const gate = document.querySelector<HTMLElement>(`[data-quality-gate="${kind}"]`);
+      gate?.focus({ preventScroll: true });
+      gate?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
+  const settledRun = !running && Boolean(currentRun.doneItem);
+  const verificationFailed = settledRun && currentRun.verify && !currentRun.verify.pending && currentRun.verify.ok === false;
   const attentionItems = [
     ...(pendingApprovals.length ? [{
       id: "approvals", icon: ListChecks, tone: "warn",
@@ -746,6 +836,12 @@ export default function App() {
       title: "Review changes",
       detail: `${pendingDiffs.length} diff${pendingDiffs.length === 1 ? "" : "s"} waiting`,
       action: () => scrollToReview("diff"),
+    }] : []),
+    ...(verificationFailed ? [{
+      id: "verification", icon: FlaskConical, tone: "bad",
+      title: "Verification failed",
+      detail: currentRun.verify?.command ?? "Quality gate failed",
+      action: () => scrollToQuality("verify"),
     }] : []),
     ...(doneWorkers.length ? [{
       id: "workers-done", icon: GitBranch, tone: "warn",
@@ -944,6 +1040,28 @@ export default function App() {
             </nav>
           )}
           <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
+            {attentionItems.length > 0 && (
+              <>
+                <div className="rail-section-head rail-inbox-head">
+                  <span>Needs attention</span>
+                  <span className="rail-inbox-count">{attentionItems.length}</span>
+                </div>
+                <div className="rail-inbox">
+                  {attentionItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Button key={item.id} variant="ghost" className={`rail-inbox-item ${item.tone}`} onClick={item.action}>
+                        <span className="rail-inbox-icon" aria-hidden><Icon size={13} /></span>
+                        <span className="rail-inbox-copy">
+                          <span className="rail-inbox-title truncate">{item.title}</span>
+                          <span className="rail-inbox-detail truncate">{item.detail}</span>
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
             {focusSessions.length > 0 && (
               <>
                 <div className="rail-section-head rail-inbox-head">
@@ -952,6 +1070,11 @@ export default function App() {
                 <div className="rail-inbox rail-focus">
                   {focusSessions.map((session, index) => {
                     const current = session.id === sessionInfo.id;
+                    const persistedDetail = sessionState(session, current).label;
+                    const liveDetail = currentRun.detail === "Ready" ? persistedDetail : currentRun.detail;
+                    const focusDetail = current
+                      ? (pendingApprovals.length + pendingDiffs.length > 0 ? workspaceState : liveDetail)
+                      : persistedDetail;
                     return (
                       <Button
                         key={session.id}
@@ -963,6 +1086,10 @@ export default function App() {
                         <span className="rail-focusdot" aria-hidden="true" />
                         <span className="rail-inbox-copy">
                           <span className="rail-inbox-title truncate">{session.title || "Untitled"}</span>
+                          {focusDetail && focusDetail !== "Ready" && <span className="rail-inbox-detail truncate">{focusDetail}</span>}
+                          {current && running && currentRun.progressRatio !== undefined && (
+                            <span className="rail-focusprogress" aria-hidden><span style={{ width: `${Math.round(currentRun.progressRatio * 100)}%` }} /></span>
+                          )}
                         </span>
                         {index === 0 && <span className="rail-focusproject truncate">{ready.project.name}</span>}
                       </Button>
@@ -995,13 +1122,13 @@ export default function App() {
                   .filter((w) => w.phase !== "merged" && w.phase !== "discarded")
                   .map((w) => (
                     <div className="rail-worker" key={w.id}>
-                      <div className="pal-row rail-worker-row" title={w.text}>
+                      <div className="pal-row rail-worker-row" title={w.text} tabIndex={0} role="group" aria-label={`Parallel task: ${w.text}`}>
                         <span className="truncate">{w.text}</span>
                         <span className={`rail-phase ${w.phase}`}>
                           {w.phase === "running" ? "running" : w.phase === "done" ? "done" : "failed"}
                         </span>
                       </div>
-                      <div className="rail-menu">
+                      <div className="rail-menu rail-worker-actions" data-phase={w.phase}>
                         {w.phase === "running" && (
                           <button className="rail-menu-btn" title={w.status} onClick={() => stopWorker(w.id)}>stop + discard</button>
                         )}

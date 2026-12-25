@@ -31,6 +31,28 @@ export interface PromptState {
 export interface Todo { id?: string; status: string; content: string; activeForm?: string }
 export interface Plan { summary: string; steps: string[]; trivial?: boolean; amended?: boolean; collapsed?: boolean; stepStatus?: string[] }
 
+export interface SessionRunSummary {
+  verifyCommand?: string;
+  verifyOk?: boolean;
+  reviewState?: "clean" | "issues" | "skipped";
+  progressDone?: number;
+  progressTotal?: number;
+  tokens?: number;
+}
+
+export interface SessionSummary {
+  id: string;
+  title: string;
+  desc: string;
+  task?: string;
+  files?: string[];
+  status?: string;
+  summary?: string;
+  run?: SessionRunSummary;
+  when?: string;
+  pinned?: boolean;
+}
+
 export type Item =
   | { k: "user"; text: string }
   | { k: "text"; text: string; interrupted?: boolean }

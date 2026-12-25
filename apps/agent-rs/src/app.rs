@@ -1993,7 +1993,9 @@ fn emit_sessions(root: &str) {
                 "desc": s.updated_at.chars().take(10).collect::<String>(),
                 "task": &s.task,
                 "files": &s.files_changed,
-                "status": &s.result,
+                "status": &s.status,
+                "summary": &s.result,
+                "run": &s.run,
                 "when": &s.updated_at,
             })
         })

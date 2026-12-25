@@ -230,7 +230,7 @@ function VerifyGate({ item }: { item: Extract<Item, { k: "verify" }> }) {
   const state = item.pending ? "running" : item.ok ? "passed" : "failed";
   const output = item.output?.trim();
   return (
-    <div className={`quality-gate row verify-gate ${state}`}>
+    <div className={`quality-gate row verify-gate ${state}`} data-quality-gate="verify" tabIndex={-1}>
       <div className="quality-main">
         <span className="quality-icon" aria-hidden><FlaskConical size={13} strokeWidth={1.9} /></span>
         <span className="quality-title">Verification</span>
@@ -253,7 +253,7 @@ function ReviewGate({ item }: { item: Extract<Item, { k: "review" }> }) {
   const label = item.pending ? "Reviewing" : state === "clean" ? "Clean" : state === "issues" ? "Issues found" : "Skipped";
   const detail = item.findings?.trim() || item.error?.trim();
   return (
-    <div className={`quality-gate row review-gate ${state}`}>
+    <div className={`quality-gate row review-gate ${state}`} data-quality-gate="review" tabIndex={-1}>
       <div className="quality-main">
         <span className="quality-icon" aria-hidden><ShieldCheck size={13} strokeWidth={1.9} /></span>
         <span className="quality-title">Blind review</span>

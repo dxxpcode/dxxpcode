@@ -93,6 +93,22 @@ pub struct Message {
     pub content: Vec<Value>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RunSummary {
+    #[serde(default, rename = "verifyCommand")]
+    pub verify_command: Option<String>,
+    #[serde(default, rename = "verifyOk")]
+    pub verify_ok: Option<bool>,
+    #[serde(default, rename = "reviewState")]
+    pub review_state: Option<String>,
+    #[serde(default, rename = "progressDone")]
+    pub progress_done: Option<usize>,
+    #[serde(default, rename = "progressTotal")]
+    pub progress_total: Option<usize>,
+    #[serde(default)]
+    pub tokens: Option<u64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionRecord {
     pub version: u32,
@@ -116,6 +132,10 @@ pub struct SessionRecord {
     pub todos: Option<Vec<Value>>,
     #[serde(default)]
     pub result: Option<String>,
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub run: Option<RunSummary>,
     /// "code" (default) or "chat" — restored on resume.
     #[serde(default)]
     pub mode: Option<String>,

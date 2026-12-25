@@ -1,6 +1,6 @@
 //! Agent runtime — port of packages/agent (runtime + checkpoint + compact).
 
-use crate::config::{home_dir, new_session_id, save_session, Message, SessionRecord};
+use crate::config::{home_dir, new_session_id, save_session, Message, RunSummary, SessionRecord};
 use crate::perm::Level;
 use crate::project::gather_context;
 use crate::provider::{Provider, ProviderError, ProviderEvent, Usage};
@@ -749,6 +749,25 @@ fn finish(result: Value, usage: &Usage, session: &mut SessionRecord) -> Value {
     let mut r = result;
     r["usage"] = usage.to_json();
     session.result = r.get("summary").and_then(|s| s.as_str()).map(String::from);
+    session.status = r.get("status").and_then(|s| s.as_str()).map(String::from);
+    let mut run = session.run.take().unwrap_or_default();
+    run.tokens = Some(usage.input_tokens + usage.output_tokens);
+    if let Some(todos) = &session.todos {
+        let total = todos.len();
+        if total > 0 {
+            let done = if session.status.as_deref() == Some("completed") {
+                total
+            } else {
+                todos
+                    .iter()
+                    .filter(|todo| todo.get("status").and_then(|s| s.as_str()) == Some("completed"))
+                    .count()
+            };
+            run.progress_done = Some(done);
+            run.progress_total = Some(total);
+        }
+    }
+    session.run = Some(run);
     session.updated_at = iso_now();
     save_session(session);
     json!({"type": "done", "result": r})
@@ -1025,6 +1044,8 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
         commands: vec![],
         todos: None,
         result: None,
+        status: None,
+        run: None,
         mode: None,
         title: None,
         pinned: false,
@@ -1431,6 +1452,11 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     emit(json!({"type": "verify_start", "command": vcmd}));
                     stats.tool_calls += 1;
                     let (ok, output) = run_verify(&opts.project_root, &vcmd);
+                    {
+                        let run = session.run.get_or_insert_with(RunSummary::default);
+                        run.verify_command = Some(vcmd.clone());
+                        run.verify_ok = Some(ok);
+                    }
                     emit(json!({
                         "type": "verify_end",
                         "command": vcmd,
@@ -1472,9 +1498,18 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     Ok(text) => {
                         let findings = text.trim();
                         if findings.is_empty() || findings.starts_with("CLEAN") {
+                            session
+                                .run
+                                .get_or_insert_with(RunSummary::default)
+                                .review_state = Some("clean".into());
+                            persist(&mut session);
                             emit(json!({"type": "review_end", "state": "clean"}));
                             emit(json!({"type": "note", "text": "review: clean"}));
                         } else {
+                            session
+                                .run
+                                .get_or_insert_with(RunSummary::default)
+                                .review_state = Some("issues".into());
                             emit(
                                 json!({"type": "review_end", "state": "issues", "findings": findings}),
                             );
@@ -1491,6 +1526,11 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                         }
                     }
                     Err(e) => {
+                        session
+                            .run
+                            .get_or_insert_with(RunSummary::default)
+                            .review_state = Some("skipped".into());
+                        persist(&mut session);
                         emit(
                             json!({"type": "review_end", "state": "skipped", "error": e.to_string()}),
                         );
@@ -1732,6 +1772,9 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                         && detect_verify_cmd(&opts.project_root).as_deref() == Some(c.trim())
                     {
                         verified_upto = session.files_changed.len();
+                        let run = session.run.get_or_insert_with(RunSummary::default);
+                        run.verify_command = Some(c.trim().to_string());
+                        run.verify_ok = Some(true);
                     }
                 }
             }
