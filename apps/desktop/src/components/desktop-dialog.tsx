@@ -58,7 +58,7 @@ export function DesktopDialog({
         role="dialog" aria-modal={modeless ? undefined : true} aria-label={chromeless ? title : undefined} aria-labelledby={chromeless ? undefined : id} tabIndex={-1}
         onPointerDown={(event) => {
           if (!draggable || event.button !== 0 || !(event.target instanceof HTMLElement)) return;
-          if (!event.target.closest("[data-dialog-drag-handle]") || event.target.closest("button, input, select, textarea, a, [contenteditable]")) return;
+          if (!event.target.closest("[data-dialog-drag-handle]") || event.target.closest("button, input, select, textarea, a, label, [contenteditable]")) return;
           const rect = event.currentTarget.getBoundingClientRect();
           dragState.current = {
             pointerId: event.pointerId,
