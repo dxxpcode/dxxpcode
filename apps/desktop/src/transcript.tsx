@@ -43,7 +43,7 @@ function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; too
       // Reasoning tokens: live dim stream while arriving, collapsible after.
       return item.live ? (
         <div className="think row">
-          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Reasoning…</span>{tokRate > 0 && <span className="think-rate">{tokRate} tok/s</span>}</div>
+          <div className="think-head"><span className="think-dot" /><span className="think-shimmer">Reasoning…</span>{tokRate > 0 && <span className="think-rate">~{tokRate} tok/s</span>}</div>
           <div className="think-text">{item.text}<span className="caret tool-caret" aria-hidden /></div>
         </div>
       ) : (
@@ -194,10 +194,13 @@ function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; too
       const ok = item.status === "completed";
       const cancelled = item.status === "cancelled";
       const fail = item.status === "error" || item.status === "failed";
+      const tools = item.toolCalls ?? toolCount;
       const meta = [
-        toolCount ? `${toolCount} tool${toolCount === 1 ? "" : "s"}` : null,
+        tools ? `${tools} tool${tools === 1 ? "" : "s"}` : null,
         item.filesChanged.length > 0 ? `${item.filesChanged.length} file${item.filesChanged.length === 1 ? "" : "s"}` : null,
         item.tokens ? fmtK(item.tokens) + " tokens" : null,
+        item.verificationState === "unavailable" ? "no verifier detected" : null,
+        item.reviewState === "skipped" ? "review skipped" : null,
       ].filter(Boolean).join(" · ");
       const label = ok ? "Completed" : cancelled ? "Stopped" : fail ? "Failed" : item.status === "incomplete" ? "Incomplete" : item.status === "max_iterations" ? "Stopped at limit" : item.status;
       return (
@@ -223,11 +226,13 @@ function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; too
 export const ItemView = memo(ItemViewImpl);
 
 function gateDuration(ms?: number) {
-  return ms != null ? fmtDuration(Math.max(1, Math.round(ms / 1000))) : null;
+  if (ms == null) return null;
+  if (ms < 1000) return "<1s";
+  return fmtDuration(Math.round(ms / 1000));
 }
 
 function VerifyGate({ item }: { item: Extract<Item, { k: "verify" }> }) {
-  const state = item.pending ? "running" : item.ok ? "passed" : "failed";
+  const state = item.pending ? "running" : item.stale ? "stale" : item.ok ? "passed" : "failed";
   const output = item.output?.trim();
   return (
     <div className={`quality-gate row verify-gate ${state}`}>
@@ -235,7 +240,7 @@ function VerifyGate({ item }: { item: Extract<Item, { k: "verify" }> }) {
         <span className="quality-icon" aria-hidden><FlaskConical size={13} strokeWidth={1.9} /></span>
         <span className="quality-title">Verification</span>
         <code className="quality-command">{item.command}</code>
-        <span className="quality-state">{item.pending ? "Running" : item.ok ? "Passed" : "Failed"}</span>
+        <span className="quality-state">{item.pending ? "Running" : item.stale ? "Superseded" : item.ok ? "Passed" : "Failed"}</span>
         {item.pending && item.startedAt ? <Elapsed since={item.startedAt} /> : gateDuration(item.ms) && <span className="quality-time">{gateDuration(item.ms)}</span>}
       </div>
       {output && (
@@ -249,8 +254,8 @@ function VerifyGate({ item }: { item: Extract<Item, { k: "verify" }> }) {
 }
 
 function ReviewGate({ item }: { item: Extract<Item, { k: "review" }> }) {
-  const state = item.pending ? "running" : item.state ?? "skipped";
-  const label = item.pending ? "Reviewing" : state === "clean" ? "Clean" : state === "issues" ? "Issues found" : "Skipped";
+  const state = item.pending ? "running" : item.stale ? "stale" : item.state ?? "skipped";
+  const label = item.pending ? "Reviewing" : item.stale ? "Superseded" : state === "clean" ? "Clean" : state === "issues" ? "Issues found" : "Skipped";
   const detail = item.findings?.trim() || item.error?.trim();
   return (
     <div className={`quality-gate row review-gate ${state}`}>
@@ -307,6 +312,7 @@ type ToolPhase = "understand" | "change" | "verify" | "execute" | "plan";
 const VERIFY_COMMAND_RE = /\b(test|tests|typecheck|lint|check|build|verify|pytest|vitest|jest)\b/i;
 
 function toolPhase(item: ToolItem): ToolPhase {
+  if (item.phase === "understand" || item.phase === "change" || item.phase === "verify" || item.phase === "execute" || item.phase === "plan") return item.phase;
   if (["read_file", "list_directory", "search_files", "git_status", "git_diff", "git_log"].includes(item.tool)) return "understand";
   if (["write_file", "edit_file", "delete_file"].includes(item.tool)) return "change";
   if (["propose_plan", "todo_write"].includes(item.tool)) return "plan";
@@ -420,7 +426,7 @@ export function RunProgress({ plan, todos, running, completed = false }: { plan?
   const sourceSteps: ProgressStep[] = todos?.length
     ? todos.map((todo) => ({ label: todo.content, activeLabel: todo.activeForm, status: todo.status }))
     : (plan?.steps ?? []).map((step, index) => ({ label: step, status: plan?.stepStatus?.[index] ?? "pending" }));
-  const steps = completed ? sourceSteps.map((step) => ({ ...step, status: "completed" })) : sourceSteps;
+  const steps = sourceSteps;
   const [open, setOpen] = useState(running);
   const bodyId = useId();
   useEffect(() => {
@@ -432,10 +438,11 @@ export function RunProgress({ plan, todos, running, completed = false }: { plan?
   const active = activeIndex >= 0 ? steps[activeIndex] : undefined;
   const complete = done === steps.length;
   const position = complete ? `${done}/${steps.length}` : activeIndex >= 0 ? `Step ${activeIndex + 1} of ${steps.length}` : `${done}/${steps.length}`;
-  const current = active ? (active.activeLabel ?? active.label) : complete ? "Complete" : (plan?.summary ?? "Execution plan");
+  const unfinishedAfterCompletion = completed && !complete;
+  const current = active ? (active.activeLabel ?? active.label) : complete ? "Complete" : unfinishedAfterCompletion ? "Checklist unfinished" : (plan?.summary ?? "Execution plan");
   const percent = Math.round((done / steps.length) * 100);
   return (
-    <section className={`run-progress row${complete ? " complete" : ""}`}>
+    <section className={`run-progress row${complete ? " complete" : unfinishedAfterCompletion ? " unfinished" : ""}`}>
       <button className="progress-summary" type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
         <span className="progress-icon" aria-hidden><ListChecks size={13} strokeWidth={1.9} /></span>
         <span className="progress-count">{position}</span>

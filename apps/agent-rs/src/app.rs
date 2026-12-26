@@ -203,6 +203,8 @@ impl Shared {
             "task": rec.task,
             "messages": rec.messages,
             "filesChanged": rec.files_changed,
+            "todos": rec.todos,
+            "runLedger": rec.run_ledger,
         }));
     }
 
