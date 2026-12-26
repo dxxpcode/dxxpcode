@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, ChevronDown, ChevronRight, Folder, SlidersHorizontal, ListEnd, GitBranch, PanelLeft, ExternalLink, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
+import { Plus, Search, ChevronDown, ChevronRight, Folder, FolderOpen, SquareTerminal, ListEnd, GitBranch, PanelLeft, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import type { MenuState, PromptState, ReadyInfo } from "./types";
@@ -116,6 +116,7 @@ export default function App() {
   const [palQuery, setPalQuery] = useState("");
   const [palIdx, setPalIdx] = useState(0);
   const [railOpen, setRailOpen] = useState(() => localStorage.getItem("railOpen") !== "0");
+  const [railQuery, setRailQuery] = useState("");
   const [railWidth, setRailWidth] = useState(() => clampRailWidth(Number(localStorage.getItem("railWidth") ?? DEFAULT_RAIL_WIDTH)));
   const [projectExpanded, setProjectExpanded] = useState(() => localStorage.getItem("railProjectExpanded") !== "0");
   const [railResizing, setRailResizing] = useState(false);
@@ -636,35 +637,38 @@ export default function App() {
     return "none";
   };
   const prettyStatus = (value: string) => value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+  const activeTodo = items
+    .filter((item) => item.k === "todos")
+    .at(-1)?.items.find((todo) => todo.status === "in_progress");
   const sessionState = (s: { title: string; desc: string; files?: string[]; status?: string; pinned?: boolean }, current: boolean) => {
+    const awaitingApproval = current && approvals.some((a) => !a.answered);
     const kind = current && running
       ? "running"
-      : current && approvals.some((a) => !a.answered)
+      : awaitingApproval
         ? "warn"
         : sessGlyph(s.status) === "bad"
           ? "bad"
-          : s.files && s.files.length > 0
-            ? "warn"
-            : "none";
-    const bits: string[] = [];
-    if (kind === "running") bits.push(status || "Running");
-    else if (current && approvals.some((a) => !a.answered)) bits.push("Needs approval");
-    else if (s.files && s.files.length > 0) bits.push(`${s.files.length} changed file${s.files.length === 1 ? "" : "s"}`);
-    else if (s.status) bits.push(prettyStatus(s.status));
-    if (current && kind !== "running") bits.unshift("Current");
-    const detail = s.desc.split("·")[1]?.trim();
-    if (detail) bits.push(detail);
-    return { kind, label: bits.join(" · ") };
+          : "none";
+    let label = "";
+    if (kind === "running") label = activeTodo?.activeForm ?? activeTodo?.content ?? "Running";
+    else if (awaitingApproval) label = "Needs approval";
+    else if (kind === "bad" && s.status) label = prettyStatus(s.status);
+    else if (s.files && s.files.length > 0) label = `${s.files.length} file${s.files.length === 1 ? "" : "s"}`;
+    return { kind, label };
   };
   const groupSessions = (query: string) => {
     const q = query.trim().toLowerCase();
-    const filtered = q ? sessions.filter((s) => s.title.toLowerCase().includes(q)) : sessions;
+    const filtered = q
+      ? sessions.filter((s) => `${s.title} ${s.task ?? ""} ${s.status ?? ""}`.toLowerCase().includes(q))
+      : sessions;
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const groups: [string, typeof filtered][] = [];
-    for (const s of filtered) {
+    const pinned = filtered.filter((s) => s.pinned);
+    if (pinned.length > 0) groups.push(["Pinned", pinned]);
+    for (const s of filtered.filter((session) => !session.pinned)) {
       const date = s.desc.split("·")[0].trim();
-      const label = s.pinned ? "Pinned" : date === today ? "Today" : date === yesterday ? "Yesterday" : "Earlier";
+      const label = date === today ? "Today" : date === yesterday ? "Yesterday" : "Earlier";
       const last = groups[groups.length - 1];
       if (last && last[0] === label) last[1].push(s);
       else groups.push([label, [s]]);
@@ -672,7 +676,7 @@ export default function App() {
     return groups;
   };
   const sessionGroups = groupSessions(palQuery);
-  const railGroups = groupSessions("");
+  const railGroups = groupSessions(railQuery);
   // Inbox-style rail items for anything waiting on the user: approvals,
   // diffs, or finished parallel work. The same signal badges the collapsed
   // expand control.
@@ -739,14 +743,7 @@ export default function App() {
   };
 
   const currentSession = sessions.find((session) => session.id === sessionInfo.id);
-  const focusSessions = [
-    ...(currentSession ? [currentSession] : []),
-    ...sessions.filter((session) => session.pinned && session.id !== sessionInfo.id),
-  ].slice(0, 3);
-  const focusSessionIds = new Set(focusSessions.map((session) => session.id));
-  const railDisplayGroups = railGroups
-    .map(([label, group]) => [label, group.filter((session) => !focusSessionIds.has(session.id))] as [string, typeof group])
-    .filter(([, group]) => group.length > 0);
+  const railDisplayGroups = railGroups;
   const firstPrompt = items.find((item) => item.k === "user")?.text;
   const workspaceTitle = currentSession?.title || firstPrompt || ready?.project.name || "DxxpCode";
   const workspaceState = pendingApprovals.length + pendingDiffs.length > 0
@@ -862,18 +859,41 @@ export default function App() {
           <div className="rail-brand" data-tauri-drag-region>
             {railOpen && (
               <div className="rail-actions">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rail-iconbtn"
+                  aria-label="Hide sidebar"
+                  aria-expanded={true}
+                  aria-controls="sessions-sidebar"
+                  title={IS_MAC ? "Hide sidebar (⌘B)" : "Hide sidebar (Ctrl B)"}
+                  onClick={() => setRailOpen(false)}
+                >
+                  <PanelLeft size={15} />
+                </Button>
                 <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
                   <PencilLine size={15} />
-                </Button>
-                <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="Settings" title={IS_MAC ? "Settings (⌘,)" : "Settings (Ctrl ,)"} onClick={() => cmd("/settings")}>
-                  <Settings size={15} />
-                </Button>
-                <Button variant="ghost" size="icon" className="rail-iconbtn" aria-label="Search sessions" title={IS_MAC ? "Search sessions (⌘K)" : "Search sessions (Ctrl K)"} onClick={() => setPalOpen(true)}>
-                  <Search size={15} />
                 </Button>
               </div>
             )}
           </div>
+          {railOpen && (
+            <div className="rail-searchfield">
+              <Search size={13} aria-hidden="true" />
+              <input
+                type="search"
+                autoComplete="off"
+                value={railQuery}
+                onChange={(e) => {
+                  setRailQuery(e.target.value);
+                  if (e.target.value.trim()) setProjectExpanded(true);
+                }}
+                placeholder="Search"
+                aria-label="Filter sessions"
+                spellCheck={false}
+              />
+            </div>
+          )}
           {!railOpen && (
             <nav className="rail-strip" aria-label="Session actions">
               <Button
@@ -898,27 +918,27 @@ export default function App() {
             </nav>
           )}
           <ScrollArea className="rail-list" onClick={() => setSessMenu(null)}>
-            {focusSessions.length > 0 && (
+            {attentionItems.length > 0 && (
               <>
                 <div className="rail-section-head rail-inbox-head">
-                  <span>Current focus</span>
+                  <span>Needs attention</span>
+                  <span className="rail-inbox-count">{attentionItems.length}</span>
                 </div>
-                <div className="rail-inbox rail-focus">
-                  {focusSessions.map((session, index) => {
-                    const current = session.id === sessionInfo.id;
+                <div className="rail-inbox">
+                  {attentionItems.map((item) => {
+                    const Icon = item.icon;
                     return (
                       <Button
-                        key={session.id}
+                        key={item.id}
                         variant="ghost"
-                        className="rail-inbox-item rail-focusrow"
-                        data-active={current || undefined}
-                        onClick={() => { if (!current) void send({ type: "resume", id: session.id }); }}
+                        className={`rail-inbox-item ${item.tone}`}
+                        onClick={item.action}
                       >
-                        <span className="rail-focusdot" aria-hidden="true" />
+                        <span className="rail-inbox-icon" aria-hidden="true"><Icon size={13} /></span>
                         <span className="rail-inbox-copy">
-                          <span className="rail-inbox-title truncate">{session.title || "Untitled"}</span>
+                          <span className="rail-inbox-title truncate">{item.title}</span>
+                          <span className="rail-inbox-detail truncate">{item.detail}</span>
                         </span>
-                        {index === 0 && <span className="rail-focusproject truncate">{ready.project.name}</span>}
                       </Button>
                     );
                   })}
@@ -974,7 +994,7 @@ export default function App() {
               </div>
             )}
             <div className="rail-section-head">
-              <span>Projects</span>
+              <span>Workspace</span>
             </div>
             <div className="rail-workspace">
               <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
@@ -983,23 +1003,29 @@ export default function App() {
                 <span className="rail-workspace-copy">
                   <span className="rail-workspace-title truncate">{ready.project.name}</span>
                   <span className="rail-workspace-meta truncate">
-                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""} · ` : ""}{sessions.length} session{sessions.length === 1 ? "" : "s"} · {ready.model}
+                    {ready.project.git ? `${ready.project.git.branch}${ready.project.git.dirty ? "*" : ""}` : "Local project"}
                   </span>
                 </span>
                 <span className="rail-count">{sessions.length}</span>
               </Button>
               <Button variant="ghost" size="icon" className="rail-workspace-open" aria-label="Open a project" title="Open a project" onClick={openProject}>
-                <ExternalLink size={13} />
+                <FolderOpen size={13} />
               </Button>
             </div>
-            <div id="workspace-sessions" className="rail-sessions" hidden={!projectExpanded}>
-            {railGroups.length === 0 && (
+            <div id="workspace-sessions" className="rail-sessions" hidden={!projectExpanded && !railQuery.trim()}>
+            {railDisplayGroups.length === 0 && (
               <div className="rail-empty">
-                <p>No sessions yet</p>
-                <Button variant="outline" onClick={() => cmd("/new")}>
-                  <Plus size={13} />
-                  Start one
-                </Button>
+                {railQuery.trim() ? (
+                  <p>No matching sessions</p>
+                ) : (
+                  <>
+                    <p>No sessions yet</p>
+                    <Button variant="outline" onClick={() => cmd("/new")}>
+                      <Plus size={13} />
+                      Start one
+                    </Button>
+                  </>
+                )}
               </div>
             )}
             {railDisplayGroups.map(([label, group]) => (
@@ -1027,10 +1053,12 @@ export default function App() {
                           onClick={() => { if (!current) void send({ type: "resume", id: s.id }); }}
                         >
                           <span
-                            className={`rail-glyph ${state.kind === "running" ? "rail-live" : state.kind}`}
-                            data-empty={state.kind === "none" || undefined}
+                            className={`rail-sessicon ${state.kind === "running" ? "rail-live" : state.kind}`}
+                            aria-hidden="true"
                             title={state.kind === "warn" ? state.label : undefined}
-                          />
+                          >
+                            <SquareTerminal size={13} />
+                          </span>
                           <span className="rail-sessmain">
                             {renamingSess === s.id ? (
                               <input
@@ -1138,18 +1166,6 @@ export default function App() {
             ))}
             </div>
           </ScrollArea>
-          {!railOpen && (
-            <div className="rail-strip-footer">
-              <Button variant="ghost" size="icon" className="rail-strip-btn" aria-label="Settings" title={IS_MAC ? "Settings (⌘,)" : "Settings (Ctrl ,)"} onClick={() => cmd("/settings")}>
-                <SlidersHorizontal size={15} />
-              </Button>
-            </div>
-          )}
-          <div className="rail-footer">
-            <Button variant="ghost" className="rail-navrow" onClick={() => setPalOpen(true)}>
-              <span>Tasks</span>
-            </Button>
-          </div>
           <div
             className="rail-resize"
             role="separator"
