@@ -1,4 +1,5 @@
 import { marked } from "marked";
+import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import c from "highlight.js/lib/languages/c";
@@ -100,7 +101,12 @@ if (typeof document !== "undefined") {
   });
 }
 
-export const md = (t: string) => ({ __html: marked.parse(t, { async: false }) });
+export const md = (t: string) => ({
+  __html: DOMPurify.sanitize(marked.parse(t, { async: false }), {
+    USE_PROFILES: { html: true },
+    ADD_ATTR: ["data-code", "type", "aria-label"],
+  }),
+});
 
 // Render a still-growing stream: close an unclosed ``` fence so it paints as a
 // code block instead of flickering raw markers while it's being written.

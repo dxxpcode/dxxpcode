@@ -7,6 +7,97 @@ export interface AgentEvent { type: string; [k: string]: unknown }
 
 const send = (cmd: object) => invoke("pty_write", { data: JSON.stringify(cmd) + "\n" });
 
+const SYSTEM_USER_TEXT_RE = /^(The user edited the plan before approving|Execute this approved plan exactly|Plan approved\. Execute it now|Verification failed \(`|A blind review of your changes found|The task is not done —|You changed files but ran no checks|You've made \d+ tool calls this run|You've repeated the same tool call|The user sent this while you were working:)/s;
+
+function isSystemUserText(text: string): boolean {
+  return SYSTEM_USER_TEXT_RE.test(text.trim());
+}
+
+type LedgerEntry = Record<string, unknown>;
+
+function ledgerItems(entries: LedgerEntry[]): Item[] {
+  const out: Item[] = [];
+  const markVerifyStale = () => {
+    for (let i = out.length - 1; i >= 0; i--) {
+      const item = out[i];
+      if (item.k === "verify" && !item.pending && item.ok === true && !item.stale) {
+        out[i] = { ...item, stale: true };
+        return;
+      }
+    }
+  };
+  const markReviewStale = () => {
+    for (let i = out.length - 1; i >= 0; i--) {
+      const item = out[i];
+      if (item.k === "review" && !item.pending && item.state === "clean" && !item.stale) {
+        out[i] = { ...item, stale: true };
+        return;
+      }
+    }
+  };
+  for (const entry of entries) {
+    switch (entry.type) {
+      case "plan":
+        if (entry.plan && typeof entry.plan === "object") {
+          out.push({ k: "plan", plan: { ...(entry.plan as Plan), amended: entry.amended === true } });
+        }
+        break;
+      case "todo":
+        if (Array.isArray(entry.items)) out.push({ k: "todos", items: entry.items as Todo[] });
+        break;
+      case "checkpoint":
+        out.push({
+          k: "checkpoint",
+          seq: Number(entry.seq ?? 0),
+          paths: Array.isArray(entry.paths) ? (entry.paths as string[]) : [],
+        });
+        break;
+      case "verify":
+        out.push({
+          k: "verify",
+          command: String(entry.command ?? ""),
+          pending: false,
+          ok: entry.ok === true,
+          output: typeof entry.output === "string" ? entry.output : undefined,
+          ms: typeof entry.ms === "number" ? entry.ms : undefined,
+        });
+        break;
+      case "verify_invalidated":
+        markVerifyStale();
+        break;
+      case "review": {
+        const state = entry.state === "clean" || entry.state === "issues" || entry.state === "skipped" ? entry.state : "skipped";
+        out.push({
+          k: "review",
+          pending: false,
+          state,
+          findings: typeof entry.findings === "string" ? entry.findings : undefined,
+          error: typeof entry.error === "string" ? entry.error : undefined,
+          ms: typeof entry.ms === "number" ? entry.ms : undefined,
+        });
+        break;
+      }
+      case "review_invalidated":
+        markReviewStale();
+        break;
+      case "done":
+        out.push({
+          k: "done",
+          status: String(entry.status ?? "unknown"),
+          summary: String(entry.summary ?? ""),
+          filesChanged: Array.isArray(entry.filesChanged) ? (entry.filesChanged as string[]) : [],
+          secs: typeof entry.durationSecs === "number" ? entry.durationSecs : undefined,
+          tokens: typeof entry.tokens === "number" ? entry.tokens : undefined,
+          toolCalls: typeof entry.toolCalls === "number" ? entry.toolCalls : undefined,
+          verificationState: typeof entry.verificationState === "string" ? entry.verificationState : undefined,
+          reviewState: typeof entry.reviewState === "string" ? entry.reviewState : undefined,
+        });
+        break;
+    }
+  }
+  return out;
+}
+
 export function useAgentSession(queueKey: string | null) {
   const [items, setItems] = useState<Item[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
@@ -209,21 +300,22 @@ export function useAgentSession(queueKey: string | null) {
               isError?: boolean;
             }[];
           }[]) ?? [];
-        const restored: Item[] = [];
+        const raw: Item[] = [];
         const toolIdx = new Map<string, number>();
         for (const m of msgs) {
           for (const b of m.content ?? []) {
             if (b.type === "text" && b.text) {
-              restored.push(m.role === "user" ? { k: "user", text: b.text } : { k: "text", text: b.text });
+              if (m.role === "user" && isSystemUserText(b.text)) continue;
+              raw.push(m.role === "user" ? { k: "user", text: b.text } : { k: "text", text: b.text });
             } else if (b.type === "tool_use" && b.name) {
-              toolIdx.set(String(b.id), restored.length);
-              restored.push({ k: "tool", tool: b.name, arg: toolArg(b.input ?? {}), pending: false });
+              toolIdx.set(String(b.id), raw.length);
+              raw.push({ k: "tool", tool: b.name, arg: toolArg(b.input ?? {}), pending: false });
             } else if (b.type === "tool_result") {
               const i = toolIdx.get(String(b.toolUseId));
               if (i !== undefined) {
-                const it = restored[i];
+                const it = raw[i];
                 if (it.k === "tool") {
-                  restored[i] = {
+                  raw[i] = {
                     ...it,
                     out: typeof b.content === "string" ? b.content : JSON.stringify(b.content ?? ""),
                     isError: b.isError === true,
@@ -233,6 +325,41 @@ export function useAgentSession(queueKey: string | null) {
             }
           }
         }
+
+        const entries = (Array.isArray(ev.runLedger) ? ev.runLedger : []) as LedgerEntry[];
+        if (!entries.some((entry) => entry.type === "todo") && Array.isArray(ev.todos)) {
+          entries.push({ type: "todo", turn: Number.MAX_SAFE_INTEGER, items: ev.todos });
+        }
+        const byTurn = new Map<number, LedgerEntry[]>();
+        entries.forEach((entry, index) => {
+          const turn = typeof entry.turn === "number" && entry.turn > 0 ? entry.turn : 1;
+          if (!byTurn.has(turn)) byTurn.set(turn, []);
+          byTurn.get(turn)?.push({ ...entry, __order: index });
+        });
+        for (const list of byTurn.values()) {
+          list.sort((a, b) => Number(a.__order ?? 0) - Number(b.__order ?? 0));
+        }
+        const restored: Item[] = [];
+        const flushed = new Set<number>();
+        const flushTurn = (turn: number) => {
+          if (flushed.has(turn)) return;
+          flushed.add(turn);
+          restored.push(...ledgerItems(byTurn.get(turn) ?? []));
+        };
+        let turnNo = 0;
+        for (const item of raw) {
+          if (item.k === "user") {
+            if (turnNo > 0) flushTurn(turnNo);
+            turnNo += 1;
+          }
+          restored.push(item);
+        }
+        if (turnNo > 0) flushTurn(turnNo);
+        Array.from(byTurn.keys())
+          .sort((a, b) => a - b)
+          .forEach((turn) => {
+            if (!flushed.has(turn)) flushTurn(turn);
+          });
         setItems(restored);
         break;
       }
@@ -257,6 +384,7 @@ export function useAgentSession(queueKey: string | null) {
         push({
           k: "tool", tool,
           arg: toolArg((ev.input as Record<string, unknown>) ?? {}),
+          phase: typeof ev.phase === "string" ? ev.phase : undefined,
           pending: true, startedAt: Date.now(),
         });
         break;
@@ -306,8 +434,23 @@ export function useAgentSession(queueKey: string | null) {
                 pending: false,
                 ok: ev.ok === true,
                 output: typeof ev.output === "string" ? ev.output : undefined,
-                ms: it.startedAt ? Date.now() - it.startedAt : undefined,
+                ms: typeof ev.ms === "number" ? ev.ms : it.startedAt ? Date.now() - it.startedAt : undefined,
               };
+              return next;
+            }
+            if (it.k === "user" || it.k === "done") break;
+          }
+          return next;
+        });
+        break;
+      }
+      case "verify_invalidated": {
+        setItems((prev) => {
+          const next = [...prev];
+          for (let i = next.length - 1; i >= 0; i--) {
+            const it = next[i];
+            if (it.k === "verify" && !it.pending && it.ok === true && !it.stale) {
+              next[i] = { ...it, stale: true };
               return next;
             }
             if (it.k === "user" || it.k === "done") break;
@@ -332,8 +475,23 @@ export function useAgentSession(queueKey: string | null) {
                 state,
                 findings: typeof ev.findings === "string" ? ev.findings : undefined,
                 error: typeof ev.error === "string" ? ev.error : undefined,
-                ms: it.startedAt ? Date.now() - it.startedAt : undefined,
+                ms: typeof ev.ms === "number" ? ev.ms : it.startedAt ? Date.now() - it.startedAt : undefined,
               };
+              return next;
+            }
+            if (it.k === "user" || it.k === "done") break;
+          }
+          return next;
+        });
+        break;
+      }
+      case "review_invalidated": {
+        setItems((prev) => {
+          const next = [...prev];
+          for (let i = next.length - 1; i >= 0; i--) {
+            const it = next[i];
+            if (it.k === "review" && !it.pending && it.state === "clean" && !it.stale) {
+              next[i] = { ...it, stale: true };
               return next;
             }
             if (it.k === "user" || it.k === "done") break;
@@ -445,6 +603,7 @@ export function useAgentSession(queueKey: string | null) {
         const r = ev.result as {
           status: string; summary: string; filesChanged?: string[];
           usage?: { inputTokens?: number; outputTokens?: number };
+          toolCalls?: number; durationSecs?: number; verificationState?: string; reviewState?: string;
         };
         if (r.status === "cancelled") {
           flushText();
@@ -465,8 +624,11 @@ export function useAgentSession(queueKey: string | null) {
         push({
           k: "done", status: r.status, summary: r.summary ?? "",
           filesChanged: r.filesChanged ?? [],
-          secs: runStart.current ? Math.round((Date.now() - runStart.current) / 1000) : undefined,
+          secs: r.durationSecs ?? (runStart.current ? Math.round((Date.now() - runStart.current) / 1000) : undefined),
           tokens: r.usage ? (r.usage.inputTokens ?? 0) + (r.usage.outputTokens ?? 0) : undefined,
+          toolCalls: r.toolCalls,
+          verificationState: r.verificationState,
+          reviewState: r.reviewState,
         });
         if (r.status === "plan_only") push({ k: "build" });
         break;

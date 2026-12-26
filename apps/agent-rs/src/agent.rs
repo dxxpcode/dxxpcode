@@ -7,6 +7,7 @@ use crate::provider::{Provider, ProviderError, ProviderEvent, Usage};
 use crate::tools::{self, Ctx, ToolResult};
 use crate::util::redact_secrets;
 use serde_json::{json, Value};
+use sha1::Digest;
 use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
@@ -44,6 +45,81 @@ fn detect_verify_cmd(root: &str) -> Option<String> {
         return Some("cargo test".to_string());
     }
     None
+}
+
+/// A conservative version fingerprint for the files the agent touched. It uses
+/// content digest so edits to the same file — including edits made through
+/// shell commands — invalidate an earlier verification or review even when the
+/// set of changed file names did not grow.
+fn files_version(root: &str, files: &[String]) -> String {
+    let mut paths = files.to_vec();
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let full = Path::new(root).join(path);
+            let hash = (|| -> Result<String, std::io::Error> {
+                let mut file = fs::File::open(&full)?;
+                let mut hasher = sha1::Sha1::new();
+                let mut buf = [0u8; 64 * 1024];
+                loop {
+                    let n = file.read(&mut buf)?;
+                    if n == 0 {
+                        break;
+                    }
+                    hasher.update(&buf[..n]);
+                }
+                Ok(format!("{:x}", hasher.finalize()))
+            })();
+            match hash {
+                Ok(hash) => format!("{path}:{hash}"),
+                Err(_) => format!("{path}:missing"),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("|")
+}
+fn verify_commandish(command: &str) -> bool {
+    command
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|part| {
+            matches!(
+                part.to_ascii_lowercase().as_str(),
+                "test"
+                    | "tests"
+                    | "typecheck"
+                    | "lint"
+                    | "check"
+                    | "build"
+                    | "verify"
+                    | "pytest"
+                    | "vitest"
+                    | "jest"
+            )
+        })
+}
+
+fn tool_phase(name: &str, input: &Value) -> &'static str {
+    match name {
+        "read_file" | "list_directory" | "search_files" | "git_status" | "git_diff" | "git_log" => {
+            "understand"
+        }
+        "write_file" | "edit_file" | "delete_file" => "change",
+        "propose_plan" | "todo_write" => "plan",
+        "run_command" | "run_background" | "check_process" | "kill_process" => {
+            let commandish = input
+                .get("command")
+                .and_then(|v| v.as_str())
+                .map(verify_commandish)
+                .unwrap_or(false);
+            if commandish {
+                "verify"
+            } else {
+                "execute"
+            }
+        }
+        _ => "execute",
+    }
 }
 
 /// Run `command` in the project root; returns (passed, tail of combined output).
@@ -152,7 +228,7 @@ fn run_verify(root: &str, command: &str) -> (bool, String) {
 /* ------------------------------ blind review ------------------------------ */
 
 const REVIEW_DIFF_CAP: usize = 60_000;
-const REVIEW_MAX_ATTEMPTS: u32 = 1;
+const REVIEW_MAX_ATTEMPTS: u32 = 2;
 const DONE_CHECK_MAX_ATTEMPTS: u32 = 1;
 
 /// A blind end-of-run review: the reviewer gets only the diff (plus the
@@ -745,10 +821,64 @@ fn repair_tail(messages: &mut Vec<Message>) {
     });
 }
 
+fn push_ledger(session: &mut SessionRecord, mut entry: Value) {
+    entry["at"] = json!(iso_now());
+    entry["turn"] = json!(
+        session
+            .run_ledger
+            .iter()
+            .filter(|e| e.get("type").and_then(|t| t.as_str()) == Some("done"))
+            .count()
+            + 1
+    );
+    session.run_ledger.push(entry);
+    const MAX_LEDGER_ENTRIES: usize = 400;
+    if session.run_ledger.len() > MAX_LEDGER_ENTRIES {
+        let excess = session.run_ledger.len() - MAX_LEDGER_ENTRIES;
+        session.run_ledger.drain(0..excess);
+    }
+}
+
+fn turn_activity(session: &SessionRecord, tool_calls_start: usize) -> (Vec<String>, Vec<String>) {
+    let mut files = Vec::<String>::new();
+    let mut commands = Vec::<String>::new();
+    for call in session.tool_calls.get(tool_calls_start..).unwrap_or(&[]) {
+        if let Some(path) = call.get("changedFile").and_then(|v| v.as_str()) {
+            if !files.iter().any(|f| f == path) {
+                files.push(path.to_string());
+            }
+        }
+        if call.get("name").and_then(|v| v.as_str()) == Some("run_command") {
+            if let Some(command) = call
+                .get("input")
+                .and_then(|i| i.get("command"))
+                .and_then(|v| v.as_str())
+            {
+                commands.push(command.to_string());
+            }
+        }
+    }
+    (files, commands)
+}
+
 fn finish(result: Value, usage: &Usage, session: &mut SessionRecord) -> Value {
     let mut r = result;
     r["usage"] = usage.to_json();
     session.result = r.get("summary").and_then(|s| s.as_str()).map(String::from);
+    push_ledger(
+        session,
+        json!({
+            "type": "done",
+            "status": r.get("status").cloned().unwrap_or(json!("unknown")),
+            "summary": r.get("summary").cloned().unwrap_or(json!("")),
+            "filesChanged": r.get("filesChanged").cloned().unwrap_or(json!([])),
+            "toolCalls": r.get("toolCalls").cloned().unwrap_or(json!(0)),
+            "durationSecs": r.get("durationSecs").cloned().unwrap_or(Value::Null),
+            "tokens": usage.input_tokens + usage.output_tokens,
+            "verificationState": r.get("verificationState").cloned().unwrap_or(Value::Null),
+            "reviewState": r.get("reviewState").cloned().unwrap_or(Value::Null),
+        }),
+    );
     session.updated_at = iso_now();
     save_session(session);
     json!({"type": "done", "result": r})
@@ -795,7 +925,9 @@ fn run_plan_tool(
         emit(json!({"type": "denied", "tool": name, "reason": decision.reason}));
         return tool_result_block(id, &format!("denied: {}", decision.reason), true);
     }
-    emit(json!({"type": "tool_start", "tool": name, "input": input}));
+    emit(
+        json!({"type": "tool_start", "tool": name, "input": input, "phase": tool_phase(name, input)}),
+    );
     let result = exec_streaming(tool, name, input, ctx, emit);
     session
         .tool_calls
@@ -1024,6 +1156,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
         files_changed: vec![],
         commands: vec![],
         todos: None,
+        run_ledger: vec![],
         result: None,
         mode: None,
         title: None,
@@ -1057,14 +1190,20 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
 
     let mut stats = Stats { tool_calls: 0 };
     let mut usage = Usage::default();
+    let tool_calls_start = session.tool_calls.len();
+    let run_started = Instant::now();
     let base = |status: &str, session: &SessionRecord, stats: &Stats| {
+        let (turn_files, turn_commands) = turn_activity(session, tool_calls_start);
         json!({
             "status": status,
             "summary": "",
-            "filesChanged": session.files_changed,
-            "commands": session.commands,
+            "filesChanged": turn_files,
+            "sessionFilesChanged": session.files_changed,
+            "commands": turn_commands,
+            "sessionCommands": session.commands,
             "toolCalls": stats.tool_calls,
             "sessionId": session.id,
+            "durationSecs": run_started.elapsed().as_secs(),
         })
     };
 
@@ -1103,6 +1242,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
         approved = true;
         plan_locked = true;
         emit(json!({"type": "plan", "plan": p}));
+        push_ledger(&mut session, json!({"type": "plan", "plan": p}));
         plan = Some(p);
     }
 
@@ -1177,6 +1317,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
             let p = parse_plan(&pc.2);
             plan = Some(p.clone());
             emit(json!({"type": "plan", "plan": p}));
+            push_ledger(&mut session, json!({"type": "plan", "plan": p}));
             if p.get("trivial").and_then(|v| v.as_bool()) == Some(true) {
                 approved = true;
                 if opts.plan_only {
@@ -1195,6 +1336,10 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     Some(final_plan) => {
                         if final_plan != p {
                             emit(json!({"type": "plan", "plan": final_plan, "amended": true}));
+                            push_ledger(
+                                &mut session,
+                                json!({"type": "plan", "plan": final_plan, "amended": true}),
+                            );
                         }
                         persist_plan_file(&opts.project_root, &final_plan, None);
                         let mut r = base("plan_only", &session, &stats);
@@ -1218,6 +1363,10 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                 plan = Some(final_plan.clone());
                 if plan_amended {
                     emit(json!({"type": "plan", "plan": final_plan, "amended": true}));
+                    push_ledger(
+                        &mut session,
+                        json!({"type": "plan", "plan": final_plan, "amended": true}),
+                    );
                 }
             } else {
                 let mut r = base("denied", &session, &stats);
@@ -1360,12 +1509,15 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
             session.todos = Some(items.clone());
             persist_todos_file(&opts.project_root, &items);
             emit(json!({"type": "todo", "items": items}));
+            push_ledger(&mut session, json!({"type": "todo", "items": items}));
         }
     }
 
     /* ----------------------------- EXECUTE PHASE ---------------------------- */
-    let mut verified_upto = 0usize;
+    let mut verified_version: Option<String> = None;
     let mut verify_attempts = 0u32;
+    let mut review_clean_version: Option<String> = None;
+    let mut review_state: Option<String> = None;
     let mut review_attempts = 0u32;
     // (tool,args) -> (count, files_changed.len() at last call): repeated
     // identical calls with no file changes between them mean a stuck loop.
@@ -1421,80 +1573,172 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
 
         if calls.is_empty() {
             // Auto-verify: the model says it's done — check the repo still
-            // builds/tests. On failure, feed the output back and let it fix.
-            if session.files_changed.len() > verified_upto && verify_attempts < VERIFY_MAX_ATTEMPTS
-            {
+            // builds/tests. Verification is tied to a fingerprint of the changed
+            // files, so any later mutation — including another edit to the same
+            // file — makes the earlier pass stale.
+            if !session.files_changed.is_empty() {
                 if let Some(vcmd) = detect_verify_cmd(&opts.project_root) {
-                    verify_attempts += 1;
-                    emit(json!({"type": "status", "message": format!("Verifying ({vcmd})…")}));
-                    let vinput = json!({"command": vcmd});
-                    emit(json!({"type": "verify_start", "command": vcmd}));
-                    stats.tool_calls += 1;
-                    let (ok, output) = run_verify(&opts.project_root, &vcmd);
-                    emit(json!({
-                        "type": "verify_end",
-                        "command": vcmd,
-                        "ok": ok,
-                        "output": output,
-                    }));
-                    session
-                        .tool_calls
-                        .push(recorded("run_command", &vinput, !ok, false));
-                    persist(&mut session);
-                    verified_upto = session.files_changed.len();
-                    if !ok {
-                        session.messages.push(Message {
-                            role: "user".into(),
-                            content: vec![text_block(&format!(
-                                "Verification failed (`{vcmd}`). Output:\n```\n{output}\n```\nFix the failures, then verify again."
-                            ))],
-                        });
-                        persist(&mut session);
-                        continue;
-                    }
-                } else {
-                    verified_upto = session.files_changed.len();
-                }
-            }
-            // Blind review: a fresh context audits only the diff, once.
-            // Concrete findings get exactly one repair round.
-            if review_attempts < REVIEW_MAX_ATTEMPTS && !session.files_changed.is_empty() {
-                review_attempts += 1;
-                emit(json!({"type": "status", "message": "Reviewing changes…"}));
-                emit(json!({"type": "review_start"}));
-                match review_changes(
-                    opts.provider,
-                    &opts.model,
-                    &opts.project_root,
-                    &session.files_changed,
-                    &opts.aborted,
-                ) {
-                    Ok(text) => {
-                        let findings = text.trim();
-                        if findings.is_empty() || findings.starts_with("CLEAN") {
-                            emit(json!({"type": "review_end", "state": "clean"}));
-                            emit(json!({"type": "note", "text": "review: clean"}));
-                        } else {
-                            emit(
-                                json!({"type": "review_end", "state": "issues", "findings": findings}),
+                    let current_version = files_version(&opts.project_root, &session.files_changed);
+                    if verified_version.as_deref() != Some(current_version.as_str()) {
+                        if verify_attempts >= VERIFY_MAX_ATTEMPTS {
+                            finish_emit!(
+                                "incomplete",
+                                format!("Verification did not pass after {VERIFY_MAX_ATTEMPTS} attempts"),
+                                vec![("verificationState", json!("failed"))]
                             );
-                            emit(json!({"type": "note", "text": "review found issues — fixing…"}));
+                        }
+                        verify_attempts += 1;
+                        emit(json!({"type": "status", "message": format!("Verifying ({vcmd})…")}));
+                        let vinput = json!({"command": vcmd});
+                        emit(json!({"type": "verify_start", "command": vcmd}));
+                        stats.tool_calls += 1;
+                        let started = Instant::now();
+                        let (ok, raw_output) = run_verify(&opts.project_root, &vcmd);
+                        let ms = started.elapsed().as_millis() as u64;
+                        let output = redact_secrets(&raw_output);
+                        emit(json!({
+                            "type": "verify_end",
+                            "command": vcmd,
+                            "ok": ok,
+                            "output": output,
+                            "ms": ms,
+                        }));
+                        push_ledger(
+                            &mut session,
+                            json!({
+                                "type": "verify",
+                                "command": vcmd,
+                                "ok": ok,
+                                "output": output,
+                                "ms": ms,
+                            }),
+                        );
+                        session
+                            .tool_calls
+                            .push(recorded("run_command", &vinput, !ok, false));
+                        persist(&mut session);
+                        if ok {
+                            // Fingerprint after the check so files produced or
+                            // updated by the verification command itself are part
+                            // of the verified state.
+                            verified_version =
+                                Some(files_version(&opts.project_root, &session.files_changed));
+                        } else {
+                            if verify_attempts >= VERIFY_MAX_ATTEMPTS {
+                                finish_emit!(
+                                    "incomplete",
+                                    format!("Verification failed (`{vcmd}`) after {VERIFY_MAX_ATTEMPTS} attempts"),
+                                    vec![
+                                        ("verificationState", json!("failed")),
+                                        ("verificationOutput", json!(output)),
+                                    ]
+                                );
+                            }
                             session.messages.push(Message {
                                 role: "user".into(),
                                 content: vec![text_block(&format!(
-                                    "A blind review of your changes found these issues:\n{findings}\n\
-                                     Fix them. If a finding is wrong, briefly say why and move on."
+                                    "Verification failed (`{vcmd}`). Output:\n```\n{output}\n```\nFix the failures, then verify again."
                                 ))],
                             });
                             persist(&mut session);
                             continue;
                         }
                     }
-                    Err(e) => {
-                        emit(
-                            json!({"type": "review_end", "state": "skipped", "error": e.to_string()}),
+                }
+            }
+            // Blind review: a fresh context audits only the final diff. Findings
+            // get a bounded repair round, and the repaired diff is reviewed
+            // again; unresolved findings prevent a misleading "completed" state.
+            if !session.files_changed.is_empty() {
+                let current_version = files_version(&opts.project_root, &session.files_changed);
+                let gate_verification_state = if detect_verify_cmd(&opts.project_root).is_none() {
+                    "unavailable"
+                } else {
+                    "passed"
+                };
+                if review_clean_version.as_deref() != Some(current_version.as_str())
+                    && review_state.as_deref() != Some("skipped")
+                {
+                    if review_attempts >= REVIEW_MAX_ATTEMPTS {
+                        finish_emit!(
+                            "incomplete",
+                            "Blind-review findings remain unresolved",
+                            vec![
+                                ("verificationState", json!(gate_verification_state)),
+                                ("reviewState", json!("issues")),
+                            ]
                         );
-                        emit(json!({"type": "note", "text": format!("review skipped ({e})")}));
+                    }
+                    review_attempts += 1;
+                    emit(json!({"type": "status", "message": "Reviewing changes…"}));
+                    emit(json!({"type": "review_start"}));
+                    let started = Instant::now();
+                    match review_changes(
+                        opts.provider,
+                        &opts.model,
+                        &opts.project_root,
+                        &session.files_changed,
+                        &opts.aborted,
+                    ) {
+                        Ok(text) => {
+                            let ms = started.elapsed().as_millis() as u64;
+                            let findings = text.trim();
+                            if findings.is_empty() || findings.starts_with("CLEAN") {
+                                emit(json!({"type": "review_end", "state": "clean", "ms": ms}));
+                                push_ledger(
+                                    &mut session,
+                                    json!({"type": "review", "state": "clean", "ms": ms}),
+                                );
+                                review_clean_version =
+                                    Some(files_version(&opts.project_root, &session.files_changed));
+                                review_state = Some("clean".to_string());
+                                emit(json!({"type": "note", "text": "review: clean"}));
+                            } else {
+                                emit(
+                                    json!({"type": "review_end", "state": "issues", "findings": findings, "ms": ms}),
+                                );
+                                push_ledger(
+                                    &mut session,
+                                    json!({"type": "review", "state": "issues", "findings": findings, "ms": ms}),
+                                );
+                                review_state = Some("issues".to_string());
+                                if review_attempts >= REVIEW_MAX_ATTEMPTS {
+                                    finish_emit!(
+                                        "incomplete",
+                                        "Blind-review findings remain unresolved",
+                                        vec![
+                                            ("verificationState", json!(gate_verification_state)),
+                                            ("reviewState", json!("issues")),
+                                            ("reviewFindings", json!(findings)),
+                                        ]
+                                    );
+                                }
+                                emit(
+                                    json!({"type": "note", "text": "review found issues — fixing…"}),
+                                );
+                                session.messages.push(Message {
+                                    role: "user".into(),
+                                    content: vec![text_block(&format!(
+                                        "A blind review of your changes found these issues:\n{findings}\n\
+                                         Fix them. If a finding is wrong, briefly say why and move on."
+                                    ))],
+                                });
+                                persist(&mut session);
+                                continue;
+                            }
+                        }
+                        Err(e) => {
+                            let ms = started.elapsed().as_millis() as u64;
+                            emit(
+                                json!({"type": "review_end", "state": "skipped", "error": e.to_string(), "ms": ms}),
+                            );
+                            push_ledger(
+                                &mut session,
+                                json!({"type": "review", "state": "skipped", "error": e.to_string(), "ms": ms}),
+                            );
+                            review_state = Some("skipped".to_string());
+                            emit(json!({"type": "note", "text": format!("review skipped ({e})")}));
+                        }
                     }
                 }
             }
@@ -1571,6 +1815,33 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
             } else {
                 summary
             });
+            if !session.files_changed.is_empty() {
+                let current_version = files_version(&opts.project_root, &session.files_changed);
+                let verification_state = if detect_verify_cmd(&opts.project_root).is_none() {
+                    "unavailable"
+                } else if verified_version.as_deref() == Some(current_version.as_str()) {
+                    "passed"
+                } else {
+                    "unverified"
+                };
+                let review_state_value = review_state.as_deref().unwrap_or("unreviewed");
+                let review_terminal = matches!(review_state_value, "clean" | "skipped");
+                if (verification_state == "unverified") || !review_terminal {
+                    finish_emit!(
+                        "incomplete",
+                        "Files changed after the final quality gates ran",
+                        vec![
+                            ("verificationState", json!(verification_state)),
+                            ("reviewState", json!(review_state_value)),
+                        ]
+                    );
+                }
+                r["verificationState"] = json!(verification_state);
+                r["reviewState"] = json!(review_state_value);
+            } else {
+                r["verificationState"] = json!("not_required");
+                r["reviewState"] = json!("not_required");
+            }
             if let Some(ds) = git_diff_stat(&opts.project_root) {
                 r["diffStat"] = json!(ds);
             }
@@ -1638,6 +1909,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                             persist_plan_file(&opts.project_root, p, Some(&items));
                         }
                         emit(json!({"type": "todo", "items": items}));
+                        push_ledger(&mut session, json!({"type": "todo", "items": items}));
                         results.push(tool_result_block(id, &render_todos(&items), false));
                     }
                     Err(e) => {
@@ -1687,6 +1959,10 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                         take_checkpoint(&opts.project_root, &[path.to_string()], &session.id)
                     {
                         emit(json!({"type": "checkpoint", "seq": seq, "paths": paths}));
+                        push_ledger(
+                            &mut session,
+                            json!({"type": "checkpoint", "seq": seq, "paths": paths}),
+                        );
                     }
                 }
             }
@@ -1706,7 +1982,9 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                 if let (Some(mt), Some(&cached)) = (read_mtime, read_cache.get(&read_key)) {
                     if cached == mt {
                         session.tool_calls.push(recorded(name, input, false, false));
-                        emit(json!({"type": "tool_start", "tool": name, "input": input}));
+                        emit(
+                            json!({"type": "tool_start", "tool": name, "input": input, "phase": tool_phase(name, input)}),
+                        );
                         emit(
                             json!({"type": "tool_end", "tool": name, "result": {"content": "unchanged since earlier read", "cached": true}}),
                         );
@@ -1719,19 +1997,25 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                     }
                 }
             }
-            emit(json!({"type": "tool_start", "tool": name, "input": input}));
+            emit(
+                json!({"type": "tool_start", "tool": name, "input": input, "phase": tool_phase(name, input)}),
+            );
+            let pre_tool_files_version = files_version(&ctx.root, &session.files_changed);
             let raw = exec_streaming(tool, name, input, &ctx, emit);
             let result = ToolResult {
                 content: redact_secrets(&raw.content),
                 ..raw
             };
+            let mut manual_verify_passed = false;
             if name == "run_command" {
                 if let Some(c) = input.get("command").and_then(|v| v.as_str()) {
                     session.commands.push(c.to_string());
                     if !result.is_error
                         && detect_verify_cmd(&opts.project_root).as_deref() == Some(c.trim())
                     {
-                        verified_upto = session.files_changed.len();
+                        manual_verify_passed = true;
+                        verified_version =
+                            Some(files_version(&opts.project_root, &session.files_changed));
                     }
                 }
             }
@@ -1739,6 +2023,35 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
                 if !session.files_changed.contains(cf) {
                     session.files_changed.push(cf.clone());
                 }
+            }
+            if CHECKPOINTED_TOOLS.contains(&name.as_str()) && !result.is_error {
+                if verified_version.is_some() {
+                    verified_version = None;
+                    emit(json!({"type": "verify_invalidated"}));
+                    push_ledger(&mut session, json!({"type": "verify_invalidated"}));
+                }
+                if review_state.as_deref() == Some("clean") {
+                    emit(json!({"type": "review_invalidated"}));
+                    push_ledger(&mut session, json!({"type": "review_invalidated"}));
+                }
+                review_clean_version = None;
+                review_state = None;
+            }
+            if name == "run_command"
+                && !manual_verify_passed
+                && pre_tool_files_version != files_version(&ctx.root, &session.files_changed)
+            {
+                if verified_version.is_some() {
+                    verified_version = None;
+                    emit(json!({"type": "verify_invalidated"}));
+                    push_ledger(&mut session, json!({"type": "verify_invalidated"}));
+                }
+                if review_state.as_deref() == Some("clean") {
+                    emit(json!({"type": "review_invalidated"}));
+                    push_ledger(&mut session, json!({"type": "review_invalidated"}));
+                }
+                review_clean_version = None;
+                review_state = None;
             }
             if name == "read_file" && !result.is_error {
                 if let Some(mt) = read_mtime {
@@ -1838,6 +2151,31 @@ mod tests {
             Some("cargo test")
         );
         fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn files_version_changes_when_the_same_file_is_edited() {
+        let dir = std::env::temp_dir().join(format!("dxxp-file-version-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let root = dir.to_str().unwrap();
+        fs::write(dir.join("out.txt"), "first").unwrap();
+        let files = vec!["out.txt".to_string()];
+        let first = files_version(root, &files);
+        fs::write(dir.join("out.txt"), "second").unwrap();
+        let second = files_version(root, &files);
+        assert_ne!(first, second);
+        fs::write(dir.join("out.txt"), "second").unwrap();
+        assert_eq!(second, files_version(root, &files));
+        fs::remove_file(dir.join("out.txt")).unwrap();
+        assert_ne!(second, files_version(root, &files));
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn verify_commandish_uses_full_command_not_display_truncation() {
+        let long = format!("{} npm test --integration", "echo setup && ".repeat(20));
+        assert!(verify_commandish(&long));
+        assert!(!verify_commandish("echo production deploy"));
     }
 
     #[test]

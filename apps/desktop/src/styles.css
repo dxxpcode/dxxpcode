@@ -7564,3 +7564,13 @@ html[data-theme="dark"] .mention-chip {
   background: rgb(255 255 255 / 0.105);
   color: rgb(255 255 255 / 0.82);
 }
+
+.quality-gate.stale {
+  opacity: 0.68;
+}
+.quality-gate.stale .quality-state {
+  color: #b25000;
+}
+.run-progress.unfinished .progress-meter > span {
+  background: #ff9f0a;
+}

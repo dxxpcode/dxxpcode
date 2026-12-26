@@ -114,6 +114,10 @@ pub struct SessionRecord {
     pub commands: Vec<String>,
     #[serde(default)]
     pub todos: Option<Vec<Value>>,
+    /// Compact structured run events (plan/progress/quality gates/completion)
+    /// that cannot be reconstructed faithfully from model messages alone.
+    #[serde(default, rename = "runLedger")]
+    pub run_ledger: Vec<Value>,
     #[serde(default)]
     pub result: Option<String>,
     /// "code" (default) or "chat" — restored on resume.

@@ -35,7 +35,7 @@ export type Item =
   | { k: "user"; text: string }
   | { k: "text"; text: string; interrupted?: boolean }
   | { k: "think"; text: string; live?: boolean; startedAt?: number; ms?: number }
-  | { k: "tool"; tool: string; arg: string; out?: string; isError?: boolean; diff?: string; pending: boolean; startedAt?: number; think?: { text: string; ms?: number } }
+  | { k: "tool"; tool: string; arg: string; phase?: string; out?: string; isError?: boolean; diff?: string; pending: boolean; startedAt?: number; think?: { text: string; ms?: number } }
   | { k: "plan"; plan: Plan }
   // Plan-only runs leave a saved plan behind that "Build" executes.
   | { k: "build" }
@@ -46,9 +46,9 @@ export type Item =
   | { k: "error"; text: string; hint?: string; detail?: string; code?: string }
   | { k: "denied"; tool: string; reason: string }
   | { k: "checkpoint"; seq: number; paths: string[] }
-  | { k: "verify"; command: string; pending: boolean; ok?: boolean; output?: string; startedAt?: number; ms?: number }
-  | { k: "review"; pending: boolean; state?: "clean" | "issues" | "skipped"; findings?: string; error?: string; startedAt?: number; ms?: number }
-  | { k: "done"; status: string; summary: string; filesChanged: string[]; secs?: number; tokens?: number }
+  | { k: "verify"; command: string; pending: boolean; ok?: boolean; stale?: boolean; output?: string; startedAt?: number; ms?: number }
+  | { k: "review"; pending: boolean; state?: "clean" | "issues" | "skipped"; stale?: boolean; findings?: string; error?: string; startedAt?: number; ms?: number }
+  | { k: "done"; status: string; summary: string; filesChanged: string[]; secs?: number; tokens?: number; toolCalls?: number; verificationState?: string; reviewState?: string }
   | { k: "table"; title: string; rows: [string, string][] }
   | { k: "markdown"; title: string; text: string }
   | { k: "diffcard"; title: string; diff: string }
