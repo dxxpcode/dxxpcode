@@ -7849,13 +7849,11 @@ html[data-theme="dark"] .mention-chip {
   line-height: 1.25;
 }
 .rail-sessmeta.running {
-  color: var(--system-blue);
+  color: var(--rail-secondary);
 }
-.rail-sessmeta.warn {
-  color: #a05a00;
-}
+.rail-sessmeta.warn,
 .rail-sessmeta.bad {
-  color: #c3261f;
+  color: var(--rail-secondary);
 }
 .rail-time {
   display: none;
@@ -8010,14 +8008,10 @@ html[data-theme="dark"] .rail-workspace-open {
 html[data-theme="dark"] .rail-sessrow[data-active] {
   color: rgb(255 255 255 / 0.94);
 }
-html[data-theme="dark"] .rail-sessmeta.running {
-  color: #4da3ff;
-}
-html[data-theme="dark"] .rail-sessmeta.warn {
-  color: #ffb340;
-}
+html[data-theme="dark"] .rail-sessmeta.running,
+html[data-theme="dark"] .rail-sessmeta.warn,
 html[data-theme="dark"] .rail-sessmeta.bad {
-  color: #ff6961;
+  color: var(--rail-secondary);
 }
 html[data-theme="dark"] .rail-menu {
   border-color: rgb(255 255 255 / 0.11);
@@ -8090,4 +8084,12 @@ html[data-theme="dark"] .rail-sessicon.warn,
 html[data-theme="dark"] .rail-sessicon.bad,
 html[data-theme="dark"] .rail-sessicon.rail-live {
   color: rgb(255 255 255 / 0.54);
+}
+
+.rail-sessmeta.running,
+.rail-sessmeta.warn,
+.rail-sessmeta.bad,
+.rail-phase.running,
+.rail-phase.failed {
+  color: var(--rail-secondary);
 }
