@@ -7690,15 +7690,13 @@ html[data-theme="dark"] .mention-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: rgb(18 26 26 / 0.50);
+  background: rgb(18 26 26 / 0.045);
 }
-.rail-inbox-item.warn .rail-inbox-icon {
-  color: #a05a00;
-  background: rgb(255 159 10 / 0.13);
-}
+.rail-inbox-item.warn .rail-inbox-icon,
 .rail-inbox-item.bad .rail-inbox-icon {
-  color: #c3261f;
-  background: rgb(255 69 58 / 0.12);
+  color: rgb(18 26 26 / 0.50);
+  background: rgb(18 26 26 / 0.045);
 }
 .rail-inbox-copy {
   gap: 0;
@@ -7758,7 +7756,7 @@ html[data-theme="dark"] .mention-chip {
   width: 20px;
   height: 20px;
   background: transparent;
-  color: var(--system-blue);
+  color: rgb(18 26 26 / 0.48);
 }
 .rail-workspace-icon svg {
   width: 15px;
@@ -7987,13 +7985,14 @@ html[data-theme="dark"] .rail-searchfield input::placeholder {
 html[data-theme="dark"] .rail-inbox-title {
   color: rgb(255 255 255 / 0.82);
 }
-html[data-theme="dark"] .rail-inbox-item.warn .rail-inbox-icon {
-  color: #ffb340;
-  background: rgb(255 159 10 / 0.15);
-}
+html[data-theme="dark"] .rail-inbox-icon,
+html[data-theme="dark"] .rail-inbox-item.warn .rail-inbox-icon,
 html[data-theme="dark"] .rail-inbox-item.bad .rail-inbox-icon {
-  color: #ff6961;
-  background: rgb(255 69 58 / 0.15);
+  color: rgb(255 255 255 / 0.54);
+  background: rgb(255 255 255 / 0.065);
+}
+html[data-theme="dark"] .rail-workspace-icon {
+  color: rgb(255 255 255 / 0.52);
 }
 html[data-theme="dark"] .rail-workspace-main,
 html[data-theme="dark"] .rail-sessrow,
@@ -8071,29 +8070,24 @@ html[data-theme="dark"] .rail-attn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--system-blue);
+  color: rgb(18 26 26 / 0.48);
 }
 .rail-sessicon svg {
   width: 13px;
   height: 13px;
   stroke-width: 1.8;
 }
-.rail-sessicon.warn {
-  color: #c56a00;
-}
-.rail-sessicon.bad {
-  color: #d72d25;
+.rail-sessicon.warn,
+.rail-sessicon.bad,
+.rail-sessicon.rail-live {
+  color: rgb(18 26 26 / 0.48);
 }
 .rail-sessicon.rail-live {
-  color: var(--system-blue);
   animation: railpulse 1.4s var(--ease) infinite;
 }
-html[data-theme="dark"] .rail-sessicon {
-  color: #4da3ff;
-}
-html[data-theme="dark"] .rail-sessicon.warn {
-  color: #ffb340;
-}
-html[data-theme="dark"] .rail-sessicon.bad {
-  color: #ff6961;
+html[data-theme="dark"] .rail-sessicon,
+html[data-theme="dark"] .rail-sessicon.warn,
+html[data-theme="dark"] .rail-sessicon.bad,
+html[data-theme="dark"] .rail-sessicon.rail-live {
+  color: rgb(255 255 255 / 0.54);
 }
