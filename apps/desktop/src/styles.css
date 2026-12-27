@@ -8214,3 +8214,158 @@ html[data-theme="dark"] .reply .text pre {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* Calm review-inspector refinement: a quieter inspector plane with documentary diffs. */
+.app .review-pane:not(.review-focused) {
+  border-left-color: rgb(31 32 32 / 0.045);
+  background: linear-gradient(180deg, rgb(248 248 247 / 0.93), rgb(244 244 242 / 0.90));
+}
+.review-pane .agent-review,
+.review-pane .xcode-file {
+  background: rgb(255 255 255 / 0.46);
+  box-shadow: inset 0 0 0 1px rgb(31 32 32 / 0.038);
+}
+.review-pane .xcode-file {
+  border-radius: 10px;
+}
+.review-pane .xcode-file-icon,
+.review-fileitem .xcode-file-icon,
+.review-focus-filehead > .xcode-file-icon {
+  background: transparent;
+  color: rgb(18 22 22 / 0.50);
+}
+.xcode-meterbar {
+  background: rgb(255 69 58 / 0.28);
+}
+.xcode-meterbar i {
+  background: rgb(48 209 88 / 0.42);
+}
+.xcode-diff-scroll {
+  background: transparent;
+}
+.xcode-hunk-head {
+  background: rgb(0 0 0 / 0.012);
+}
+.xcode-row.add {
+  background: rgb(52 199 89 / 0.030);
+  box-shadow: inset 1.5px 0 0 rgb(52 199 89 / 0.42);
+}
+.xcode-row.del {
+  background: rgb(255 59 48 / 0.027);
+  box-shadow: inset 1.5px 0 0 rgb(255 59 48 / 0.38);
+}
+.xcode-word.add {
+  background: rgb(52 199 89 / 0.105);
+  box-shadow: inset 0 -1px 0 rgb(52 199 89 / 0.24);
+}
+.xcode-word.del {
+  background: rgb(255 59 48 / 0.095);
+  box-shadow: inset 0 -1px 0 rgb(255 59 48 / 0.22);
+}
+.xcode-change-rail {
+  background: rgb(0 0 0 / 0.020);
+}
+.xcode-change-rail i {
+  background: rgb(18 22 22 / 0.24);
+}
+.xcode-navbtns button,
+.review-focus-controls > button {
+  background: transparent;
+}
+.xcode-navbtns button:hover:not(:disabled),
+.review-focus-controls > button:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.040);
+}
+.review-focused-top em {
+  color: rgb(18 22 22 / 0.48);
+}
+.review-widecard,
+.review-summarycard {
+  background: rgb(255 255 255 / 0.54);
+  box-shadow: inset 0 0 0 1px rgb(31 32 32 / 0.038), 0 6px 22px rgb(0 0 0 / 0.026);
+}
+.review-focus-decisions {
+  background: rgb(250 250 250 / 0.86);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.085), inset 0 0 0 1px rgb(31 32 32 / 0.045);
+}
+html[data-theme="dark"] .app .review-pane:not(.review-focused) {
+  border-left-color: rgb(255 255 255 / 0.055);
+  background: linear-gradient(180deg, rgb(32 32 35 / 0.94), rgb(30 30 33 / 0.92));
+}
+html[data-theme="dark"] .review-pane .agent-review,
+html[data-theme="dark"] .review-pane .xcode-file {
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.042);
+}
+html[data-theme="dark"] .review-pane .xcode-file-icon,
+html[data-theme="dark"] .review-fileitem .xcode-file-icon,
+html[data-theme="dark"] .review-focus-filehead > .xcode-file-icon {
+  background: transparent;
+  color: rgb(255 255 255 / 0.50);
+}
+html[data-theme="dark"] .xcode-meterbar {
+  background: rgb(255 69 58 / 0.30);
+}
+html[data-theme="dark"] .xcode-meterbar i {
+  background: rgb(48 209 88 / 0.44);
+}
+html[data-theme="dark"] .xcode-diff-scroll {
+  background: transparent;
+}
+html[data-theme="dark"] .xcode-hunk-head {
+  background: rgb(255 255 255 / 0.018);
+}
+html[data-theme="dark"] .xcode-row.add {
+  background: rgb(48 209 88 / 0.042);
+  box-shadow: inset 1.5px 0 0 rgb(48 209 88 / 0.44);
+}
+html[data-theme="dark"] .xcode-row.del {
+  background: rgb(255 69 58 / 0.038);
+  box-shadow: inset 1.5px 0 0 rgb(255 69 58 / 0.40);
+}
+html[data-theme="dark"] .xcode-word.add {
+  background: rgb(48 209 88 / 0.12);
+}
+html[data-theme="dark"] .xcode-word.del {
+  background: rgb(255 69 58 / 0.11);
+}
+html[data-theme="dark"] .xcode-change-rail {
+  background: rgb(255 255 255 / 0.035);
+}
+html[data-theme="dark"] .xcode-change-rail i {
+  background: rgb(255 255 255 / 0.25);
+}
+html[data-theme="dark"] .xcode-navbtns button,
+html[data-theme="dark"] .review-focus-controls > button {
+  background: transparent;
+}
+html[data-theme="dark"] .xcode-navbtns button:hover:not(:disabled),
+html[data-theme="dark"] .review-focus-controls > button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.060);
+}
+html[data-theme="dark"] .review-focused-top em {
+  color: rgb(255 255 255 / 0.48);
+}
+html[data-theme="dark"] .review-widecard,
+html[data-theme="dark"] .review-summarycard {
+  background: rgb(255 255 255 / 0.044);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.042), 0 8px 26px rgb(0 0 0 / 0.10);
+}
+html[data-theme="dark"] .review-focus-decisions {
+  background: rgb(38 38 41 / 0.88);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.052);
+}
+
+/* Keep focused-review entry discoverable while destructive/per-file decisions appear on intent. */
+.xcode-file-actions {
+  opacity: 1;
+}
+.xcode-file-actions button {
+  opacity: 0;
+  transition: opacity 120ms var(--ease);
+}
+.xcode-file-actions button:first-child,
+.xcode-file:hover .xcode-file-actions button,
+.xcode-file:focus-within .xcode-file-actions button {
+  opacity: 1;
+}
