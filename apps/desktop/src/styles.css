@@ -34,6 +34,46 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --duration-fast: 120ms;
   --duration: 180ms;
+  --mac-text-primary: rgb(18 24 24 / 0.88);
+  --mac-text-body: rgb(18 24 24 / 0.78);
+  --mac-text-secondary: rgb(18 24 24 / 0.58);
+  --mac-text-muted: rgb(18 24 24 / 0.52);
+  --mac-text-tertiary: rgb(18 24 24 / 0.44);
+  --mac-text-quaternary: rgb(18 24 24 / 0.34);
+  --mac-hairline: rgb(31 40 40 / 0.040);
+  --mac-hairline-strong: rgb(31 40 40 / 0.060);
+  --mac-control-fill: rgb(18 24 24 / 0.050);
+  --mac-control-hover: rgb(18 24 24 / 0.042);
+  --mac-progress-neutral: rgb(18 24 24 / 0.56);
+  --mac-track: rgb(18 24 24 / 0.075);
+  --mac-step-dot: rgb(18 24 24 / 0.22);
+  --mac-focus-halo: rgb(18 24 24 / 0.055);
+  --mac-success: #248a3d;
+  --mac-danger: #d70015;
+  --mac-success-fill: rgb(48 169 85 / 0.12);
+  --mac-danger-fill: rgb(215 0 21 / 0.10);
+  --mac-surface-activity: rgb(255 255 255 / 0.29);
+  --mac-surface-hover: rgb(255 255 255 / 0.18);
+  --mac-surface-subtle: rgb(255 255 255 / 0.22);
+  --mac-surface-card: rgb(255 255 255 / 0.46);
+  --mac-review-panel-bg: rgb(255 255 255 / 0.54);
+  --mac-inspector-bg: linear-gradient(180deg, rgb(248 248 247 / 0.93), rgb(244 244 242 / 0.90));
+  --mac-review-subtle-fill: rgb(18 24 24 / 0.012);
+  --mac-diff-add-fill: rgb(52 199 89 / 0.030);
+  --mac-diff-add-line: rgb(52 199 89 / 0.42);
+  --mac-diff-add-word: rgb(52 199 89 / 0.105);
+  --mac-diff-add-word-line: rgb(52 199 89 / 0.24);
+  --mac-diff-del-fill: rgb(255 59 48 / 0.027);
+  --mac-diff-del-line: rgb(255 59 48 / 0.38);
+  --mac-diff-del-word: rgb(255 59 48 / 0.095);
+  --mac-diff-del-word-line: rgb(255 59 48 / 0.22);
+  --mac-meter-add: rgb(48 209 88 / 0.42);
+  --mac-meter-del: rgb(255 69 58 / 0.28);
+  --mac-change-rail: rgb(18 24 24 / 0.020);
+  --mac-change-tick: rgb(18 24 24 / 0.24);
+  --mac-review-card-shadow: 0 6px 22px rgb(0 0 0 / 0.026);
+  --mac-decision-bg: rgb(250 250 250 / 0.86);
+  --mac-decision-shadow: 0 8px 24px rgb(0 0 0 / 0.085);
   font-size: 14px;
 }
 
@@ -1875,6 +1915,46 @@ html[data-theme="dark"] {
   --focus: #b5b5bf;
   --overlay: rgb(0 0 0 / 0.64);
   --selection: rgb(255 255 255 / 0.2);
+  --mac-text-primary: rgb(255 255 255 / 0.88);
+  --mac-text-body: rgb(255 255 255 / 0.78);
+  --mac-text-secondary: rgb(255 255 255 / 0.58);
+  --mac-text-muted: rgb(255 255 255 / 0.52);
+  --mac-text-tertiary: rgb(255 255 255 / 0.44);
+  --mac-text-quaternary: rgb(255 255 255 / 0.34);
+  --mac-hairline: rgb(255 255 255 / 0.045);
+  --mac-hairline-strong: rgb(255 255 255 / 0.070);
+  --mac-control-fill: rgb(255 255 255 / 0.060);
+  --mac-control-hover: rgb(255 255 255 / 0.060);
+  --mac-progress-neutral: rgb(255 255 255 / 0.62);
+  --mac-track: rgb(255 255 255 / 0.10);
+  --mac-step-dot: rgb(255 255 255 / 0.24);
+  --mac-focus-halo: rgb(255 255 255 / 0.07);
+  --mac-success: #30d158;
+  --mac-danger: #ff6961;
+  --mac-success-fill: rgb(48 209 88 / 0.14);
+  --mac-danger-fill: rgb(255 105 97 / 0.13);
+  --mac-surface-activity: rgb(255 255 255 / 0.048);
+  --mac-surface-hover: rgb(255 255 255 / 0.045);
+  --mac-surface-subtle: rgb(255 255 255 / 0.034);
+  --mac-surface-card: rgb(255 255 255 / 0.045);
+  --mac-review-panel-bg: rgb(255 255 255 / 0.044);
+  --mac-inspector-bg: linear-gradient(180deg, rgb(32 32 35 / 0.94), rgb(30 30 33 / 0.92));
+  --mac-review-subtle-fill: rgb(255 255 255 / 0.018);
+  --mac-diff-add-fill: rgb(48 209 88 / 0.042);
+  --mac-diff-add-line: rgb(48 209 88 / 0.44);
+  --mac-diff-add-word: rgb(48 209 88 / 0.12);
+  --mac-diff-add-word-line: rgb(48 209 88 / 0.24);
+  --mac-diff-del-fill: rgb(255 69 58 / 0.038);
+  --mac-diff-del-line: rgb(255 69 58 / 0.40);
+  --mac-diff-del-word: rgb(255 69 58 / 0.11);
+  --mac-diff-del-word-line: rgb(255 69 58 / 0.22);
+  --mac-meter-add: rgb(48 209 88 / 0.44);
+  --mac-meter-del: rgb(255 69 58 / 0.30);
+  --mac-change-rail: rgb(255 255 255 / 0.035);
+  --mac-change-tick: rgb(255 255 255 / 0.25);
+  --mac-review-card-shadow: 0 8px 26px rgb(0 0 0 / 0.10);
+  --mac-decision-bg: rgb(38 38 41 / 0.88);
+  --mac-decision-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -7134,9 +7214,9 @@ html[data-theme="dark"] .settings-link-row svg {
   max-width: 640px;
   overflow: hidden;
   border-radius: 12px;
-  background: rgb(255 255 255 / 0.29);
-  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.040);
-  color: rgb(18 26 26 / 0.78);
+  background: var(--mac-surface-activity);
+  box-shadow: inset 0 0 0 1px var(--mac-hairline);
+  color: var(--mac-text-body);
   animation: agent-row-in 180ms var(--ease);
 }
 .phase-summary,
@@ -7157,7 +7237,7 @@ html[data-theme="dark"] .settings-link-row svg {
 }
 .phase-summary:hover,
 .progress-summary:hover {
-  background: rgb(255 255 255 / 0.18);
+  background: var(--mac-surface-hover);
 }
 .phase-icon,
 .progress-icon,
@@ -7169,17 +7249,17 @@ html[data-theme="dark"] .settings-link-row svg {
   place-items: center;
   border-radius: 0;
   background: transparent;
-  color: rgb(18 26 26 / 0.50);
+  color: var(--mac-text-muted);
 }
 .phase-verify.running .phase-icon,
 .quality-gate.running .quality-icon {
   background: transparent;
-  color: rgb(18 26 26 / 0.56);
+  color: var(--mac-text-secondary);
 }
 .phase-title,
 .quality-title {
   flex: 0 0 auto;
-  color: rgb(18 26 26 / 0.78);
+  color: var(--mac-text-body);
   font-weight: 560;
   letter-spacing: -0.003em;
 }
@@ -7189,7 +7269,7 @@ html[data-theme="dark"] .settings-link-row svg {
   min-width: 0;
   flex: 1 1 auto;
   overflow: hidden;
-  color: rgb(18 26 26 / 0.46);
+  color: var(--mac-text-tertiary);
   font-size: 11.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7203,30 +7283,30 @@ html[data-theme="dark"] .settings-link-row svg {
 .quality-time,
 .progress-count {
   flex: 0 0 auto;
-  color: rgb(18 26 26 / 0.43);
+  color: var(--mac-text-tertiary);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .phase-state.error,
 .quality-gate.failed .quality-state,
 .quality-gate.issues .quality-state {
-  color: #d70015;
+  color: var(--mac-danger);
 }
 .phase-state.passed,
 .quality-gate.passed .quality-state,
 .quality-gate.clean .quality-state {
-  color: #248a3d;
+  color: var(--mac-success);
 }
 .phase-chevron {
   flex: 0 0 auto;
-  color: rgb(18 26 26 / 0.32);
+  color: var(--mac-text-quaternary);
   transition: transform 150ms var(--ease);
 }
 .phase-chevron.open {
   transform: rotate(180deg);
 }
 .phase-tools {
-  border-top: 1px solid rgb(31 52 52 / 0.045);
+  border-top: 1px solid var(--mac-hairline);
   padding: 1px 0;
 }
 .phase-tools .tool {
@@ -7237,7 +7317,7 @@ html[data-theme="dark"] .settings-link-row svg {
   animation: none;
 }
 .phase-tools .tool + .tool {
-  border-top: 1px solid rgb(31 52 52 / 0.035);
+  border-top: 1px solid var(--mac-hairline);
 }
 .phase-tools .tool .head {
   min-height: 20px;
@@ -7245,24 +7325,24 @@ html[data-theme="dark"] .settings-link-row svg {
 }
 .phase-tools .tool .tsym {
   width: 10px;
-  color: #30a955;
+  color: var(--mac-success);
   font-size: 9px;
   font-weight: 650;
 }
 .phase-tools .tool.err .tsym {
-  color: #d70015;
+  color: var(--mac-danger);
 }
 .phase-tools .tool.pending .tsym {
-  color: #007aff;
+  color: var(--mac-progress-neutral);
 }
 .phase-tools .tool .name {
-  color: rgb(18 26 26 / 0.74);
+  color: var(--mac-text-body);
   font-size: 12px;
   font-weight: 520;
 }
 .phase-tools .tool .arg {
   max-width: 280px;
-  color: rgb(18 26 26 / 0.45);
+  color: var(--mac-text-tertiary);
   font-size: 10.5px;
 }
 .phase-tools .tool details {
@@ -7273,21 +7353,21 @@ html[data-theme="dark"] .settings-link-row svg {
   display: none;
 }
 .phase-tools .tool summary {
-  color: rgb(18 26 26 / 0.43);
+  color: var(--mac-text-tertiary);
   font-size: 11px;
 }
 .run-progress {
   margin: 2px 0 8px;
 }
 .progress-count {
-  color: rgb(18 26 26 / 0.62);
+  color: var(--mac-text-secondary);
   font-weight: 560;
 }
 .progress-current {
   min-width: 0;
   flex: 1 1 auto;
   overflow: hidden;
-  color: rgb(18 26 26 / 0.66);
+  color: var(--mac-text-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -7297,25 +7377,25 @@ html[data-theme="dark"] .settings-link-row svg {
   flex: 0 0 54px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(18 26 26 / 0.075);
+  background: var(--mac-track);
 }
 .progress-meter > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(18 26 26 / 0.56);
+  background: var(--mac-progress-neutral);
   transition: width 180ms var(--ease);
 }
 .run-progress.complete .progress-meter > span {
-  background: #30a955;
+  background: var(--mac-success);
 }
 .progress-body {
   padding: 8px 12px 10px 35px;
-  border-top: 1px solid rgb(31 52 52 / 0.045);
+  border-top: 1px solid var(--mac-hairline);
 }
 .progress-intro {
   margin: 0 0 7px;
-  color: rgb(18 26 26 / 0.57);
+  color: var(--mac-text-secondary);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -7329,7 +7409,7 @@ html[data-theme="dark"] .settings-link-row svg {
   align-items: baseline;
   gap: 8px;
   padding: 2px 0;
-  color: rgb(18 26 26 / 0.66);
+  color: var(--mac-text-body);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -7338,7 +7418,7 @@ html[data-theme="dark"] .settings-link-row svg {
   width: 13px;
   flex: 0 0 13px;
   align-self: center;
-  color: #30a955;
+  color: var(--mac-success);
   font-size: 9px;
   text-align: center;
 }
@@ -7348,10 +7428,10 @@ html[data-theme="dark"] .settings-link-row svg {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: rgb(18 26 26 / 0.22);
+  background: var(--mac-step-dot);
 }
 .progress-step.done {
-  color: rgb(18 26 26 / 0.39);
+  color: var(--mac-text-tertiary);
 }
 .progress-step.done .progress-step-mark::before {
   content: "✓";
@@ -7361,11 +7441,11 @@ html[data-theme="dark"] .settings-link-row svg {
   font-weight: 700;
 }
 .progress-step.active {
-  color: rgb(18 26 26 / 0.82);
+  color: var(--mac-text-primary);
 }
 .progress-step.active .progress-step-mark::before {
-  background: rgb(18 26 26 / 0.58);
-  box-shadow: 0 0 0 3px rgb(18 26 26 / 0.055);
+  background: var(--mac-progress-neutral);
+  box-shadow: 0 0 0 3px var(--mac-focus-halo);
 }
 .quality-gate {
   margin: 6px 0;
@@ -7380,20 +7460,20 @@ html[data-theme="dark"] .settings-link-row svg {
 }
 .quality-gate.passed .quality-icon,
 .quality-gate.clean .quality-icon {
-  background: rgb(48 169 85 / 0.12);
-  color: #248a3d;
+  background: var(--mac-success-fill);
+  color: var(--mac-success);
 }
 .quality-gate.failed .quality-icon,
 .quality-gate.issues .quality-icon {
-  background: rgb(215 0 21 / 0.10);
-  color: #d70015;
+  background: var(--mac-danger-fill);
+  color: var(--mac-danger);
 }
 .quality-details {
-  border-top: 1px solid rgb(31 52 52 / 0.045);
+  border-top: 1px solid var(--mac-hairline);
 }
 .quality-details summary {
   padding: 5px 10px 5px 35px;
-  color: rgb(18 26 26 / 0.46);
+  color: var(--mac-text-tertiary);
   font-size: 11px;
   cursor: pointer;
 }
@@ -7402,7 +7482,7 @@ html[data-theme="dark"] .settings-link-row svg {
   margin: 0;
   padding: 2px 10px 10px 35px;
   overflow: auto;
-  color: rgb(18 26 26 / 0.62);
+  color: var(--mac-text-secondary);
   font-family: var(--font-mono);
   font-size: 10.5px;
   line-height: 1.5;
@@ -7414,9 +7494,9 @@ html[data-theme="dark"] .settings-link-row svg {
   margin: 2px 0 10px;
   overflow: hidden;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.22);
-  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.034);
-  color: rgb(18 26 26 / 0.78);
+  background: var(--mac-surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--mac-hairline);
+  color: var(--mac-text-body);
   animation: agent-row-in 180ms var(--ease);
 }
 .turn-ledger .run-ledger {
@@ -7435,146 +7515,21 @@ html[data-theme="dark"] .settings-link-row svg {
   animation: none;
 }
 .turn-ledger > * + * {
-  border-top: 1px solid rgb(31 52 52 / 0.040);
+  border-top: 1px solid var(--mac-hairline);
 }
 .turn-ledger .activity-phase + .activity-phase {
-  border-top: 1px solid rgb(31 52 52 / 0.036);
+  border-top: 1px solid var(--mac-hairline);
 }
 .turn-ledger .progress-body,
 .turn-ledger .phase-tools,
 .turn-ledger .quality-details {
-  border-top-color: rgb(31 52 52 / 0.036);
+  border-top-color: var(--mac-hairline);
 }
 .turn-ledger .worked {
   max-width: none;
   margin: 0;
   padding: 7px 10px 8px;
   animation: none;
-}
-html[data-theme="dark"] .turn-ledger {
-  background: rgb(255 255 255 / 0.034);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
-  color: rgb(255 255 255 / 0.78);
-}
-html[data-theme="dark"] .turn-ledger > * + *,
-html[data-theme="dark"] .turn-ledger .activity-phase + .activity-phase,
-html[data-theme="dark"] .turn-ledger .progress-body,
-html[data-theme="dark"] .turn-ledger .phase-tools,
-html[data-theme="dark"] .turn-ledger .quality-details {
-  border-top-color: rgb(255 255 255 / 0.045);
-}
-
-html[data-theme="dark"] .activity-phase,
-html[data-theme="dark"] .run-progress,
-html[data-theme="dark"] .quality-gate {
-  background: rgb(255 255 255 / 0.048);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.055);
-  color: rgb(255 255 255 / 0.78);
-}
-html[data-theme="dark"] .phase-summary:hover,
-html[data-theme="dark"] .progress-summary:hover {
-  background: rgb(255 255 255 / 0.045);
-}
-html[data-theme="dark"] .phase-icon,
-html[data-theme="dark"] .progress-icon,
-html[data-theme="dark"] .quality-icon {
-  background: transparent;
-  color: rgb(255 255 255 / 0.52);
-}
-html[data-theme="dark"] .phase-verify.running .phase-icon,
-html[data-theme="dark"] .quality-gate.running .quality-icon {
-  background: transparent;
-  color: rgb(255 255 255 / 0.58);
-}
-html[data-theme="dark"] .phase-title,
-html[data-theme="dark"] .quality-title {
-  color: rgb(255 255 255 / 0.78);
-}
-html[data-theme="dark"] .phase-meta,
-html[data-theme="dark"] .quality-subtitle,
-html[data-theme="dark"] .quality-command {
-  color: rgb(255 255 255 / 0.44);
-}
-html[data-theme="dark"] .phase-state,
-html[data-theme="dark"] .quality-state,
-html[data-theme="dark"] .quality-time,
-html[data-theme="dark"] .progress-count {
-  color: rgb(255 255 255 / 0.43);
-}
-html[data-theme="dark"] .phase-state.error,
-html[data-theme="dark"] .quality-gate.failed .quality-state,
-html[data-theme="dark"] .quality-gate.issues .quality-state {
-  color: #ff6961;
-}
-html[data-theme="dark"] .phase-state.passed,
-html[data-theme="dark"] .quality-gate.passed .quality-state,
-html[data-theme="dark"] .quality-gate.clean .quality-state {
-  color: #30d158;
-}
-html[data-theme="dark"] .phase-chevron {
-  color: rgb(255 255 255 / 0.32);
-}
-html[data-theme="dark"] .phase-tools,
-html[data-theme="dark"] .progress-body,
-html[data-theme="dark"] .quality-details {
-  border-top-color: rgb(255 255 255 / 0.052);
-}
-html[data-theme="dark"] .phase-tools .tool + .tool {
-  border-top-color: rgb(255 255 255 / 0.045);
-}
-html[data-theme="dark"] .phase-tools .tool .name {
-  color: rgb(255 255 255 / 0.74);
-}
-html[data-theme="dark"] .phase-tools .tool .arg,
-html[data-theme="dark"] .phase-tools .tool summary {
-  color: rgb(255 255 255 / 0.43);
-}
-html[data-theme="dark"] .progress-current {
-  color: rgb(255 255 255 / 0.66);
-}
-html[data-theme="dark"] .progress-meter {
-  background: rgb(255 255 255 / 0.10);
-}
-html[data-theme="dark"] .progress-meter > span {
-  background: rgb(255 255 255 / 0.62);
-}
-html[data-theme="dark"] .run-progress.complete .progress-meter > span {
-  background: #30d158;
-}
-html[data-theme="dark"] .progress-intro {
-  color: rgb(255 255 255 / 0.55);
-}
-html[data-theme="dark"] .progress-step {
-  color: rgb(255 255 255 / 0.65);
-}
-html[data-theme="dark"] .progress-step-mark::before {
-  background: rgb(255 255 255 / 0.24);
-}
-html[data-theme="dark"] .progress-step.done {
-  color: rgb(255 255 255 / 0.38);
-}
-html[data-theme="dark"] .progress-step.active {
-  color: rgb(255 255 255 / 0.84);
-}
-html[data-theme="dark"] .progress-step.active .progress-step-mark::before {
-  background: rgb(255 255 255 / 0.64);
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.07);
-}
-html[data-theme="dark"] .quality-gate.passed .quality-icon,
-html[data-theme="dark"] .quality-gate.clean .quality-icon {
-  background: rgb(48 209 88 / 0.14);
-  color: #30d158;
-}
-html[data-theme="dark"] .quality-gate.failed .quality-icon,
-html[data-theme="dark"] .quality-gate.issues .quality-icon {
-  background: rgb(255 105 97 / 0.13);
-  color: #ff6961;
-}
-html[data-theme="dark"] .quality-details summary {
-  color: rgb(255 255 255 / 0.44);
-}
-html[data-theme="dark"] .quality-details pre {
-  color: rgb(255 255 255 / 0.61);
 }
 @media (max-width: 720px) {
   .progress-meter {
@@ -7596,49 +7551,42 @@ html[data-theme="dark"] .quality-details pre {
 }
 .think-rate {
   margin-left: 4px;
-  color: rgb(18 26 26 / 0.36);
+  color: var(--mac-text-quaternary);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-}
-html[data-theme="dark"] .think-rate {
-  color: rgb(255 255 255 / 0.36);
 }
 .mention-chip {
   display: inline-block;
   margin: 0 1px;
   padding: 1px 5px 2px;
   border-radius: 6px;
-  background: rgb(18 26 26 / 0.065);
-  color: rgb(18 26 26 / 0.78);
+  background: var(--mac-control-fill);
+  color: var(--mac-text-body);
   font-family: var(--font-mono);
   font-size: 0.82em;
   line-height: 1.35;
   vertical-align: 0.5px;
-}
-html[data-theme="dark"] .mention-chip {
-  background: rgb(255 255 255 / 0.105);
-  color: rgb(255 255 255 / 0.82);
 }
 
 .quality-gate.stale {
   opacity: 0.68;
 }
 .quality-gate.stale .quality-state {
-  color: rgb(18 26 26 / 0.43);
+  color: var(--mac-text-tertiary);
 }
 .run-progress.unfinished .progress-meter > span {
-  background: rgb(18 26 26 / 0.56);
+  background: var(--mac-progress-neutral);
 }
 
 /* macOS source-list sidebar: one canonical navigation material and row system. */
 .rail {
-  --rail-separator: rgb(18 26 26 / 0.075);
-  --rail-label: rgb(18 26 26 / 0.44);
-  --rail-secondary: rgb(18 26 26 / 0.52);
-  --rail-hover: rgb(18 26 26 / 0.042);
+  --rail-separator: var(--mac-hairline-strong);
+  --rail-label: var(--mac-text-tertiary);
+  --rail-secondary: var(--mac-text-muted);
+  --rail-hover: var(--mac-control-hover);
   --rail-selected: color-mix(in srgb, var(--system-blue) 7%, rgb(18 26 26 / 0.060));
-  --rail-search-bg: rgb(18 26 26 / 0.050);
+  --rail-search-bg: var(--mac-control-fill);
   margin: 30px 0 30px 30px;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.32);
@@ -8041,12 +7989,7 @@ html[data-theme="dark"] .mention-chip {
 }
 
 html[data-theme="dark"] .rail {
-  --rail-separator: rgb(255 255 255 / 0.075);
-  --rail-label: rgb(255 255 255 / 0.41);
-  --rail-secondary: rgb(255 255 255 / 0.49);
-  --rail-hover: rgb(255 255 255 / 0.048);
   --rail-selected: color-mix(in srgb, #0a84ff 10%, rgb(255 255 255 / 0.085));
-  --rail-search-bg: rgb(255 255 255 / 0.065);
   border-color: rgb(255 255 255 / 0.12);
   border-right-color: var(--rail-separator);
   background: linear-gradient(180deg, rgb(41 42 46 / 0.84), rgb(32 33 37 / 0.76));
@@ -8196,15 +8139,8 @@ html[data-theme="dark"] .rail-strip-btn.attn {
 
 /* Calm-interface refinement: live state is communicated by position and wording, not blue emphasis. */
 .workspace-state.running {
-  color: rgb(18 22 22 / 0.50);
+  color: var(--mac-text-muted);
   font-weight: 400;
-}
-html[data-theme="dark"] .workspace-state.running {
-  color: rgb(255 255 255 / 0.52);
-  font-weight: 400;
-}
-html[data-theme="dark"] .quality-gate.stale .quality-state {
-  color: rgb(255 255 255 / 0.43);
 }
 
 /* Keep code samples documentary rather than elevated chrome, especially in dark mode. */
@@ -8217,13 +8153,13 @@ html[data-theme="dark"] .reply .text pre {
 
 /* Calm review-inspector refinement: a quieter inspector plane with documentary diffs. */
 .app .review-pane:not(.review-focused) {
-  border-left-color: rgb(31 32 32 / 0.045);
-  background: linear-gradient(180deg, rgb(248 248 247 / 0.93), rgb(244 244 242 / 0.90));
+  border-left-color: var(--mac-hairline);
+  background: var(--mac-inspector-bg);
 }
 .review-pane .agent-review,
 .review-pane .xcode-file {
-  background: rgb(255 255 255 / 0.46);
-  box-shadow: inset 0 0 0 1px rgb(31 32 32 / 0.038);
+  background: var(--mac-surface-card);
+  box-shadow: inset 0 0 0 1px var(--mac-hairline);
 }
 .review-pane .xcode-file {
   border-radius: 10px;
@@ -8232,41 +8168,41 @@ html[data-theme="dark"] .reply .text pre {
 .review-fileitem .xcode-file-icon,
 .review-focus-filehead > .xcode-file-icon {
   background: transparent;
-  color: rgb(18 22 22 / 0.50);
+  color: var(--mac-text-muted);
 }
 .xcode-meterbar {
-  background: rgb(255 69 58 / 0.28);
+  background: var(--mac-meter-del);
 }
 .xcode-meterbar i {
-  background: rgb(48 209 88 / 0.42);
+  background: var(--mac-meter-add);
 }
 .xcode-diff-scroll {
   background: transparent;
 }
 .xcode-hunk-head {
-  background: rgb(0 0 0 / 0.012);
+  background: var(--mac-review-subtle-fill);
 }
 .xcode-row.add {
-  background: rgb(52 199 89 / 0.030);
-  box-shadow: inset 1.5px 0 0 rgb(52 199 89 / 0.42);
+  background: var(--mac-diff-add-fill);
+  box-shadow: inset 1.5px 0 0 var(--mac-diff-add-line);
 }
 .xcode-row.del {
-  background: rgb(255 59 48 / 0.027);
-  box-shadow: inset 1.5px 0 0 rgb(255 59 48 / 0.38);
+  background: var(--mac-diff-del-fill);
+  box-shadow: inset 1.5px 0 0 var(--mac-diff-del-line);
 }
 .xcode-word.add {
-  background: rgb(52 199 89 / 0.105);
-  box-shadow: inset 0 -1px 0 rgb(52 199 89 / 0.24);
+  background: var(--mac-diff-add-word);
+  box-shadow: inset 0 -1px 0 var(--mac-diff-add-word-line);
 }
 .xcode-word.del {
-  background: rgb(255 59 48 / 0.095);
-  box-shadow: inset 0 -1px 0 rgb(255 59 48 / 0.22);
+  background: var(--mac-diff-del-word);
+  box-shadow: inset 0 -1px 0 var(--mac-diff-del-word-line);
 }
 .xcode-change-rail {
-  background: rgb(0 0 0 / 0.020);
+  background: var(--mac-change-rail);
 }
 .xcode-change-rail i {
-  background: rgb(18 22 22 / 0.24);
+  background: var(--mac-change-tick);
 }
 .xcode-navbtns button,
 .review-focus-controls > button {
@@ -8274,86 +8210,19 @@ html[data-theme="dark"] .reply .text pre {
 }
 .xcode-navbtns button:hover:not(:disabled),
 .review-focus-controls > button:hover:not(:disabled) {
-  background: rgb(0 0 0 / 0.040);
+  background: var(--mac-control-hover);
 }
 .review-focused-top em {
-  color: rgb(18 22 22 / 0.48);
+  color: var(--mac-text-tertiary);
 }
 .review-widecard,
 .review-summarycard {
-  background: rgb(255 255 255 / 0.54);
-  box-shadow: inset 0 0 0 1px rgb(31 32 32 / 0.038), 0 6px 22px rgb(0 0 0 / 0.026);
+  background: var(--mac-review-panel-bg);
+  box-shadow: inset 0 0 0 1px var(--mac-hairline), var(--mac-review-card-shadow);
 }
 .review-focus-decisions {
-  background: rgb(250 250 250 / 0.86);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.085), inset 0 0 0 1px rgb(31 32 32 / 0.045);
-}
-html[data-theme="dark"] .app .review-pane:not(.review-focused) {
-  border-left-color: rgb(255 255 255 / 0.055);
-  background: linear-gradient(180deg, rgb(32 32 35 / 0.94), rgb(30 30 33 / 0.92));
-}
-html[data-theme="dark"] .review-pane .agent-review,
-html[data-theme="dark"] .review-pane .xcode-file {
-  background: rgb(255 255 255 / 0.045);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.042);
-}
-html[data-theme="dark"] .review-pane .xcode-file-icon,
-html[data-theme="dark"] .review-fileitem .xcode-file-icon,
-html[data-theme="dark"] .review-focus-filehead > .xcode-file-icon {
-  background: transparent;
-  color: rgb(255 255 255 / 0.50);
-}
-html[data-theme="dark"] .xcode-meterbar {
-  background: rgb(255 69 58 / 0.30);
-}
-html[data-theme="dark"] .xcode-meterbar i {
-  background: rgb(48 209 88 / 0.44);
-}
-html[data-theme="dark"] .xcode-diff-scroll {
-  background: transparent;
-}
-html[data-theme="dark"] .xcode-hunk-head {
-  background: rgb(255 255 255 / 0.018);
-}
-html[data-theme="dark"] .xcode-row.add {
-  background: rgb(48 209 88 / 0.042);
-  box-shadow: inset 1.5px 0 0 rgb(48 209 88 / 0.44);
-}
-html[data-theme="dark"] .xcode-row.del {
-  background: rgb(255 69 58 / 0.038);
-  box-shadow: inset 1.5px 0 0 rgb(255 69 58 / 0.40);
-}
-html[data-theme="dark"] .xcode-word.add {
-  background: rgb(48 209 88 / 0.12);
-}
-html[data-theme="dark"] .xcode-word.del {
-  background: rgb(255 69 58 / 0.11);
-}
-html[data-theme="dark"] .xcode-change-rail {
-  background: rgb(255 255 255 / 0.035);
-}
-html[data-theme="dark"] .xcode-change-rail i {
-  background: rgb(255 255 255 / 0.25);
-}
-html[data-theme="dark"] .xcode-navbtns button,
-html[data-theme="dark"] .review-focus-controls > button {
-  background: transparent;
-}
-html[data-theme="dark"] .xcode-navbtns button:hover:not(:disabled),
-html[data-theme="dark"] .review-focus-controls > button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.060);
-}
-html[data-theme="dark"] .review-focused-top em {
-  color: rgb(255 255 255 / 0.48);
-}
-html[data-theme="dark"] .review-widecard,
-html[data-theme="dark"] .review-summarycard {
-  background: rgb(255 255 255 / 0.044);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.042), 0 8px 26px rgb(0 0 0 / 0.10);
-}
-html[data-theme="dark"] .review-focus-decisions {
-  background: rgb(38 38 41 / 0.88);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.052);
+  background: var(--mac-decision-bg);
+  box-shadow: var(--mac-decision-shadow), inset 0 0 0 1px var(--mac-hairline);
 }
 
 /* Keep focused-review entry discoverable while destructive/per-file decisions appear on intent. */
