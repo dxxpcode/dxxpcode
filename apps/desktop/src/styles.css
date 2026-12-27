@@ -7167,14 +7167,14 @@ html[data-theme="dark"] .settings-link-row svg {
   flex: 0 0 18px;
   display: grid;
   place-items: center;
-  border-radius: 5px;
-  background: rgb(18 26 26 / 0.055);
-  color: rgb(18 26 26 / 0.52);
+  border-radius: 0;
+  background: transparent;
+  color: rgb(18 26 26 / 0.50);
 }
 .phase-verify.running .phase-icon,
 .quality-gate.running .quality-icon {
-  background: rgb(0 122 255 / 0.12);
-  color: #007aff;
+  background: transparent;
+  color: rgb(18 26 26 / 0.56);
 }
 .phase-title,
 .quality-title {
@@ -7303,8 +7303,8 @@ html[data-theme="dark"] .settings-link-row svg {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #007aff;
-  transition: width 240ms var(--ease);
+  background: rgb(18 26 26 / 0.56);
+  transition: width 180ms var(--ease);
 }
 .run-progress.complete .progress-meter > span {
   background: #30a955;
@@ -7364,8 +7364,8 @@ html[data-theme="dark"] .settings-link-row svg {
   color: rgb(18 26 26 / 0.82);
 }
 .progress-step.active .progress-step-mark::before {
-  background: #007aff;
-  box-shadow: 0 0 0 3px rgb(0 122 255 / 0.12);
+  background: rgb(18 26 26 / 0.58);
+  box-shadow: 0 0 0 3px rgb(18 26 26 / 0.055);
 }
 .quality-gate {
   margin: 6px 0;
@@ -7408,6 +7408,62 @@ html[data-theme="dark"] .settings-link-row svg {
   line-height: 1.5;
   white-space: pre-wrap;
 }
+.turn-ledger {
+  width: 100%;
+  max-width: 640px;
+  margin: 2px 0 10px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(31 52 52 / 0.034);
+  color: rgb(18 26 26 / 0.78);
+  animation: agent-row-in 180ms var(--ease);
+}
+.turn-ledger .run-ledger {
+  max-width: none;
+  margin: 0;
+  gap: 0;
+}
+.turn-ledger .activity-phase,
+.turn-ledger .run-progress,
+.turn-ledger .quality-gate {
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.turn-ledger > * + * {
+  border-top: 1px solid rgb(31 52 52 / 0.040);
+}
+.turn-ledger .activity-phase + .activity-phase {
+  border-top: 1px solid rgb(31 52 52 / 0.036);
+}
+.turn-ledger .progress-body,
+.turn-ledger .phase-tools,
+.turn-ledger .quality-details {
+  border-top-color: rgb(31 52 52 / 0.036);
+}
+.turn-ledger .worked {
+  max-width: none;
+  margin: 0;
+  padding: 7px 10px 8px;
+  animation: none;
+}
+html[data-theme="dark"] .turn-ledger {
+  background: rgb(255 255 255 / 0.034);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.045);
+  color: rgb(255 255 255 / 0.78);
+}
+html[data-theme="dark"] .turn-ledger > * + *,
+html[data-theme="dark"] .turn-ledger .activity-phase + .activity-phase,
+html[data-theme="dark"] .turn-ledger .progress-body,
+html[data-theme="dark"] .turn-ledger .phase-tools,
+html[data-theme="dark"] .turn-ledger .quality-details {
+  border-top-color: rgb(255 255 255 / 0.045);
+}
+
 html[data-theme="dark"] .activity-phase,
 html[data-theme="dark"] .run-progress,
 html[data-theme="dark"] .quality-gate {
@@ -7422,13 +7478,13 @@ html[data-theme="dark"] .progress-summary:hover {
 html[data-theme="dark"] .phase-icon,
 html[data-theme="dark"] .progress-icon,
 html[data-theme="dark"] .quality-icon {
-  background: rgb(255 255 255 / 0.075);
+  background: transparent;
   color: rgb(255 255 255 / 0.52);
 }
 html[data-theme="dark"] .phase-verify.running .phase-icon,
 html[data-theme="dark"] .quality-gate.running .quality-icon {
-  background: rgb(10 132 255 / 0.18);
-  color: #0a84ff;
+  background: transparent;
+  color: rgb(255 255 255 / 0.58);
 }
 html[data-theme="dark"] .phase-title,
 html[data-theme="dark"] .quality-title {
@@ -7480,7 +7536,7 @@ html[data-theme="dark"] .progress-meter {
   background: rgb(255 255 255 / 0.10);
 }
 html[data-theme="dark"] .progress-meter > span {
-  background: #0a84ff;
+  background: rgb(255 255 255 / 0.62);
 }
 html[data-theme="dark"] .run-progress.complete .progress-meter > span {
   background: #30d158;
@@ -7501,8 +7557,8 @@ html[data-theme="dark"] .progress-step.active {
   color: rgb(255 255 255 / 0.84);
 }
 html[data-theme="dark"] .progress-step.active .progress-step-mark::before {
-  background: #0a84ff;
-  box-shadow: 0 0 0 3px rgb(10 132 255 / 0.16);
+  background: rgb(255 255 255 / 0.64);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.07);
 }
 html[data-theme="dark"] .quality-gate.passed .quality-icon,
 html[data-theme="dark"] .quality-gate.clean .quality-icon {
@@ -7569,10 +7625,10 @@ html[data-theme="dark"] .mention-chip {
   opacity: 0.68;
 }
 .quality-gate.stale .quality-state {
-  color: #b25000;
+  color: rgb(18 26 26 / 0.43);
 }
 .run-progress.unfinished .progress-meter > span {
-  background: #ff9f0a;
+  background: rgb(18 26 26 / 0.56);
 }
 
 /* macOS source-list sidebar: one canonical navigation material and row system. */
@@ -8115,7 +8171,7 @@ html[data-theme="dark"] .rail-attn {
   color: rgb(18 26 26 / 0.48);
 }
 .rail-sessicon.rail-live {
-  animation: railpulse 1.4s var(--ease) infinite;
+  animation: none;
 }
 html[data-theme="dark"] .rail-sessicon,
 html[data-theme="dark"] .rail-sessicon.warn,
@@ -8136,4 +8192,25 @@ html[data-theme="dark"] .rail-sessicon.rail-live {
 }
 html[data-theme="dark"] .rail-strip-btn.attn {
   color: rgb(255 255 255 / 0.57);
+}
+
+/* Calm-interface refinement: live state is communicated by position and wording, not blue emphasis. */
+.workspace-state.running {
+  color: rgb(18 22 22 / 0.50);
+  font-weight: 400;
+}
+html[data-theme="dark"] .workspace-state.running {
+  color: rgb(255 255 255 / 0.52);
+  font-weight: 400;
+}
+html[data-theme="dark"] .quality-gate.stale .quality-state {
+  color: rgb(255 255 255 / 0.43);
+}
+
+/* Keep code samples documentary rather than elevated chrome, especially in dark mode. */
+html[data-theme="dark"] .reply .text pre {
+  border-color: rgb(255 255 255 / 0.055);
+  background: rgb(255 255 255 / 0.038);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
