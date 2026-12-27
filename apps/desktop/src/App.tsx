@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, ChevronDown, ChevronRight, Folder, FolderOpen, SquareTerminal, ListEnd, GitBranch, PanelLeft, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
+import { Plus, Search, ChevronRight, Folder, FolderOpen, SquareTerminal, CircleAlert, CircleX, ListEnd, GitBranch, PanelLeft, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import type { MenuState, PromptState, ReadyInfo } from "./types";
@@ -998,7 +998,7 @@ export default function App() {
             </div>
             <div className="rail-workspace">
               <Button variant="ghost" className="rail-workspace-main" aria-expanded={projectExpanded} aria-controls="workspace-sessions" onClick={() => setProjectExpanded((v) => !v)}>
-                {projectExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                <ChevronRight size={12} className={`rail-chevron${projectExpanded ? " open" : ""}`} aria-hidden="true" />
                 <span className="rail-workspace-icon"><Folder size={13} /></span>
                 <span className="rail-workspace-copy">
                   <span className="rail-workspace-title truncate">{ready.project.name}</span>
@@ -1034,6 +1034,7 @@ export default function App() {
                 {group.map((s) => {
                   const current = s.id === sessionInfo.id;
                   const state = sessionState(s, current);
+                  const SessionIcon = state.kind === "warn" ? CircleAlert : state.kind === "bad" ? CircleX : SquareTerminal;
                   return (
                     <div key={s.id} className="rail-sess">
                       <div
@@ -1057,7 +1058,7 @@ export default function App() {
                             aria-hidden="true"
                             title={state.kind === "warn" ? state.label : undefined}
                           >
-                            <SquareTerminal size={13} />
+                            <SessionIcon size={13} />
                           </span>
                           <span className="rail-sessmain">
                             {renamingSess === s.id ? (
