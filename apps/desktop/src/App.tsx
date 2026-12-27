@@ -900,14 +900,14 @@ export default function App() {
                 variant="ghost"
                 size="icon"
                 className={`rail-strip-btn rail-strip-expand${needsAttention ? " attn" : ""}`}
-                aria-label="Expand sidebar"
+                aria-label={needsAttention ? `Expand sidebar, ${attentionItems.length} item${attentionItems.length === 1 ? "" : "s"} need${attentionItems.length === 1 ? "s" : ""} attention` : "Expand sidebar"}
                 aria-expanded={false}
                 aria-controls="sessions-sidebar"
                 title={`${IS_MAC ? "Expand sidebar (⌘B)" : "Expand sidebar (Ctrl B)"}${needsAttention ? " — attention needed" : ""}`}
                 onClick={() => setRailOpen(true)}
               >
                 <PanelLeft size={15} />
-                {needsAttention && <span className="rail-attn" />}
+                {needsAttention && <span className="rail-attn" aria-hidden="true">{attentionItems.length}</span>}
               </Button>
               <Button variant="ghost" size="icon" className="rail-strip-btn" aria-label="New session" title="New session" onClick={() => cmd("/new")}>
                 <Plus size={15} />

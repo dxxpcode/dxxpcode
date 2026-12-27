@@ -7965,6 +7965,22 @@ html[data-theme="dark"] .mention-chip {
   transition: background-color 120ms var(--ease), color 120ms var(--ease), opacity 120ms var(--ease), box-shadow 120ms var(--ease);
 }
 .rail-attn {
+  top: 2px;
+  right: 1px;
+  min-width: 14px;
+  width: auto;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(18 26 26 / 0.68);
+  color: rgb(255 255 255 / 0.94);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px rgb(242 243 242 / 0.95);
 }
 
@@ -8038,6 +8054,8 @@ html[data-theme="dark"] .rail-menu {
   background: rgb(38 39 43 / 0.97);
 }
 html[data-theme="dark"] .rail-attn {
+  background: rgb(255 255 255 / 0.76);
+  color: rgb(22 23 27 / 0.94);
   box-shadow: 0 0 0 2px rgb(35 36 40 / 0.95);
 }
 
@@ -8112,4 +8130,10 @@ html[data-theme="dark"] .rail-sessicon.rail-live {
 .rail-phase.running,
 .rail-phase.failed {
   color: var(--rail-secondary);
+}
+.rail-strip-btn.attn {
+  color: rgb(18 26 26 / 0.57);
+}
+html[data-theme="dark"] .rail-strip-btn.attn {
+  color: rgb(255 255 255 / 0.57);
 }
