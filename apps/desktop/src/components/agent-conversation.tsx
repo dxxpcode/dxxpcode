@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from "react";
+import { useMemo, type ReactNode, type RefObject } from "react";
 import type { Approval, Item, Plan, ReadyInfo, Todo } from "../types";
 import { TOOL_DISPLAY } from "../types";
 import {
@@ -120,6 +120,40 @@ export function AgentConversation({
       <ItemView key={segment.idx} item={segment.item} toolCount={turnTools.get(segment.idx)} tokRate={tokRate} onCmd={onCmd} />
     );
 
+  const isLedgerSegment = (segment: (typeof turns)[number]["body"][number]) =>
+    Array.isArray(segment) || segment.item.k === "verify" || segment.item.k === "review";
+
+  const renderExecutionLedger = (
+    segments: (typeof turns)[number]["body"],
+    progress: ReactNode,
+  ) => {
+    const nodes: ReactNode[] = [];
+    let ledger: typeof segments = [];
+    let ledgerIndex = 0;
+    let progressIncluded = false;
+    const flush = () => {
+      if (ledger.length === 0 && (progressIncluded || !progress)) return;
+      nodes.push(
+        <div className="turn-ledger" key={`ledger-${ledgerIndex++}`}>
+          {!progressIncluded && progress}
+          {ledger.map((segment, segmentIndex) => renderSegment(segment, segmentIndex + 1))}
+        </div>,
+      );
+      progressIncluded = true;
+      ledger = [];
+    };
+    segments.forEach((segment, segmentIndex) => {
+      if (isLedgerSegment(segment)) {
+        ledger.push(segment);
+      } else {
+        flush();
+        nodes.push(renderSegment(segment, segmentIndex + 1));
+      }
+    });
+    flush();
+    return nodes;
+  };
+
   return (
     <div className="agent-conversation" ref={scrollRef} onScroll={onScroll} role="log" aria-label="Agent conversation">
       <span className="sr-only" aria-live="polite">{status}</span>
@@ -145,8 +179,10 @@ export function AgentConversation({
           return (
             <section className="agent-turn" key={turnIndex}>
               {head && renderSegment(head, 0)}
-              {(turn.plan || turn.todos) && <RunProgress plan={turn.plan} todos={turn.todos} running={running && currentTurn} completed={completed} />}
-              {rest.map((segment, segmentIndex) => renderSegment(segment, segmentIndex + 1))}
+              {renderExecutionLedger(
+                rest,
+                (turn.plan || turn.todos) ? <RunProgress plan={turn.plan} todos={turn.todos} running={running && currentTurn} completed={completed} /> : null,
+              )}
             </section>
           );
         })}
