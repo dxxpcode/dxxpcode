@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { ScrollArea } from "./components/ui/scroll-area";
-import { Plus, Search, ChevronRight, Folder, FolderOpen, SquareTerminal, CircleAlert, CircleX, ListEnd, GitBranch, PanelLeft, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid } from "lucide-react";
+import { Plus, Search, ChevronRight, Folder, FolderOpen, SquareTerminal, CircleAlert, CircleX, ListEnd, GitBranch, PanelLeft, Pin, ListChecks, MoreHorizontal, RotateCcw, Pencil, PencilLine, Settings, Files, Copy, Trash2, LayoutGrid, Monitor } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import type { MenuState, PromptState, ReadyInfo } from "./types";
@@ -12,6 +12,7 @@ import { Logo, Md } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
 import { ReviewPane } from "./components/review-pane";
+import { PreviewPane } from "./components/preview-pane";
 import { SetupSheet } from "./components/setup-sheet";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { SettingsWindow } from "./components/settings-window";
@@ -48,6 +49,7 @@ export default function App() {
     queue,
     setQueue,
     tokRate,
+    previews,
     lastSubmit,
     push,
     resetSession,
@@ -112,6 +114,8 @@ export default function App() {
   // event then closes setup instead of re-showing it.
   const projectSwitchPending = useRef(false);
   const [docView, setDocView] = useState<{ title: string; text: string } | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewSelection, setPreviewSelection] = useState<string | null>(null);
   const [palOpen, setPalOpen] = useState(false);
   const [palQuery, setPalQuery] = useState("");
   const [palIdx, setPalIdx] = useState(0);
@@ -754,6 +758,22 @@ export default function App() {
         ? `${currentSession.files.length} changed file${currentSession.files.length === 1 ? "" : "s"}`
         : "Ready";
 
+  const previewList = useMemo(
+    () => Object.values(previews)
+      .filter((p) => !p.root || !projectPath || p.root === projectPath)
+      .sort((a, b) => b.updatedAt - a.updatedAt),
+    [previews, projectPath],
+  );
+  const selectedPreview = previewList.find((p) => p.name === previewSelection)
+    ?? previewList.find((p) => p.state === "ready")
+    ?? previewList[0];
+  useEffect(() => {
+    if (previewList.length === 0 && previewOpen) setPreviewOpen(false);
+  }, [previewList.length, previewOpen]);
+  const stopPreview = useCallback((name: string) => {
+    void send({ type: "preview_stop", name });
+  }, []);
+
   const idle = !items.some((it) => it.k !== "note") && approvals.length === 0 && !setupOpen;
   useLayoutEffect(() => {
     const el = composerRef.current;
@@ -1224,6 +1244,19 @@ export default function App() {
         <span className="spacer" />
         {ready && (
           <div className="hact header-actions">
+            {previewList.length > 0 && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="header-action"
+                data-active={previewOpen || undefined}
+                aria-label="Application preview"
+                title="Application preview"
+                onClick={() => setPreviewOpen((open) => !open)}
+              >
+                <Monitor size={14} />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -1293,19 +1326,29 @@ export default function App() {
       )}
       <div className="workspace-body">
         <div className="center-pane">
-        <AgentConversation
-          ready={ready}
-          bootGone={bootGone}
+        {previewOpen ? (
+          <PreviewPane
+            previews={previewList}
+            selectedName={selectedPreview?.name}
+            onSelect={setPreviewSelection}
+            onClose={() => setPreviewOpen(false)}
+            onStop={stopPreview}
+          />
+        ) : (
+          <AgentConversation
+            ready={ready}
+            bootGone={bootGone}
             items={items}
-          approvals={approvals}
-          diffs={diffs}
-          running={running}
-          status={status}
-          tokRate={tokRate}
-          scrollRef={scrollRef}
-          onScroll={onTranscriptScroll}
-          onCmd={cmd}
-        />
+            approvals={approvals}
+            diffs={diffs}
+            running={running}
+            status={status}
+            tokRate={tokRate}
+            scrollRef={scrollRef}
+            onScroll={onTranscriptScroll}
+            onCmd={cmd}
+          />
+        )}
 
 
 

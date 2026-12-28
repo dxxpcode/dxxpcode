@@ -1609,10 +1609,12 @@ fn run_once(sh: &Arc<Shared>, deps: &DepsInfo, spec: &QueuedTask) {
         procs: Arc::clone(&sh.procs),
     };
 
-    agent::run_task(&mut opts, &mut |ev| {
+    let sh_events = Arc::clone(sh);
+    let spec_text = spec.text.clone();
+    let event_sink: agent::Emit = Arc::new(move |ev| {
         if ev.get("type").and_then(|t| t.as_str()) == Some("usage") {
             let u = ev.get("usage").cloned().unwrap_or(json!({}));
-            *sh.turn_tokens.lock().unwrap() =
+            *sh_events.turn_tokens.lock().unwrap() =
                 (u.get("inputTokens").and_then(|v| v.as_u64()).unwrap_or(0)
                     + u.get("outputTokens").and_then(|v| v.as_u64()).unwrap_or(0))
                     as usize;
@@ -1620,20 +1622,21 @@ fn run_once(sh: &Arc<Shared>, deps: &DepsInfo, spec: &QueuedTask) {
         if ev.get("type").and_then(|t| t.as_str()) == Some("done") {
             if ev.pointer("/result/status").and_then(|v| v.as_str()) == Some("plan_only") {
                 if let Some(p) = ev.pointer("/result/plan").cloned() {
-                    *sh.pending_build.lock().unwrap() = Some((spec.text.clone(), p));
+                    *sh_events.pending_build.lock().unwrap() = Some((spec_text.clone(), p));
                 }
             }
             if let Some(sid) = ev.pointer("/result/sessionId").and_then(|v| v.as_str()) {
                 if !sid.is_empty() {
                     if let Some(s) = load_session(sid) {
-                        *sh.session.lock().unwrap() = Some(s);
-                        sh.emit_session();
+                        *sh_events.session.lock().unwrap() = Some(s);
+                        sh_events.emit_session();
                     }
                 }
             }
         }
         emit(ev);
     });
+    agent::run_task(&mut opts, &event_sink);
     *sh.provider.lock().unwrap() = Some(provider);
     emit(json!({"type": "idle"}));
 }
@@ -1733,6 +1736,17 @@ pub fn run_app(deps: AppDeps) -> i32 {
         "project": deps.project.to_json(),
     }));
     sh.emit_session();
+    let startup_events: tools::EventSink = Arc::new(|ev| emit(ev));
+    tools::emit_saved_previews(&sh.procs, &deps.root, &startup_events);
+    let startup_ctx = tools::Ctx {
+        root: deps.root.clone(),
+        aborted: Arc::clone(&sh.aborted),
+        procs: Arc::clone(&sh.procs),
+        live_out: Arc::new(Mutex::new(None)),
+        browser: Arc::new(Mutex::new(None)),
+        events: startup_events,
+    };
+    tools::watch_existing_previews(&startup_ctx);
 
     // Under a pty (desktop sidecar) stdin echoes input lines back onto stdout,
     // where the UI would parse commands like {"type":"mode"} as real events.
@@ -1909,6 +1923,13 @@ pub fn run_app(deps: AppDeps) -> i32 {
             }
             "cancel" => {
                 sh.aborted.store(true, Ordering::SeqCst);
+            }
+            "preview_stop" => {
+                if let Some(name) = cmd.get("name").and_then(|v| v.as_str()) {
+                    if !tools::terminate_process(&sh.procs, name) {
+                        emit_note(format!("preview process '{name}' is not running"));
+                    }
+                }
             }
             // Sidebar: emit the project's recent sessions for the picker.
             "sessions" => emit_sessions(&dinfo.root),

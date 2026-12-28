@@ -14,6 +14,20 @@ export interface ReadyInfo {
   project: { name: string; languages: string[]; git?: { branch: string; dirty: boolean } | null };
 }
 
+export type PreviewLifecycle = "starting" | "ready" | "offline" | "unavailable";
+
+export interface PreviewInfo {
+  name: string;
+  command: string;
+  state: PreviewLifecycle;
+  url?: string;
+  pid?: number;
+  root?: string;
+  embeddable?: boolean;
+  embedError?: string;
+  updatedAt: number;
+}
+
 export interface MenuState {
   id: number;
   title: string;

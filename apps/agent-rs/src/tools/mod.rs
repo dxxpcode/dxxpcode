@@ -11,6 +11,7 @@ pub use custom::*;
 use files::*;
 use git::*;
 use proc::*;
+pub use proc::{emit_saved_previews, terminate_process, watch_existing_previews};
 
 use crate::perm::{
     evaluate_command, evaluate_file_action, resolve_within_root, Decision, FileAction, Level,
@@ -101,6 +102,13 @@ pub struct Tool {
 }
 
 pub type CtxProcTable = Arc<Mutex<HashMap<String, BgProc>>>;
+/// Shared outbound event channel. The same sink backs `--app`, `serve`, and
+/// headless runs so tools can report live resources after their tool call returns.
+pub type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+pub fn noop_event_sink() -> EventSink {
+    Arc::new(|_| {})
+}
 
 #[derive(Clone)]
 pub struct Ctx {
@@ -115,6 +123,8 @@ pub struct Ctx {
     pub live_out: Arc<Mutex<Option<Arc<Mutex<String>>>>>,
     /// Lazily-launched headless Chrome for the `browse` tool (one per run).
     pub browser: Arc<Mutex<Option<crate::browser::Browser>>>,
+    /// Structured live events emitted outside the immediate tool result.
+    pub events: EventSink,
 }
 
 pub struct BgProc {
@@ -128,6 +138,10 @@ pub struct BgProc {
     /// but kill(pid, 0) liveness + the log file still work).
     pub child: Option<Arc<Mutex<Child>>>,
     pub exit_code: Arc<Mutex<Option<i32>>>,
+    /// Loopback URL when this process is serving a previewable web app.
+    pub preview_url: Option<String>,
+    /// Transient guard preventing duplicate watcher threads.
+    pub preview_watching: bool,
 }
 
 pub(super) fn now_unix() -> u64 {
@@ -158,7 +172,8 @@ pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
         .values()
         .map(|p| {
             json!({"name": p.name, "command": p.command, "pid": p.pid,
-            "log_file": p.log_file.display().to_string(), "started_unix": p.started_unix})
+            "log_file": p.log_file.display().to_string(), "started_unix": p.started_unix,
+            "preview_url": p.preview_url.as_ref()})
         })
         .collect();
     let path = procs_file(root);
@@ -209,6 +224,11 @@ pub fn load_procs(root: &str) -> CtxProcTable {
                             .unwrap_or_else(now_unix),
                         child: None,
                         exit_code: Arc::new(Mutex::new(None)),
+                        preview_url: e
+                            .get("preview_url")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        preview_watching: false,
                     },
                 );
             }
@@ -624,11 +644,13 @@ pub fn registry(root: &str) -> Vec<Tool> {
         },
         Tool {
             name: "run_background",
-            description: "Start a long-running shell command (dev server, watcher, build) in the background and keep working. Output goes to a log file; check it later with check_process, stop it with kill_process. Give each process a short name to reference it.",
+            description: "Start a long-running shell command (dev server, watcher, build) in the background and keep working. Output goes to a log file; check it later with check_process, stop it with kill_process. Give each process a short name to reference it. When starting a local web app, pass preview_url or port when known so the desktop can show a live preview.",
             schema: schema(
                 &[
                     ("command", p_str("Shell command to run (cwd = project root)")),
                     ("name", p_str("Short handle for this process (e.g. 'dev-server')")),
+                    ("preview_url", p_str("Optional loopback URL when the command starts a web app preview")),
+                    ("port", p_num("Optional localhost port when the command starts a web app preview")),
                     ("reason", p_str("Why this command is needed (shown at approval prompts)")),
                 ],
                 &["command", "name"],
@@ -833,6 +855,7 @@ mod tests {
             procs: Default::default(),
             live_out: Default::default(),
             browser: Default::default(),
+            events: noop_event_sink(),
         };
         // A pathological offset saturates the f64→usize cast to usize::MAX;
         // the old `offset - 1 + limit` then overflowed and panicked.
@@ -862,6 +885,7 @@ mod tests {
             procs: Default::default(),
             live_out: Default::default(),
             browser: Default::default(),
+            events: noop_event_sink(),
         };
         let r = exec_remember(&json!({ "text": "tests run via make check" }), &ctx);
         assert!(!r.is_error, "{}", r.content);

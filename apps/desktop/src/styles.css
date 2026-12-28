@@ -56,6 +56,8 @@
   --mac-surface-hover: rgb(255 255 255 / 0.18);
   --mac-surface-subtle: rgb(255 255 255 / 0.22);
   --mac-surface-card: rgb(255 255 255 / 0.46);
+  --mac-inset-highlight: rgb(255 255 255 / 0.42);
+  --mac-preview-stage-bg: rgb(255 255 255 / 0.72);
   --mac-review-panel-bg: rgb(255 255 255 / 0.54);
   --mac-inspector-bg: linear-gradient(180deg, rgb(248 248 247 / 0.93), rgb(244 244 242 / 0.90));
   --mac-review-subtle-fill: rgb(18 24 24 / 0.012);
@@ -1937,6 +1939,8 @@ html[data-theme="dark"] {
   --mac-surface-hover: rgb(255 255 255 / 0.045);
   --mac-surface-subtle: rgb(255 255 255 / 0.034);
   --mac-surface-card: rgb(255 255 255 / 0.045);
+  --mac-inset-highlight: rgb(255 255 255 / 0.035);
+  --mac-preview-stage-bg: rgb(20 23 23 / 0.82);
   --mac-review-panel-bg: rgb(255 255 255 / 0.044);
   --mac-inspector-bg: linear-gradient(180deg, rgb(32 32 35 / 0.94), rgb(30 30 33 / 0.92));
   --mac-review-subtle-fill: rgb(255 255 255 / 0.018);
@@ -8237,4 +8241,177 @@ html[data-theme="dark"] .reply .text pre {
 .xcode-file:hover .xcode-file-actions button,
 .xcode-file:focus-within .xcode-file-actions button {
   opacity: 1;
+}
+
+/* Live application preview: a browser-like document surface inside the center plane. */
+.preview-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 18px;
+  color: var(--mac-text-primary);
+}
+.preview-toolbar {
+  flex: none;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--mac-hairline);
+  border-radius: 12px;
+  background: var(--mac-surface-card);
+  box-shadow: inset 0 1px 0 var(--mac-inset-highlight);
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+}
+.preview-process {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--mac-text-secondary);
+  font-size: 12px;
+}
+.preview-process strong {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--mac-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-process select {
+  max-width: 150px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mac-text-primary);
+  font: inherit;
+}
+.preview-state {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--mac-control-fill);
+  color: var(--mac-text-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.preview-url {
+  flex: 1;
+  min-width: 72px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--mac-control-fill);
+  color: var(--mac-text-secondary);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.preview-action {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  color: var(--mac-text-secondary);
+}
+.preview-action:hover:not(:disabled) {
+  background: var(--mac-control-hover);
+  color: var(--mac-text-primary);
+}
+.preview-action:disabled {
+  opacity: 0.34;
+}
+.preview-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--mac-hairline);
+  border-radius: 13px;
+  background: var(--mac-preview-stage-bg);
+  box-shadow: 0 14px 42px var(--mac-review-card-shadow), inset 0 1px 0 var(--mac-inset-highlight);
+}
+.preview-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: white;
+  color-scheme: normal;
+}
+.preview-empty {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px;
+  color: var(--mac-text-secondary);
+  text-align: center;
+}
+.preview-empty svg {
+  color: var(--mac-text-quaternary);
+}
+.preview-empty strong {
+  color: var(--mac-text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+}
+.preview-empty span {
+  max-width: 360px;
+  color: var(--mac-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.preview-empty .btn,
+.preview-empty button {
+  margin-top: 8px;
+}
+.preview-notice {
+  flex: none;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--mac-control-fill);
+  color: var(--mac-text-secondary);
+  font-size: 11.5px;
+}
+.header-action[data-active] {
+  background: var(--mac-control-fill);
+  color: var(--mac-text-primary);
+  box-shadow: inset 0 0 0 1px var(--mac-hairline-strong);
+}
+@media (max-width: 760px) {
+  .preview-pane {
+    padding: 12px;
+  }
+  .preview-toolbar {
+    gap: 7px;
+    padding-left: 8px;
+  }
+  .preview-process strong,
+  .preview-process select {
+    max-width: 86px;
+  }
+  .preview-url {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
 }
