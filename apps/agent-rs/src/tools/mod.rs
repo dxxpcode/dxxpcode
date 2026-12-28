@@ -19,7 +19,7 @@ use crate::perm::{
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -135,8 +135,12 @@ pub struct BgProc {
     /// Unix seconds when the process was started.
     pub started_unix: u64,
     /// None for processes reattached after `--resume` (we can't wait on them,
-    /// but kill(pid, 0) liveness + the log file still work).
+    /// but platform liveness + a verified log file still work).
     pub child: Option<Arc<Mutex<Child>>>,
+    /// True only when sidecar-controlled runtime metadata proves this log was
+    /// created by DxxpCode for this root/name/pid tuple. Project process rows
+    /// alone never make a log path trustworthy.
+    pub log_trusted: bool,
     pub exit_code: Arc<Mutex<Option<i32>>>,
     /// Loopback URL when this process is serving a previewable web app.
     pub preview_url: Option<String>,
@@ -184,6 +188,76 @@ pub(super) fn procs_file(root: &str) -> PathBuf {
     Path::new(root).join(".dxxpcode").join("procs.json")
 }
 
+pub(super) fn bg_dir() -> PathBuf {
+    crate::config::home_dir().join("bg")
+}
+
+fn process_registry_file() -> PathBuf {
+    bg_dir().join("processes.ndjson")
+}
+
+fn canonical_key(path: &Path) -> String {
+    fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf())
+        .display()
+        .to_string()
+}
+
+/// Append sidecar-controlled proof that a log belongs to a process this
+/// sidecar started. Project `.dxxpcode/procs.json` files are only hints; this
+/// runtime registry is what lets a later sidecar trust a restored log path.
+pub(super) fn register_process_log(
+    root: &str,
+    name: &str,
+    pid: u32,
+    command: &str,
+    log_file: &Path,
+    started_unix: u64,
+) {
+    let _ = fs::create_dir_all(bg_dir());
+    let rec = json!({
+        "root": canonical_key(Path::new(root)),
+        "name": name,
+        "pid": pid,
+        "command": command,
+        "log_file": canonical_key(log_file),
+        "started_unix": started_unix,
+    });
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(process_registry_file())
+    {
+        let _ = writeln!(file, "{}", serde_json::to_string(&rec).unwrap_or_default());
+    }
+}
+
+pub(super) fn verify_process_log(
+    root: &str,
+    name: &str,
+    pid: u32,
+    command: &str,
+    log_file: &Path,
+    started_unix: u64,
+) -> bool {
+    let Ok(raw) = fs::read_to_string(process_registry_file()) else {
+        return false;
+    };
+    let root_key = canonical_key(Path::new(root));
+    let log_key = canonical_key(log_file);
+    raw.lines().rev().any(|line| {
+        let Ok(rec) = serde_json::from_str::<Value>(line) else {
+            return false;
+        };
+        rec.get("root").and_then(|v| v.as_str()) == Some(root_key.as_str())
+            && rec.get("name").and_then(|v| v.as_str()) == Some(name)
+            && rec.get("pid").and_then(|v| v.as_u64()) == Some(pid as u64)
+            && rec.get("command").and_then(|v| v.as_str()) == Some(command)
+            && rec.get("log_file").and_then(|v| v.as_str()) == Some(log_key.as_str())
+            && rec.get("started_unix").and_then(|v| v.as_u64()) == Some(started_unix)
+    })
+}
+
 pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
     let list: Vec<Value> = procs
         .values()
@@ -222,24 +296,29 @@ pub fn load_procs(root: &str) -> CtxProcTable {
                 if name.is_empty() {
                     continue;
                 }
+                let command = e
+                    .get("command")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let log_file =
+                    PathBuf::from(e.get("log_file").and_then(|v| v.as_str()).unwrap_or(""));
+                let started_unix = e
+                    .get("started_unix")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or_else(now_unix);
+                let log_trusted =
+                    verify_process_log(root, &name, pid, &command, &log_file, started_unix);
                 map.insert(
                     name.clone(),
                     BgProc {
                         name,
-                        command: e
-                            .get("command")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("")
-                            .to_string(),
+                        command,
                         pid,
-                        log_file: PathBuf::from(
-                            e.get("log_file").and_then(|v| v.as_str()).unwrap_or(""),
-                        ),
-                        started_unix: e
-                            .get("started_unix")
-                            .and_then(|v| v.as_u64())
-                            .unwrap_or_else(now_unix),
+                        log_file,
+                        started_unix,
                         child: None,
+                        log_trusted,
                         exit_code: Arc::new(Mutex::new(None)),
                         preview_url: e
                             .get("preview_url")

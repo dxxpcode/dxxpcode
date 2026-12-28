@@ -529,7 +529,7 @@ pub fn ensure_preview_watch(
         let mut announced_unavailable = false;
         let mut ready = false;
         loop {
-            let Some((command, log_file, pid, existing_url, alive, owned)) = ({
+            let Some((command, log_file, pid, existing_url, alive, owned, log_trusted)) = ({
                 let procs_guard = procs.lock().unwrap();
                 procs_guard.get(&name).map(|p| {
                     (
@@ -539,6 +539,7 @@ pub fn ensure_preview_watch(
                         p.preview_url.clone(),
                         proc_alive(p),
                         p.child.is_some(),
+                        p.child.is_some() || p.log_trusted,
                     )
                 })
             }) else {
@@ -601,7 +602,7 @@ pub fn ensure_preview_watch(
                 if let Some(port) = explicit_port {
                     candidates.extend(loopback_port_urls(port).into_iter().map(|url| (url, false)));
                 }
-                if owned {
+                if log_trusted {
                     candidates.extend(
                         log_preview_urls(&log_window(&log_file, 64 * 1024))
                             .into_iter()
@@ -696,8 +697,8 @@ pub fn ensure_preview_watch(
 }
 
 /// Reattach watchers when a new agent run starts with processes restored from
-/// an earlier session. Explicit metadata is unnecessary: persisted URLs and
-/// process logs are enough for re-detection.
+/// an earlier session. Explicit metadata is unnecessary: persisted URLs,
+/// command ports, and verified process logs are enough for re-detection.
 pub fn watch_existing_previews(ctx: &Ctx) {
     let names: Vec<String> = ctx.procs.lock().unwrap().keys().cloned().collect();
     for name in names {
@@ -706,10 +707,6 @@ pub fn watch_existing_previews(ctx: &Ctx) {
 }
 
 /* ------------------------------- background ------------------------------ */
-
-fn bg_dir() -> PathBuf {
-    crate::config::home_dir().join("bg")
-}
 
 fn log_tail(path: &Path, max: usize) -> String {
     let Ok(raw) = fs::read_to_string(path) else {
@@ -797,6 +794,8 @@ pub(super) fn exec_run_background(input: &Value, ctx: &Ctx) -> ToolResult {
         });
     }
     let log_path = log_file.display().to_string();
+    let started_unix = now_unix();
+    register_process_log(&ctx.root, &name, pid, &command, &log_file, started_unix);
     {
         let mut procs = ctx.procs.lock().unwrap();
         procs.insert(
@@ -806,8 +805,9 @@ pub(super) fn exec_run_background(input: &Value, ctx: &Ctx) -> ToolResult {
                 command: command.clone(),
                 pid,
                 log_file,
-                started_unix: now_unix(),
+                started_unix,
                 child: Some(child),
+                log_trusted: true,
                 exit_code,
                 preview_url: None,
                 preview_watching: false,
@@ -856,10 +856,12 @@ pub(super) fn exec_check_process(input: &Value, ctx: &Ctx) -> ToolResult {
         "not running".to_string()
     };
     // Project-controlled process rows are not proof that their log path was
-    // created by DxxpCode. Only logs for processes owned by this sidecar are
-    // trusted; restored rows can still report liveness without turning a
-    // crafted procs.json into an arbitrary local-file read.
-    let tail = if p.child.is_some() {
+    // created by DxxpCode. Logs are read only for this sidecar's children or
+    // when sidecar-controlled runtime metadata proves the root/name/pid/log
+    // association; unverified rows still report liveness without becoming an
+    // arbitrary local-file read.
+    let trusted_log = p.child.is_some() || p.log_trusted;
+    let tail = if trusted_log {
         log_tail(&p.log_file, 16 * 1024)
     } else {
         String::new()
@@ -875,10 +877,10 @@ pub(super) fn exec_check_process(input: &Value, ctx: &Ctx) -> ToolResult {
         "{name}: {state}\n$ {}\n{}",
         p.command,
         if shown.trim_end().is_empty() {
-            if p.child.is_some() {
+            if trusted_log {
                 "(no output yet)".into()
             } else {
-                "(log output unavailable for a restored process)".into()
+                "(log output unavailable for an unverified restored process)".into()
             }
         } else {
             shown.trim_end().to_string()
@@ -992,6 +994,7 @@ mod tests {
                 log_file: secret.clone(),
                 started_unix: now_unix(),
                 child: None,
+                log_trusted: false,
                 exit_code: Arc::new(Mutex::new(None)),
                 preview_url: None,
                 preview_watching: false,
@@ -1009,7 +1012,7 @@ mod tests {
         assert!(!result.content.contains("LOCAL-SECRET"));
         assert!(result
             .content
-            .contains("log output unavailable for a restored process"));
+            .contains("log output unavailable for an unverified restored process"));
         let _ = std::fs::remove_file(secret);
     }
 
