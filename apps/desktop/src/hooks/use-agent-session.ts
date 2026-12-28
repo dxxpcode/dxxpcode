@@ -218,6 +218,7 @@ export function useAgentSession(queueKey: string | null) {
     setStatus(null);
     setRunning(false);
     setChatMode(false);
+    setPreviews({});
   }, [stopRate]);
 
   const clearSession = useCallback(() => {
@@ -289,6 +290,7 @@ export function useAgentSession(queueKey: string | null) {
             state,
             url: typeof ev.url === "string" ? ev.url : prev[key]?.url,
             pid: typeof ev.pid === "number" ? ev.pid : prev[key]?.pid,
+            owned: typeof ev.owned === "boolean" ? ev.owned : prev[key]?.owned,
             root: root ?? prev[key]?.root,
             embeddable: typeof ev.embeddable === "boolean" ? ev.embeddable : prev[key]?.embeddable,
             embedError: typeof ev.embedError === "string" ? ev.embedError : undefined,

@@ -1737,7 +1737,6 @@ pub fn run_app(deps: AppDeps) -> i32 {
     }));
     sh.emit_session();
     let startup_events: tools::EventSink = Arc::new(|ev| emit(ev));
-    tools::emit_saved_previews(&sh.procs, &deps.root, &startup_events);
     let startup_ctx = tools::Ctx {
         root: deps.root.clone(),
         aborted: Arc::clone(&sh.aborted),
@@ -1927,7 +1926,9 @@ pub fn run_app(deps: AppDeps) -> i32 {
             "preview_stop" => {
                 if let Some(name) = cmd.get("name").and_then(|v| v.as_str()) {
                     if !tools::terminate_process(&sh.procs, name) {
-                        emit_note(format!("preview process '{name}' is not running"));
+                        emit_note(format!(
+                            "preview process '{name}' is not running or is not owned by this session"
+                        ));
                     }
                 }
             }

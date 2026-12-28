@@ -11,7 +11,7 @@ pub use custom::*;
 use files::*;
 use git::*;
 use proc::*;
-pub use proc::{emit_saved_previews, terminate_process, watch_existing_previews};
+pub use proc::{terminate_process, watch_existing_previews};
 
 use crate::perm::{
     evaluate_command, evaluate_file_action, resolve_within_root, Decision, FileAction, Level,
@@ -158,8 +158,25 @@ pub(super) fn pid_alive(pid: u32) -> bool {
     }
     #[cfg(not(unix))]
     {
-        let _ = pid;
-        false
+        let filter = format!("PID eq {pid}");
+        let Ok(out) = Command::new("tasklist")
+            .args(["/FI", &filter, "/FO", "CSV"])
+            .output()
+        else {
+            return false;
+        };
+        if !out.status.success() {
+            return false;
+        }
+        let wanted = pid.to_string();
+        String::from_utf8_lossy(&out.stdout).lines().any(|line| {
+            let mut fields = line.split(',');
+            let _image = fields.next();
+            fields
+                .next()
+                .map(|field| field.trim().trim_matches('"') == wanted)
+                .unwrap_or(false)
+        })
     }
 }
 

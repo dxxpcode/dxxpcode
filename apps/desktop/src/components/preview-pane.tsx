@@ -51,6 +51,7 @@ export function PreviewPane({
 
   const live = selected.state === "ready" && Boolean(selected.url);
   const blocked = live && selected.embeddable === false;
+  const canStop = selected.state !== "offline" && selected.owned !== false;
   const openExternal = () => {
     if (!selected.url) return;
     setActionError(null);
@@ -92,7 +93,7 @@ export function PreviewPane({
           <Button variant="ghost" size="icon" className="preview-action" aria-label="Copy preview URL" title="Copy URL" disabled={!selected.url} onClick={copyUrl}>
             <Copy size={14} />
           </Button>
-          <Button variant="ghost" size="icon" className="preview-action" aria-label={`Stop ${selected.name}`} title="Stop server" disabled={selected.state === "offline" || selected.state === "unavailable"} onClick={() => onStop(selected.name)}>
+          <Button variant="ghost" size="icon" className="preview-action" aria-label={`Stop ${selected.name}`} title={selected.owned === false ? "Restarted preview processes cannot be stopped safely" : "Stop server"} disabled={!canStop} onClick={() => onStop(selected.name)}>
             <Square size={13} />
           </Button>
           <Button variant="ghost" size="icon" className="preview-action" aria-label="Close preview" title="Close preview" onClick={onClose}>

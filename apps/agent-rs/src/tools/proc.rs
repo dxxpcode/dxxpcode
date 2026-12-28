@@ -220,7 +220,8 @@ fn normalize_loopback_url(raw: &str) -> Option<String> {
         }
     }
     let port = port.map(|p| format!(":{p}")).unwrap_or_default();
-    Some(format!("{scheme}://127.0.0.1{port}{suffix}"))
+    let loopback = if host == "::1" { "[::1]" } else { "127.0.0.1" };
+    Some(format!("{scheme}://{loopback}{port}{suffix}"))
 }
 
 fn log_window(path: &Path, max: u64) -> String {
@@ -328,6 +329,13 @@ fn preview_url_port(url: &str) -> Option<u16> {
     authority.rsplit_once(':')?.1.parse().ok()
 }
 
+fn loopback_port_urls(port: u16) -> [String; 2] {
+    [
+        format!("http://127.0.0.1:{port}/"),
+        format!("http://[::1]:{port}/"),
+    ]
+}
+
 #[cfg(unix)]
 fn process_group(pid: u32) -> Option<u32> {
     let out = Command::new("ps")
@@ -411,6 +419,7 @@ fn frame_block_reason(headers: &ureq::http::HeaderMap) -> Option<String> {
 fn probe_preview_url(url: &str, owner_pid: u32, require_owner: bool) -> PreviewProbe {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_millis(650)))
+        .http_status_as_error(false)
         .build()
         .into();
     let probe = match agent.get(url).call() {
@@ -457,6 +466,7 @@ fn emit_preview(
     name: &str,
     command: &str,
     pid: u32,
+    owned: bool,
     state: &str,
     url: Option<&str>,
     embeddable: Option<bool>,
@@ -468,6 +478,7 @@ fn emit_preview(
         "state": state,
         "command": command,
         "pid": pid,
+        "owned": owned,
         "root": root,
     });
     if let Some(url) = url {
@@ -515,9 +526,10 @@ pub fn ensure_preview_watch(
     std::thread::spawn(move || {
         let start = Instant::now();
         let mut announced_starting = false;
+        let mut announced_unavailable = false;
         let mut ready = false;
         loop {
-            let Some((command, log_file, pid, existing_url, alive)) = ({
+            let Some((command, log_file, pid, existing_url, alive, owned)) = ({
                 let procs_guard = procs.lock().unwrap();
                 procs_guard.get(&name).map(|p| {
                     (
@@ -526,6 +538,7 @@ pub fn ensure_preview_watch(
                         p.pid,
                         p.preview_url.clone(),
                         proc_alive(p),
+                        p.child.is_some(),
                     )
                 })
             }) else {
@@ -541,6 +554,7 @@ pub fn ensure_preview_watch(
                         &name,
                         &command,
                         pid,
+                        owned,
                         "offline",
                         existing_url.as_deref(),
                         None,
@@ -561,6 +575,7 @@ pub fn ensure_preview_watch(
                             &name,
                             &command,
                             pid,
+                            owned,
                             "starting",
                             existing_url.as_deref(),
                             None,
@@ -582,7 +597,7 @@ pub fn ensure_preview_watch(
                     candidates.push((url.clone(), false));
                 }
                 if let Some(port) = explicit_port {
-                    candidates.push((format!("http://127.0.0.1:{port}/"), false));
+                    candidates.extend(loopback_port_urls(port).into_iter().map(|url| (url, false)));
                 }
                 candidates.extend(
                     log_preview_urls(&log_window(&log_file, 64 * 1024))
@@ -592,13 +607,15 @@ pub fn ensure_preview_watch(
                 candidates.extend(
                     command_ports(&command)
                         .into_iter()
-                        .map(|port| (format!("http://127.0.0.1:{port}/"), false)),
+                        .flat_map(loopback_port_urls)
+                        .map(|url| (url, false)),
                 );
                 if explicit || command_implies_preview(&command) {
                     candidates.extend(
                         [3000u16, 5173, 8000, 8080]
                             .into_iter()
-                            .map(|port| (format!("http://127.0.0.1:{port}/"), true)),
+                            .flat_map(loopback_port_urls)
+                            .map(|url| (url, true)),
                     );
                 }
                 candidates.dedup();
@@ -628,6 +645,7 @@ pub fn ensure_preview_watch(
                         &name,
                         &command,
                         pid,
+                        owned,
                         "ready",
                         Some(&url),
                         Some(probe.embeddable),
@@ -641,26 +659,30 @@ pub fn ensure_preview_watch(
                         Duration::from_secs(20)
                     };
                     if start.elapsed() > limit {
-                        if announced_starting {
+                        if !announced_starting {
+                            finish_preview_watch(&procs, &name);
+                            return;
+                        }
+                        if !announced_unavailable {
                             emit_preview(
                                 &events,
                                 &root,
                                 &name,
                                 &command,
                                 pid,
+                                owned,
                                 "unavailable",
                                 existing_url.as_deref(),
                                 None,
                                 None,
                             );
+                            announced_unavailable = true;
                         }
-                        finish_preview_watch(&procs, &name);
-                        return;
                     }
                 }
             }
 
-            std::thread::sleep(if ready {
+            std::thread::sleep(if ready || announced_unavailable {
                 Duration::from_millis(1000)
             } else {
                 Duration::from_millis(320)
@@ -855,35 +877,15 @@ pub fn terminate_process(procs: &CtxProcTable, name: &str) -> bool {
     let Some(p) = procs.get(name) else {
         return false;
     };
-    if !proc_alive(p) {
+    // Persisted process rows are only claims from the project directory. A
+    // live Child handle proves this sidecar spawned the process; restored rows
+    // can still be previewed, but must not become a way to signal arbitrary
+    // user processes after PID reuse or a malicious procs.json.
+    if p.child.is_none() || !proc_alive(p) {
         return false;
     }
     kill_group(p.pid, SIG_TERM);
     true
-}
-
-/// Re-emit persisted live previews after an app sidecar boots. Detection is
-/// deliberately conservative: only URLs already proven in a prior run are
-/// surfaced before the first agent turn attaches fresh watchers.
-pub fn emit_saved_previews(procs: &CtxProcTable, root: &str, events: &EventSink) {
-    let procs = procs.lock().unwrap();
-    for p in procs.values() {
-        if proc_alive(p) {
-            if let Some(url) = p.preview_url.as_deref() {
-                emit_preview(
-                    events,
-                    root,
-                    &p.name,
-                    &p.command,
-                    p.pid,
-                    "ready",
-                    Some(url),
-                    None,
-                    None,
-                );
-            }
-        }
-    }
 }
 
 pub(super) fn exec_kill_process(input: &Value, ctx: &Ctx) -> ToolResult {
@@ -918,6 +920,10 @@ mod tests {
             Some("http://127.0.0.1:3000/app".into())
         );
         assert_eq!(
+            normalize_loopback_url("http://[::1]:3000/app"),
+            Some("http://[::1]:3000/app".into())
+        );
+        assert_eq!(
             normalize_loopback_url("localhost:8080"),
             Some("http://127.0.0.1:8080".into())
         );
@@ -944,6 +950,26 @@ mod tests {
         assert_eq!(command_ports("python3 -m http.server 45991"), vec![45991]);
         assert!(!command_ports("./node_modules/.bin/vite").contains(&5173));
     }
+    #[test]
+    fn error_responses_keep_frame_header_metadata() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                use std::io::{Read as _, Write as _};
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(
+                    b"HTTP/1.1 401 Unauthorized\r\ncontent-length: 2\r\nx-frame-options: DENY\r\n\r\nno",
+                );
+            }
+        });
+        let probe = probe_preview_url(&format!("http://127.0.0.1:{port}/"), 0, false);
+        assert!(probe.listening);
+        assert!(!probe.embeddable);
+        assert!(probe.embed_error.unwrap().contains("X-Frame-Options"));
+    }
+
     #[test]
     fn detects_framing_restrictions() {
         let mut headers = ureq::http::HeaderMap::new();

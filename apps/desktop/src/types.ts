@@ -22,6 +22,7 @@ export interface PreviewInfo {
   state: PreviewLifecycle;
   url?: string;
   pid?: number;
+  owned?: boolean;
   root?: string;
   embeddable?: boolean;
   embedError?: string;
