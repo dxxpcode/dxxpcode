@@ -258,6 +258,50 @@ pub(super) fn verify_process_log(
     })
 }
 
+pub(super) fn owned_log_path(path: &Path) -> bool {
+    if path.extension().and_then(|v| v.to_str()) != Some("log") {
+        return false;
+    }
+    let Ok(bg) = fs::canonicalize(bg_dir()) else {
+        return false;
+    };
+    path.parent()
+        .and_then(|parent| fs::canonicalize(parent).ok())
+        .map(|parent| parent == bg)
+        .unwrap_or(false)
+}
+
+pub(super) fn remove_owned_log(path: &Path) {
+    if owned_log_path(path) {
+        let _ = fs::remove_file(path);
+    }
+}
+
+/// Reclaim logs whose owning process is gone when a project is reopened.
+/// Registry rows are sidecar-controlled, and `owned_log_path` keeps deletion
+/// scoped to DxxpCode-generated files directly inside the background log dir.
+fn prune_inactive_process_logs(root: &str) {
+    let Ok(raw) = fs::read_to_string(process_registry_file()) else {
+        return;
+    };
+    let root_key = canonical_key(Path::new(root));
+    for line in raw.lines() {
+        let Ok(rec) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if rec.get("root").and_then(|v| v.as_str()) != Some(root_key.as_str()) {
+            continue;
+        }
+        let pid = rec.get("pid").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        if pid == 0 || pid_alive(pid) {
+            continue;
+        }
+        if let Some(log) = rec.get("log_file").and_then(|v| v.as_str()) {
+            remove_owned_log(Path::new(log));
+        }
+    }
+}
+
 pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
     let list: Vec<Value> = procs
         .values()
@@ -280,6 +324,7 @@ pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
 /// Reattach to still-running background processes recorded by earlier
 /// sessions (survives `--resume`). Dead pids are pruned.
 pub fn load_procs(root: &str) -> CtxProcTable {
+    prune_inactive_process_logs(root);
     let mut map = HashMap::new();
     if let Ok(raw) = fs::read_to_string(procs_file(root)) {
         if let Ok(list) = serde_json::from_str::<Vec<Value>>(&raw) {

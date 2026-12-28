@@ -804,6 +804,16 @@ pub(super) fn exec_run_background(input: &Value, ctx: &Ctx) -> ToolResult {
     let log_path = log_file.display().to_string();
     let started_unix = now_unix();
     register_process_log(&ctx.root, &name, pid, &command, &log_file, started_unix);
+    let replaced_log = {
+        let procs = ctx.procs.lock().unwrap();
+        procs.get(&name).and_then(|old| {
+            ((old.child.is_some() || old.log_trusted) && old.log_file != log_file)
+                .then(|| old.log_file.clone())
+        })
+    };
+    if let Some(old_log) = replaced_log {
+        remove_owned_log(&old_log);
+    }
     {
         let mut procs = ctx.procs.lock().unwrap();
         procs.insert(
