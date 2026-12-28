@@ -238,7 +238,20 @@ fn log_window(path: &Path, max: u64) -> String {
     if f.take(max).read_to_end(&mut buf).is_err() {
         return String::new();
     }
-    String::from_utf8_lossy(&buf).to_string()
+    let mut out = String::from_utf8_lossy(&buf).to_string();
+    let max_bytes = usize::try_from(max).unwrap_or(usize::MAX);
+    if out.len() > max_bytes {
+        let excess = out.len() - max_bytes;
+        let mut drop = 0;
+        for ch in out.chars() {
+            if drop >= excess {
+                break;
+            }
+            drop += ch.len_utf8();
+        }
+        out.drain(..drop);
+    }
+    out
 }
 
 fn log_preview_urls(log: &str) -> Vec<String> {
@@ -709,18 +722,7 @@ pub fn watch_existing_previews(ctx: &Ctx) {
 /* ------------------------------- background ------------------------------ */
 
 fn log_tail(path: &Path, max: usize) -> String {
-    let Ok(raw) = fs::read_to_string(path) else {
-        return String::new();
-    };
-    if raw.len() > max {
-        let mut start = raw.len() - max;
-        while !raw.is_char_boundary(start) {
-            start += 1;
-        }
-        raw[start..].to_string()
-    } else {
-        raw
-    }
+    log_window(path, max as u64)
 }
 
 fn proc_alive(p: &BgProc) -> bool {
