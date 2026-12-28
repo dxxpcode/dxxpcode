@@ -713,7 +713,11 @@ fn log_tail(path: &Path, max: usize) -> String {
         return String::new();
     };
     if raw.len() > max {
-        raw[raw.len() - max..].to_string()
+        let mut start = raw.len() - max;
+        while !raw.is_char_boundary(start) {
+            start += 1;
+        }
+        raw[start..].to_string()
     } else {
         raw
     }
@@ -750,7 +754,9 @@ pub(super) fn exec_run_background(input: &Value, ctx: &Ctx) -> ToolResult {
             }
         })
         .collect();
-    let log_file = dir.join(format!("{safe_name}.log"));
+    // Randomly scoped log names prevent two projects or process generations
+    // with the same display name from truncating or sharing each other's logs.
+    let log_file = dir.join(format!("{safe_name}-{:08x}.log", rand::random::<u32>()));
     let Ok(f) = fs::File::create(&log_file) else {
         return ToolResult::err("failed to open log file");
     };
@@ -1014,6 +1020,18 @@ mod tests {
             .content
             .contains("log output unavailable for an unverified restored process"));
         let _ = std::fs::remove_file(secret);
+    }
+
+    #[test]
+    fn log_tail_does_not_split_multibyte_characters() {
+        let path =
+            std::env::temp_dir().join(format!("dxxpcode-log-tail-test-{}", std::process::id()));
+        let content = format!("é{}", "a".repeat(16 * 1024 - 1));
+        std::fs::write(&path, content).unwrap();
+        let tail = log_tail(&path, 16 * 1024);
+        assert!(tail.len() <= 16 * 1024);
+        assert!(!tail.contains('é'));
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
