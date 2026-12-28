@@ -449,7 +449,7 @@ fn probe_preview_url(url: &str, owner_pid: u32, require_owner: bool) -> PreviewP
     }
     if let Some(port) = preview_url_port(url) {
         let owner = port_owner_matches(owner_pid, port);
-        if owner == Some(false) || (require_owner && cfg!(unix) && owner != Some(true)) {
+        if owner == Some(false) || (require_owner && owner != Some(true)) {
             return PreviewProbe {
                 listening: false,
                 embeddable: false,
@@ -567,7 +567,9 @@ pub fn ensure_preview_watch(
 
             if !ready {
                 let explicit = explicit_url.is_some() || explicit_port.is_some();
-                if (explicit || command_implies_preview(&command)) && existing_url.is_none() {
+                let serverish = explicit || command_implies_preview(&command);
+                let known_preview = serverish || existing_url.is_some();
+                if serverish && existing_url.is_none() {
                     if !announced_starting {
                         emit_preview(
                             &events,
@@ -587,8 +589,8 @@ pub fn ensure_preview_watch(
 
                 // The boolean marks candidates guessed only because the command
                 // looks like a server. Those require positive process-group
-                // ownership on Unix; explicit or self-reported URLs can still
-                // fall back to a plain probe where ownership is indeterminate.
+                // ownership. Explicit or self-reported URLs can still fall
+                // back to a plain probe where ownership is indeterminate.
                 let mut candidates: Vec<(String, bool)> = vec![];
                 if let Some(url) = &existing_url {
                     candidates.push((url.clone(), false));
@@ -599,11 +601,13 @@ pub fn ensure_preview_watch(
                 if let Some(port) = explicit_port {
                     candidates.extend(loopback_port_urls(port).into_iter().map(|url| (url, false)));
                 }
-                candidates.extend(
-                    log_preview_urls(&log_window(&log_file, 64 * 1024))
-                        .into_iter()
-                        .map(|url| (url, false)),
-                );
+                if owned {
+                    candidates.extend(
+                        log_preview_urls(&log_window(&log_file, 64 * 1024))
+                            .into_iter()
+                            .map(|url| (url, false)),
+                    );
+                }
                 candidates.extend(
                     command_ports(&command)
                         .into_iter()
@@ -653,13 +657,13 @@ pub fn ensure_preview_watch(
                     );
                     ready = true;
                 } else {
-                    let limit = if explicit || command_implies_preview(&command) {
+                    let limit = if known_preview {
                         Duration::from_secs(120)
                     } else {
                         Duration::from_secs(20)
                     };
                     if start.elapsed() > limit {
-                        if !announced_starting {
+                        if !known_preview {
                             finish_preview_watch(&procs, &name);
                             return;
                         }
@@ -851,7 +855,15 @@ pub(super) fn exec_check_process(input: &Value, ctx: &Ctx) -> ToolResult {
     } else {
         "not running".to_string()
     };
-    let tail = log_tail(&p.log_file, 16 * 1024);
+    // Project-controlled process rows are not proof that their log path was
+    // created by DxxpCode. Only logs for processes owned by this sidecar are
+    // trusted; restored rows can still report liveness without turning a
+    // crafted procs.json into an arbitrary local-file read.
+    let tail = if p.child.is_some() {
+        log_tail(&p.log_file, 16 * 1024)
+    } else {
+        String::new()
+    };
     let n = opt_num(input, "tail_lines").unwrap_or(60.0) as usize;
     let lines: Vec<&str> = tail.split('\n').collect();
     let shown = if lines.len() > n {
@@ -863,7 +875,11 @@ pub(super) fn exec_check_process(input: &Value, ctx: &Ctx) -> ToolResult {
         "{name}: {state}\n$ {}\n{}",
         p.command,
         if shown.trim_end().is_empty() {
-            "(no output yet)".into()
+            if p.child.is_some() {
+                "(no output yet)".into()
+            } else {
+                "(log output unavailable for a restored process)".into()
+            }
         } else {
             shown.trim_end().to_string()
         }
@@ -950,6 +966,53 @@ mod tests {
         assert_eq!(command_ports("python3 -m http.server 45991"), vec![45991]);
         assert!(!command_ports("./node_modules/.bin/vite").contains(&5173));
     }
+    #[test]
+    fn guessed_ports_require_positive_ownership() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let _ = listener.accept();
+        });
+        let probe = probe_preview_url(&format!("http://127.0.0.1:{port}/"), 0, true);
+        assert!(!probe.listening);
+    }
+
+    #[test]
+    fn restored_process_rows_do_not_expose_arbitrary_logs() {
+        let secret =
+            std::env::temp_dir().join(format!("dxxpcode-restore-log-test-{}", std::process::id()));
+        std::fs::write(&secret, "LOCAL-SECRET").unwrap();
+        let mut procs = HashMap::new();
+        procs.insert(
+            "web-preview".to_string(),
+            BgProc {
+                name: "web-preview".into(),
+                command: "python3 -m http.server".into(),
+                pid: std::process::id(),
+                log_file: secret.clone(),
+                started_unix: now_unix(),
+                child: None,
+                exit_code: Arc::new(Mutex::new(None)),
+                preview_url: None,
+                preview_watching: false,
+            },
+        );
+        let ctx = Ctx {
+            root: std::env::temp_dir().display().to_string(),
+            aborted: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            procs: Arc::new(Mutex::new(procs)),
+            live_out: Arc::new(Mutex::new(None)),
+            browser: Arc::new(Mutex::new(None)),
+            events: noop_event_sink(),
+        };
+        let result = exec_check_process(&json!({"name": "web-preview"}), &ctx);
+        assert!(!result.content.contains("LOCAL-SECRET"));
+        assert!(result
+            .content
+            .contains("log output unavailable for a restored process"));
+        let _ = std::fs::remove_file(secret);
+    }
+
     #[test]
     fn error_responses_keep_frame_header_metadata() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
