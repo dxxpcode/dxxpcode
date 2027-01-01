@@ -370,6 +370,7 @@ fn spawn_task(srv: &Arc<Serve>, body: &Value) -> Result<Arc<TaskState>, String> 
             project_root: cwd.clone(),
             plan_only,
             approved_plan,
+            visual_annotation: None,
             max_iterations: max_iter,
             approve_plan: &mut approve_plan,
             approve_tool: &mut approve_tool,

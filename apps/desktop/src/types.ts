@@ -46,8 +46,14 @@ export interface PromptState {
 export interface Todo { id?: string; status: string; content: string; activeForm?: string }
 export interface Plan { summary: string; steps: string[]; trivial?: boolean; amended?: boolean; collapsed?: boolean; stepStatus?: string[] }
 
+export interface VisualAnnotationSummary {
+  elementName?: string;
+  selector?: string;
+  screenshotPath?: string;
+}
+
 export type Item =
-  | { k: "user"; text: string }
+  | { k: "user"; text: string; annotation?: VisualAnnotationSummary }
   | { k: "text"; text: string; interrupted?: boolean }
   | { k: "think"; text: string; live?: boolean; startedAt?: number; ms?: number }
   | { k: "tool"; tool: string; arg: string; phase?: string; out?: string; isError?: boolean; diff?: string; pending: boolean; startedAt?: number; think?: { text: string; ms?: number } }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Approval, Item, Plan, PreviewInfo, Todo } from "../types";
+import type { Approval, Item, Plan, PreviewInfo, Todo, VisualAnnotationSummary } from "../types";
 import { TOOL_DISPLAY, toolArg } from "../types";
 
 export interface AgentEvent { type: string; [k: string]: unknown }
@@ -253,7 +253,8 @@ export function useAgentSession(queueKey: string | null) {
     switch (ev.type) {
       case "user": {
         setItems((prev) => prev.filter((it) => it.k !== "build" && it.k !== "replan"));
-        const task = { k: "user" as const, text: String(ev.text) };
+        const annotation = ev.annotation && typeof ev.annotation === "object" ? ev.annotation as VisualAnnotationSummary : undefined;
+        const task = { k: "user" as const, text: String(ev.text), annotation };
         activeTask.current = task;
         push(task);
         setRunning(true);
