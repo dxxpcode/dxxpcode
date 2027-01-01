@@ -11,14 +11,17 @@ pub use custom::*;
 use files::*;
 use git::*;
 use proc::*;
+pub use proc::{terminate_process, watch_existing_previews};
 
 use crate::perm::{
     evaluate_command, evaluate_file_action, resolve_within_root, Decision, FileAction, Level,
 };
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+#[cfg(not(unix))]
+use std::collections::HashSet;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -101,6 +104,13 @@ pub struct Tool {
 }
 
 pub type CtxProcTable = Arc<Mutex<HashMap<String, BgProc>>>;
+/// Shared outbound event channel. The same sink backs `--app`, `serve`, and
+/// headless runs so tools can report live resources after their tool call returns.
+pub type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+pub fn noop_event_sink() -> EventSink {
+    Arc::new(|_| {})
+}
 
 #[derive(Clone)]
 pub struct Ctx {
@@ -115,6 +125,8 @@ pub struct Ctx {
     pub live_out: Arc<Mutex<Option<Arc<Mutex<String>>>>>,
     /// Lazily-launched headless Chrome for the `browse` tool (one per run).
     pub browser: Arc<Mutex<Option<crate::browser::Browser>>>,
+    /// Structured live events emitted outside the immediate tool result.
+    pub events: EventSink,
 }
 
 pub struct BgProc {
@@ -125,9 +137,17 @@ pub struct BgProc {
     /// Unix seconds when the process was started.
     pub started_unix: u64,
     /// None for processes reattached after `--resume` (we can't wait on them,
-    /// but kill(pid, 0) liveness + the log file still work).
+    /// but platform liveness + a verified log file still work).
     pub child: Option<Arc<Mutex<Child>>>,
+    /// True only when sidecar-controlled runtime metadata proves this log was
+    /// created by DxxpCode for this root/name/pid tuple. Project process rows
+    /// alone never make a log path trustworthy.
+    pub log_trusted: bool,
     pub exit_code: Arc<Mutex<Option<i32>>>,
+    /// Loopback URL when this process is serving a previewable web app.
+    pub preview_url: Option<String>,
+    /// Transient guard preventing duplicate watcher threads.
+    pub preview_watching: bool,
 }
 
 pub(super) fn now_unix() -> u64 {
@@ -144,13 +164,194 @@ pub(super) fn pid_alive(pid: u32) -> bool {
     }
     #[cfg(not(unix))]
     {
-        let _ = pid;
-        false
+        let filter = format!("PID eq {pid}");
+        let Ok(out) = Command::new("tasklist")
+            .args(["/FI", &filter, "/FO", "CSV"])
+            .output()
+        else {
+            return false;
+        };
+        if !out.status.success() {
+            return false;
+        }
+        let wanted = pid.to_string();
+        String::from_utf8_lossy(&out.stdout).lines().any(|line| {
+            let mut fields = line.split(',');
+            let _image = fields.next();
+            fields
+                .next()
+                .map(|field| field.trim().trim_matches('"') == wanted)
+                .unwrap_or(false)
+        })
     }
+}
+
+#[cfg(not(unix))]
+fn tasklist_pids() -> Option<HashSet<u32>> {
+    let out = Command::new("tasklist")
+        .args(["/FO", "CSV"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut pids = HashSet::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let mut fields = line.split(',');
+        let _image = fields.next();
+        if let Some(pid) = fields
+            .next()
+            .and_then(|field| field.trim().trim_matches('"').parse::<u32>().ok())
+        {
+            pids.insert(pid);
+        }
+    }
+    Some(pids)
 }
 
 pub(super) fn procs_file(root: &str) -> PathBuf {
     Path::new(root).join(".dxxpcode").join("procs.json")
+}
+
+pub(super) fn bg_dir() -> PathBuf {
+    crate::config::home_dir().join("bg")
+}
+
+fn process_registry_file() -> PathBuf {
+    bg_dir().join("processes.ndjson")
+}
+
+fn canonical_key(path: &Path) -> String {
+    fs::canonicalize(path)
+        .unwrap_or_else(|_| path.to_path_buf())
+        .display()
+        .to_string()
+}
+
+/// Append sidecar-controlled proof that a log belongs to a process this
+/// sidecar started. Project `.dxxpcode/procs.json` files are only hints; this
+/// runtime registry is what lets a later sidecar trust a restored log path.
+pub(super) fn register_process_log(
+    root: &str,
+    name: &str,
+    pid: u32,
+    command: &str,
+    log_file: &Path,
+    started_unix: u64,
+) {
+    let _ = fs::create_dir_all(bg_dir());
+    let rec = json!({
+        "root": canonical_key(Path::new(root)),
+        "name": name,
+        "pid": pid,
+        "command": command,
+        "log_file": canonical_key(log_file),
+        "started_unix": started_unix,
+    });
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(process_registry_file())
+    {
+        let _ = writeln!(file, "{}", serde_json::to_string(&rec).unwrap_or_default());
+    }
+}
+
+pub(super) fn verify_process_log(
+    root: &str,
+    name: &str,
+    pid: u32,
+    command: &str,
+    log_file: &Path,
+    started_unix: u64,
+) -> bool {
+    let Ok(raw) = fs::read_to_string(process_registry_file()) else {
+        return false;
+    };
+    let root_key = canonical_key(Path::new(root));
+    let log_key = canonical_key(log_file);
+    raw.lines().rev().any(|line| {
+        let Ok(rec) = serde_json::from_str::<Value>(line) else {
+            return false;
+        };
+        rec.get("root").and_then(|v| v.as_str()) == Some(root_key.as_str())
+            && rec.get("name").and_then(|v| v.as_str()) == Some(name)
+            && rec.get("pid").and_then(|v| v.as_u64()) == Some(pid as u64)
+            && rec.get("command").and_then(|v| v.as_str()) == Some(command)
+            && rec.get("log_file").and_then(|v| v.as_str()) == Some(log_key.as_str())
+            && rec.get("started_unix").and_then(|v| v.as_u64()) == Some(started_unix)
+    })
+}
+
+pub(super) fn owned_log_path(path: &Path) -> bool {
+    if path.extension().and_then(|v| v.to_str()) != Some("log") {
+        return false;
+    }
+    let Ok(bg) = fs::canonicalize(bg_dir()) else {
+        return false;
+    };
+    path.parent()
+        .and_then(|parent| fs::canonicalize(parent).ok())
+        .map(|parent| parent == bg)
+        .unwrap_or(false)
+}
+
+pub(super) fn remove_owned_log(path: &Path) {
+    if owned_log_path(path) {
+        let _ = fs::remove_file(path);
+    }
+}
+
+/// Reclaim logs whose owning process is gone when a project is reopened.
+/// Registry rows are sidecar-controlled, and `owned_log_path` keeps deletion
+/// scoped to DxxpCode-generated files directly inside the background log dir.
+fn prune_inactive_process_logs(root: &str) {
+    let Ok(raw) = fs::read_to_string(process_registry_file()) else {
+        return;
+    };
+    let root_key = canonical_key(Path::new(root));
+    let mut candidates = Vec::new();
+    for line in raw.lines() {
+        let Ok(rec) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if rec.get("root").and_then(|v| v.as_str()) != Some(root_key.as_str()) {
+            continue;
+        }
+        let pid = rec.get("pid").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+        let Some(log) = rec.get("log_file").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let path = PathBuf::from(log);
+        // Cheap path checks run before any platform process query. Stale rows
+        // whose logs were already reclaimed therefore cost almost nothing.
+        if pid == 0 || !owned_log_path(&path) || fs::symlink_metadata(&path).is_err() {
+            continue;
+        }
+        candidates.push((pid, path));
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    #[cfg(not(unix))]
+    let Some(listed_pids) = tasklist_pids() else {
+        return;
+    };
+    for (pid, path) in candidates {
+        let alive = {
+            #[cfg(unix)]
+            {
+                pid_alive(pid)
+            }
+            #[cfg(not(unix))]
+            {
+                listed_pids.contains(&pid)
+            }
+        };
+        if !alive {
+            remove_owned_log(&path);
+        }
+    }
 }
 
 pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
@@ -158,7 +359,8 @@ pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
         .values()
         .map(|p| {
             json!({"name": p.name, "command": p.command, "pid": p.pid,
-            "log_file": p.log_file.display().to_string(), "started_unix": p.started_unix})
+            "log_file": p.log_file.display().to_string(), "started_unix": p.started_unix,
+            "preview_url": p.preview_url.as_ref()})
         })
         .collect();
     let path = procs_file(root);
@@ -174,6 +376,7 @@ pub(super) fn save_procs(root: &str, procs: &HashMap<String, BgProc>) {
 /// Reattach to still-running background processes recorded by earlier
 /// sessions (survives `--resume`). Dead pids are pruned.
 pub fn load_procs(root: &str) -> CtxProcTable {
+    prune_inactive_process_logs(root);
     let mut map = HashMap::new();
     if let Ok(raw) = fs::read_to_string(procs_file(root)) {
         if let Ok(list) = serde_json::from_str::<Vec<Value>>(&raw) {
@@ -190,25 +393,35 @@ pub fn load_procs(root: &str) -> CtxProcTable {
                 if name.is_empty() {
                     continue;
                 }
+                let command = e
+                    .get("command")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let log_file =
+                    PathBuf::from(e.get("log_file").and_then(|v| v.as_str()).unwrap_or(""));
+                let started_unix = e
+                    .get("started_unix")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or_else(now_unix);
+                let log_trusted =
+                    verify_process_log(root, &name, pid, &command, &log_file, started_unix);
                 map.insert(
                     name.clone(),
                     BgProc {
                         name,
-                        command: e
-                            .get("command")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("")
-                            .to_string(),
+                        command,
                         pid,
-                        log_file: PathBuf::from(
-                            e.get("log_file").and_then(|v| v.as_str()).unwrap_or(""),
-                        ),
-                        started_unix: e
-                            .get("started_unix")
-                            .and_then(|v| v.as_u64())
-                            .unwrap_or_else(now_unix),
+                        log_file,
+                        started_unix,
                         child: None,
+                        log_trusted,
                         exit_code: Arc::new(Mutex::new(None)),
+                        preview_url: e
+                            .get("preview_url")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        preview_watching: false,
                     },
                 );
             }
@@ -624,11 +837,13 @@ pub fn registry(root: &str) -> Vec<Tool> {
         },
         Tool {
             name: "run_background",
-            description: "Start a long-running shell command (dev server, watcher, build) in the background and keep working. Output goes to a log file; check it later with check_process, stop it with kill_process. Give each process a short name to reference it.",
+            description: "Start a long-running shell command (dev server, watcher, build) in the background and keep working. Output goes to a log file; check it later with check_process, stop it with kill_process. Give each process a short name to reference it. When starting a local web app, pass preview_url or port when known so the desktop can show a live preview.",
             schema: schema(
                 &[
                     ("command", p_str("Shell command to run (cwd = project root)")),
                     ("name", p_str("Short handle for this process (e.g. 'dev-server')")),
+                    ("preview_url", p_str("Optional loopback URL when the command starts a web app preview")),
+                    ("port", p_num("Optional localhost port when the command starts a web app preview")),
                     ("reason", p_str("Why this command is needed (shown at approval prompts)")),
                 ],
                 &["command", "name"],
@@ -833,6 +1048,7 @@ mod tests {
             procs: Default::default(),
             live_out: Default::default(),
             browser: Default::default(),
+            events: noop_event_sink(),
         };
         // A pathological offset saturates the f64→usize cast to usize::MAX;
         // the old `offset - 1 + limit` then overflowed and panicked.
@@ -862,6 +1078,7 @@ mod tests {
             procs: Default::default(),
             live_out: Default::default(),
             browser: Default::default(),
+            events: noop_event_sink(),
         };
         let r = exec_remember(&json!({ "text": "tests run via make check" }), &ctx);
         assert!(!r.is_error, "{}", r.content);

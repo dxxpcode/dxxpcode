@@ -246,10 +246,10 @@ fn run_task_once(root: &str, task: String) {
         steer: &mut steer,
         procs,
     };
-    let mut ok = true;
-    agent::run_task(
-        &mut opts,
-        &mut |ev| match ev.get("type").and_then(|t| t.as_str()) {
+    let ok = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let ok_events = std::sync::Arc::clone(&ok);
+    let event_sink: agent::Emit =
+        std::sync::Arc::new(move |ev| match ev.get("type").and_then(|t| t.as_str()) {
             Some("text") => {
                 if let Some(t) = ev.get("text").and_then(|t| t.as_str()) {
                     print!("{t}");
@@ -261,11 +261,15 @@ fn run_task_once(root: &str, task: String) {
                     .pointer("/result/status")
                     .and_then(|s| s.as_str())
                     .unwrap_or("");
-                ok = status == "completed";
+                ok_events.store(status == "completed", std::sync::atomic::Ordering::SeqCst);
                 println!();
             }
             _ => {}
-        },
-    );
-    std::process::exit(if ok { 0 } else { 1 });
+        });
+    agent::run_task(&mut opts, &event_sink);
+    std::process::exit(if ok.load(std::sync::atomic::Ordering::SeqCst) {
+        0
+    } else {
+        1
+    });
 }

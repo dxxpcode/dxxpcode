@@ -383,7 +383,8 @@ fn spawn_task(srv: &Arc<Serve>, body: &Value) -> Result<Arc<TaskState>, String> 
             procs,
         };
         let t3 = Arc::clone(&t2);
-        agent::run_task(&mut opts, &mut |ev| t3.emit(ev));
+        let event_sink: agent::Emit = Arc::new(move |ev| t3.emit(ev));
+        agent::run_task(&mut opts, &event_sink);
         let mut st = t2.status.lock().unwrap();
         if *st == "running" || *st == "approval" {
             *st = if t2.aborted.load(Ordering::SeqCst) {

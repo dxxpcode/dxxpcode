@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Approval, Item, Plan, Todo } from "../types";
+import type { Approval, Item, Plan, PreviewInfo, Todo } from "../types";
 import { TOOL_DISPLAY, toolArg } from "../types";
 
 export interface AgentEvent { type: string; [k: string]: unknown }
@@ -107,6 +107,7 @@ export function useAgentSession(queueKey: string | null) {
   const [chatMode, setChatMode] = useState(false);
   const [queue, setQueue] = useState<string[]>([]);
   const [tokRate, setTokRate] = useState(0);
+  const [previews, setPreviews] = useState<Record<string, PreviewInfo>>({});
 
   const activeTask = useRef<Approval["task"]>(undefined);
   const queueRef = useRef<string[]>([]);
@@ -217,6 +218,7 @@ export function useAgentSession(queueKey: string | null) {
     setStatus(null);
     setRunning(false);
     setChatMode(false);
+    setPreviews({});
   }, [stopRate]);
 
   const clearSession = useCallback(() => {
@@ -273,6 +275,30 @@ export function useAgentSession(queueKey: string | null) {
           code: ev.code != null ? String(ev.code) : undefined,
         });
         break;
+      case "preview_update": {
+        const name = String(ev.name ?? "");
+        if (!name) break;
+        const state = ev.state === "starting" || ev.state === "ready" || ev.state === "offline" || ev.state === "unavailable" ? ev.state : "unavailable";
+        const root = typeof ev.root === "string" ? ev.root : undefined;
+        const key = `${root ?? ""}:${name}`;
+        setPreviews((prev) => ({
+          ...prev,
+          [key]: {
+            ...prev[key],
+            name,
+            command: typeof ev.command === "string" ? ev.command : prev[key]?.command ?? "",
+            state,
+            url: typeof ev.url === "string" ? ev.url : prev[key]?.url,
+            pid: typeof ev.pid === "number" ? ev.pid : prev[key]?.pid,
+            owned: typeof ev.owned === "boolean" ? ev.owned : prev[key]?.owned,
+            root: root ?? prev[key]?.root,
+            embeddable: typeof ev.embeddable === "boolean" ? ev.embeddable : prev[key]?.embeddable,
+            embedError: typeof ev.embedError === "string" ? ev.embedError : undefined,
+            updatedAt: Date.now(),
+          },
+        }));
+        break;
+      }
       case "status":
         setStatus(String(ev.message));
         break;
@@ -699,6 +725,7 @@ export function useAgentSession(queueKey: string | null) {
     queue,
     setQueue,
     tokRate,
+    previews,
     lastSubmit,
     push,
     resetSession,

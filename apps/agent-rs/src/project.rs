@@ -262,6 +262,7 @@ Rules:
 - Some actions require user approval or are restricted (secrets, paths outside the project, destructive commands). If a tool call is denied, accept it and find another way — do not retry identical calls.
 - Never read .env files, SSH keys, or credential stores.
 - Prefer running the project's own test command over ad-hoc checks.
+- Web previews: when a task creates or changes a local web app, start exactly one dev server with run_background when it is useful for the user to inspect the result. Pass preview_url or port when known, keep the server running, and do not use repeated server probes as a substitute for the project's tests/build.
 - Memory: call `remember` with a one-line note when you learn something durable about this project — conventions, commands that worked, decisions made. It lands in `.dxxpcode/memory.md` and every future session reads it. Never store secrets, task state, or anything already in the project instructions.
 - Project tools: `.dxxpcode/tools/` may hold user-provided scripts + docs. Check that directory before saying you can't do something — read a tool's file for usage, then invoke it with run_command.
 - Be concise — the user reads this in a terminal."#;

@@ -389,6 +389,70 @@ fn worktree_discard(root: String, dir: String, branch: String) -> Result<(), Str
     Ok(())
 }
 
+fn is_loopback_http_url(url: &str) -> bool {
+    let Some(rest) = url
+        .strip_prefix("http://")
+        .or_else(|| url.strip_prefix("https://"))
+    else {
+        return false;
+    };
+    if rest.contains('@') {
+        return false;
+    }
+    for host in ["127.0.0.1", "localhost", "[::1]"] {
+        if let Some(tail) = rest.strip_prefix(host) {
+            return tail.is_empty() || matches!(tail.chars().next(), Some(':' | '/' | '?' | '#'));
+        }
+    }
+    false
+}
+
+/// Open a loopback preview in the user's default browser. This intentionally
+/// accepts only credential-free localhost URLs instead of widening the opener
+/// plugin's URL allowlist.
+#[tauri::command]
+fn open_local_url(url: String) -> Result<(), String> {
+    if !is_loopback_http_url(&url) {
+        return Err("only localhost preview URLs can be opened".into());
+    }
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(&url);
+        c
+    };
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", &url]);
+        c
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(&url);
+        c
+    };
+    cmd.spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_loopback_http_url;
+
+    #[test]
+    fn loopback_preview_urls_are_scoped() {
+        assert!(is_loopback_http_url("http://127.0.0.1:5173/"));
+        assert!(is_loopback_http_url("https://localhost:3000/app"));
+        assert!(is_loopback_http_url("http://[::1]:8080/"));
+        assert!(!is_loopback_http_url("http://example.com"));
+        assert!(!is_loopback_http_url("http://localhost.evil.test"));
+        assert!(!is_loopback_http_url("http://user@127.0.0.1:5173/"));
+        assert!(!is_loopback_http_url("file:///tmp/index.html"));
+    }
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -432,6 +496,7 @@ fn main() {
             worktree_create,
             worktree_merge,
             worktree_discard,
+            open_local_url,
         ])
         .build(tauri::generate_context!())
         .expect("error while running dxxpcode desktop");

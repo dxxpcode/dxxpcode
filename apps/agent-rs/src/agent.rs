@@ -563,8 +563,9 @@ pub fn compact_messages(
 
 /* ------------------------------- runtime --------------------------------- */
 
-/// One outbound agent event — serialized verbatim onto the wire.
-pub type Emit<'a> = dyn FnMut(Value) + Send + 'a;
+/// One outbound agent event — serialized verbatim onto the wire. Shared so
+/// long-lived tool watchers can emit structured events after a tool returns.
+pub type Emit = tools::EventSink;
 
 pub struct RunOpts<'a> {
     pub task: String,
@@ -899,7 +900,7 @@ fn run_plan_tool(
     ctx: &Ctx,
     session: &mut SessionRecord,
     stats: &mut Stats,
-    emit: &mut Emit<'_>,
+    emit: &Emit,
 ) -> Value {
     let (id, name, input) = call;
     let Some(tool) = tools::find_tool(tools, name) else {
@@ -944,15 +945,17 @@ fn exec_streaming(
     name: &str,
     input: &Value,
     ctx: &Ctx,
-    emit: &mut Emit<'_>,
+    emit: &Emit,
 ) -> ToolResult {
     let live = Arc::new(Mutex::new(String::new()));
     let stop = Arc::new(AtomicBool::new(false));
     *ctx.live_out.lock().unwrap() = Some(Arc::clone(&live));
+    let emit_events = Arc::clone(emit);
+    let stop_drainer = Arc::clone(&stop);
     let result = std::thread::scope(|s| {
-        let drainer = s.spawn(|| {
+        let drainer = s.spawn(move || {
             let mut sent = 0usize;
-            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            while !stop_drainer.load(std::sync::atomic::Ordering::Relaxed) {
                 let chunk = {
                     let g = live.lock().unwrap();
                     if g.len() > sent {
@@ -964,7 +967,7 @@ fn exec_streaming(
                     }
                 };
                 if let Some(c) = chunk {
-                    emit(json!({"type": "tool_delta", "tool": name, "text": c}));
+                    emit_events(json!({"type": "tool_delta", "tool": name, "text": c}));
                 }
                 std::thread::sleep(Duration::from_millis(80));
             }
@@ -1004,7 +1007,7 @@ fn stream_turn(
     provider_opts: Option<&Value>,
     aborted: &Arc<AtomicBool>,
     project_root: &str,
-    emit: &mut Emit<'_>,
+    emit: &Emit,
 ) -> Result<(Vec<(String, String, Value)>, Option<Usage>), ProviderError> {
     let all = tools::registry(project_root);
     let tool_defs: Vec<Value> = tools::tools_for_phase(&all, phase)
@@ -1019,10 +1022,8 @@ fn stream_turn(
 
     // Stall watchdog: while the provider call is open, a quiet stream
     // (no tokens/events for 15s+) surfaces a status line instead of
-    // looking hung.
-    let emit_cell = Mutex::new(&mut *emit);
-    // Text deltas are coalesced before emission (~30ms / 4KB) so the UI gets
-    // one JSON line per batch instead of one per token.
+    // looking hung. Text deltas are coalesced before emission (~30ms / 4KB)
+    // so the UI gets one JSON line per batch instead of one per token.
     let pending_text: Mutex<(String, Instant)> = Mutex::new((String::new(), Instant::now()));
     let flush_text = || {
         let mut p = pending_text.lock().unwrap();
@@ -1030,7 +1031,7 @@ fn stream_turn(
             let chunk = std::mem::take(&mut p.0);
             p.1 = Instant::now();
             drop(p);
-            (*emit_cell.lock().unwrap())(json!({"type": "text", "text": chunk}));
+            emit(json!({"type": "text", "text": chunk}));
         }
     };
     let last_ev = Arc::new(Mutex::new(Instant::now()));
@@ -1038,7 +1039,7 @@ fn stream_turn(
     let res = std::thread::scope(|s| {
         let last_ev2 = Arc::clone(&last_ev);
         let wd_stop2 = Arc::clone(&wd_stop);
-        let emit_cell = &emit_cell;
+        let emit_wd = Arc::clone(emit);
         let flush_text = &flush_text;
         s.spawn(move || {
             let mut n = 0u64;
@@ -1051,7 +1052,7 @@ fn stream_turn(
                 while quiet >= 15 * (n + 1) {
                     n += 1;
                     flush_text();
-                    (*emit_cell.lock().unwrap())(json!({
+                    emit_wd(json!({
                         "type": "status",
                         "message": format!("Waiting on model — no output for {}s…", 15 * n),
                     }));
@@ -1081,7 +1082,7 @@ fn stream_turn(
                     }
                     ProviderEvent::Thinking(t) => {
                         flush_text();
-                        (*emit_cell.lock().unwrap())(json!({"type": "think", "text": t}));
+                        emit(json!({"type": "think", "text": t}));
                     }
                     ProviderEvent::ToolUse { id, name, input } => {
                         tool_calls.push((id, name, input))
@@ -1089,7 +1090,7 @@ fn stream_turn(
                     ProviderEvent::Done { usage: u, .. } => usage = u,
                     ProviderEvent::Status(m) => {
                         flush_text();
-                        (*emit_cell.lock().unwrap())(json!({"type": "status", "message": m}));
+                        emit(json!({"type": "status", "message": m}));
                     }
                 }
             },
@@ -1121,7 +1122,7 @@ fn stream_turn(
 }
 
 /// The agent run — mirrors runTask(). Emits AgentEvent-shaped JSON objects.
-pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
+pub fn run_task(opts: &mut RunOpts, emit: &Emit) {
     let max_iterations = opts.max_iterations.unwrap_or(DEFAULT_MAX_ITERATIONS);
     let (_project, mut system) = gather_context(&opts.project_root);
     if opts.chat {
@@ -1142,6 +1143,7 @@ pub fn run_task(opts: &mut RunOpts, emit: &mut Emit<'_>) {
         procs: Arc::clone(&opts.procs),
         live_out: Arc::new(Mutex::new(None)),
         browser: Arc::new(Mutex::new(None)),
+        events: Arc::clone(emit),
     };
 
     let mut session = opts.session.take().unwrap_or_else(|| SessionRecord {
