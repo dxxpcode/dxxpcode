@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 
-export const REPO_URL = "https://github.com/dxxpcode/DxxpCode-Terminal";
+export const REPO_URL = "https://github.com/dxxpcode/dxxpcode";
 
 const COMPACT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 

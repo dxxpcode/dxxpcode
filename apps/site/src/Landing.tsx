@@ -524,7 +524,7 @@ function FooterLinks() {
   const links = [
     ["/docs", "Docs"],
     ["/changelog", "Changelog"],
-    ["https://github.com/dxxpcode/DxxpCode-Terminal", "GitHub"],
+    ["https://github.com/dxxpcode/dxxpcode", "GitHub"],
   ];
   return (
     <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-[13px] text-muted-foreground">
@@ -584,12 +584,16 @@ export default function Landing({ DownloadButtons }: { DownloadButtons: Componen
 
       <section className="border-t border-border px-6 py-24 sm:py-32">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
-          <ParallelDemo />
-          <SectionHeading
-            title="Parallel work, without the chaos"
-            lead="Queued prompts can run side-by-side in isolated git worktrees."
-            rest="Steer the active task while background workers finish their own patches, then merge or discard each result deliberately."
-          />
+          <div className="order-2 lg:order-1">
+            <ParallelDemo />
+          </div>
+          <div className="order-1 lg:order-2">
+            <SectionHeading
+              title="Parallel work, without the chaos"
+              lead="Queued prompts can run side-by-side in isolated git worktrees."
+              rest="Steer the active task while background workers finish their own patches, then merge or discard each result deliberately."
+            />
+          </div>
         </div>
         <ContextStrip />
       </section>
