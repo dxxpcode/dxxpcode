@@ -1453,6 +1453,7 @@ struct QueuedTask {
     text: String,
     plan_only: bool,
     approved_plan: Option<Value>,
+    annotation: Option<Value>,
 }
 
 impl QueuedTask {
@@ -1461,6 +1462,7 @@ impl QueuedTask {
             text,
             plan_only: false,
             approved_plan: None,
+            annotation: None,
         }
     }
 }
@@ -1469,7 +1471,19 @@ impl QueuedTask {
 
 fn run_once(sh: &Arc<Shared>, deps: &DepsInfo, spec: &QueuedTask) {
     let task = spec.text.as_str();
-    emit(json!({"type": "user", "text": task}));
+    let mut user_event = json!({"type": "user", "text": task});
+    if let Some(annotation) = &spec.annotation {
+        let context = annotation
+            .get("context")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        user_event["annotation"] = json!({
+            "elementName": context.pointer("/element/name").cloned().unwrap_or(Value::Null),
+            "selector": context.get("selector").cloned().unwrap_or(Value::Null),
+            "screenshotPath": annotation.get("screenshotPath").cloned().unwrap_or(Value::Null),
+        });
+    }
+    emit(user_event);
     sh.aborted.store(false, Ordering::Relaxed);
     *sh.turn_tokens.lock().unwrap() = 0;
 
@@ -1596,6 +1610,7 @@ fn run_once(sh: &Arc<Shared>, deps: &DepsInfo, spec: &QueuedTask) {
         project_root: deps.root.clone(),
         plan_only: deps.plan_only || spec.plan_only,
         approved_plan: spec.approved_plan.clone(),
+        visual_annotation: spec.annotation.clone(),
         max_iterations: deps.max_iterations,
         approve_plan: &mut approve_plan,
         approve_tool: &mut approve_tool,
@@ -1815,6 +1830,7 @@ pub fn run_app(deps: AppDeps) -> i32 {
                             text,
                             plan_only,
                             approved_plan: None,
+                            annotation: cmd.get("annotation").cloned(),
                         });
                         pump(Arc::clone(&sh), Arc::clone(&dinfo));
                     }
@@ -1829,6 +1845,7 @@ pub fn run_app(deps: AppDeps) -> i32 {
                         text,
                         plan_only: false,
                         approved_plan: Some(plan),
+                        annotation: None,
                     });
                     pump(Arc::clone(&sh), Arc::clone(&dinfo));
                 } else {

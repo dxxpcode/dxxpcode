@@ -497,6 +497,10 @@ fn to_anthropic_message(m: &crate::config::Message) -> Value {
             Some("tool_use") => json!({
                 "type": "tool_use", "id": b["id"], "name": b["name"], "input": b["input"],
             }),
+            Some("image") => json!({
+                "type": "image",
+                "source": {"type": "base64", "media_type": b["mediaType"].as_str().unwrap_or("image/png"), "data": b["data"].as_str().unwrap_or("")},
+            }),
             Some("tool_result") => {
                 let mut content = vec![json!({"type": "text", "text": b["content"].as_str().unwrap_or("")})];
                 if let Some(imgs) = b.get("images").and_then(|v| v.as_array()) {
@@ -676,6 +680,12 @@ fn to_openai_messages(m: &crate::config::Message) -> Vec<Value> {
                 "id": b["id"], "type": "function",
                 "function": {"name": b["name"], "arguments": b["input"].to_string()},
             })),
+            Some("image") => {
+                image_parts.push(json!({
+                    "type": "image_url",
+                    "image_url": {"url": format!("data:{};base64,{}", b["mediaType"].as_str().unwrap_or("image/png"), b["data"].as_str().unwrap_or(""))},
+                }));
+            }
             Some("tool_result") => {
                 if let Some(imgs) = b.get("images").and_then(|v| v.as_array()) {
                     for i in imgs {
@@ -709,6 +719,14 @@ fn to_openai_messages(m: &crate::config::Message) -> Vec<Value> {
         return out;
     }
     let joined = texts.join("");
+    if m.role == "user" && !image_parts.is_empty() {
+        let mut parts = vec![];
+        if !joined.is_empty() {
+            parts.push(json!({"type": "text", "text": joined}));
+        }
+        parts.extend(image_parts);
+        return vec![json!({"role": m.role, "content": parts})];
+    }
     let mut out = json!({"role": m.role, "content": if joined.is_empty() { Value::Null } else { json!(joined) }});
     if !tool_calls.is_empty() {
         out["tool_calls"] = json!(tool_calls);
@@ -1021,6 +1039,30 @@ mod tests {
         );
         assert_eq!(got[1], ("".to_string(), "[DONE]".to_string()));
         assert_eq!(got[2].1, "{\"b\":\"x\\ny\"}");
+    }
+
+    #[test]
+    fn user_images_convert_for_anthropic_and_openai() {
+        let message = crate::config::Message {
+            role: "user".into(),
+            content: vec![
+                json!({"type": "text", "text": "change this"}),
+                json!({"type": "image", "mediaType": "image/png", "data": "aGVsbG8=", "ephemeral": true}),
+            ],
+        };
+        let anthropic = to_anthropic_message(&message);
+        assert_eq!(anthropic["content"][1]["type"], "image");
+        assert_eq!(anthropic["content"][1]["source"]["media_type"], "image/png");
+        assert_eq!(anthropic["content"][1]["source"]["data"], "aGVsbG8=");
+
+        let openai = to_openai_messages(&message);
+        assert_eq!(openai.len(), 1);
+        assert_eq!(openai[0]["content"][0]["type"], "text");
+        assert_eq!(openai[0]["content"][1]["type"], "image_url");
+        assert!(openai[0]["content"][1]["image_url"]["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,aGVsbG8="));
     }
 
     #[test]

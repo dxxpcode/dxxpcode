@@ -12,7 +12,7 @@ import { Logo, Md } from "./transcript";
 import { AgentComposer } from "./components/agent-composer";
 import { AgentConversation } from "./components/agent-conversation";
 import { ReviewPane } from "./components/review-pane";
-import { PreviewPane } from "./components/preview-pane";
+import { PreviewPane, type VisualAnnotationSubmission } from "./components/preview-pane";
 import { SetupSheet } from "./components/setup-sheet";
 import { DesktopDialog } from "./components/desktop-dialog";
 import { SettingsWindow } from "./components/settings-window";
@@ -511,6 +511,18 @@ export default function App() {
     }
     lastSubmit.current = { text, planOnly: planMode };
     void send({ type: "submit", text, planOnly: planMode });
+  };
+
+
+  const submitAnnotation = (annotation: VisualAnnotationSubmission) => {
+    if (!ready || running) return;
+    lastSubmit.current = { text: annotation.instruction, planOnly: false };
+    void send({
+      type: "submit",
+      text: annotation.instruction,
+      planOnly: false,
+      annotation,
+    });
   };
 
   const pickMenu = (index: number) => {
@@ -1330,9 +1342,12 @@ export default function App() {
           <PreviewPane
             previews={previewList}
             selectedName={selectedPreview?.name}
+            running={running}
+            obscured={settingsOpen || Boolean(docView) || setupOpen}
             onSelect={setPreviewSelection}
             onClose={() => setPreviewOpen(false)}
             onStop={stopPreview}
+            onAnnotationSubmit={submitAnnotation}
           />
         ) : (
           <AgentConversation

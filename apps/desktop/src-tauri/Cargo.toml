@@ -4,10 +4,10 @@ version = "0.2.5"
 edition = "2021"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "=2.7.0", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "=2.12.0", features = ["macos-private-api", "unstable"] }
 portable-pty = "0.8"
 serde = { version = "1", features = ["derive"] }
 tauri-plugin-dialog = "2"
@@ -22,3 +22,15 @@ lto = true
 codegen-units = 1
 opt-level = "z"
 panic = "abort"
+
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+webkit2gtk = "2.0.2"
+cairo-rs = { version = "0.18.5", features = ["png"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = { version = "0.6.4", features = ["exception", "disable-encoding-assertions"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSDictionary", "NSObject", "NSData", "NSString", "NSError"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "NSImage", "NSImageRep", "NSBitmapImageRep"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-app-kit", "block2", "WKWebView", "WKSnapshotConfiguration"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }

@@ -31,7 +31,18 @@ function UserText({ text }: { text: string }) {
 function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; toolCount?: number; tokRate?: number; onCmd?: (name: string) => void }) {
   switch (item.k) {
     case "user":
-      return <div className="usermsg row"><UserText text={item.text} /></div>;
+      return (
+        <div className="usermsg row">
+          <UserText text={item.text} />
+          {item.annotation && (
+            <div className="visual-annotation-ref">
+              <span>visual annotation</span>
+              <strong>{item.annotation.elementName || "selected element"}</strong>
+              {item.annotation.selector && <code>{item.annotation.selector}</code>}
+            </div>
+          )}
+        </div>
+      );
     case "text":
       return (
         <div className="reply row">

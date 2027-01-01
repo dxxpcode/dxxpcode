@@ -1,3 +1,5 @@
+mod preview;
+
 use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -162,7 +164,7 @@ fn spawn_sidecar(
 
 /// The directory the current sidecar is rooted at — updated by
 /// `restart_sidecar` so the frontend knows the project root.
-struct SessionCwd(Mutex<String>);
+pub(crate) struct SessionCwd(pub(crate) Mutex<String>);
 
 #[tauri::command]
 fn session_cwd(cwd: State<'_, SessionCwd>) -> String {
@@ -472,6 +474,7 @@ fn main() {
             next: std::sync::atomic::AtomicU32::new(1),
         })
         .manage(SessionCwd(Mutex::new(String::new())))
+        .manage(preview::PreviewRuntime::default())
         .setup(|app| {
             // Spawn dxxpcode: DXXPCODE_BIN overrides for dev; otherwise the
             // bundled sidecar (next to the exe or in the resource dir); finally
@@ -497,6 +500,16 @@ fn main() {
             worktree_merge,
             worktree_discard,
             open_local_url,
+            preview::preview_native_supported,
+            preview::preview_webview_show,
+            preview::preview_webview_frame,
+            preview::preview_webview_hide,
+            preview::preview_webview_reload,
+            preview::preview_annotation_activate,
+            preview::preview_annotation_clear,
+            preview::preview_annotation_poll,
+            preview::preview_capture_screenshot,
+            preview::preview_delete_screenshot,
         ])
         .build(tauri::generate_context!())
         .expect("error while running dxxpcode desktop");

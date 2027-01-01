@@ -179,7 +179,23 @@ pub fn new_session_id(root: &str) -> String {
 pub fn save_session(rec: &SessionRecord) {
     let dir = sessions_dir();
     let _ = fs::create_dir_all(&dir);
-    if let Ok(mut raw) = serde_json::to_vec(rec) {
+    // Visual-annotation screenshots are ephemeral run context. Keep their text
+    // context in the transcript, but never persist megabytes of image data in
+    // session JSON on disk.
+    let mut stored = rec.clone();
+    for message in &mut stored.messages {
+        for block in &mut message.content {
+            if block.get("type").and_then(|v| v.as_str()) == Some("image")
+                && block.get("ephemeral").and_then(|v| v.as_bool()) == Some(true)
+            {
+                *block = serde_json::json!({
+                    "type": "text",
+                    "text": "[ephemeral preview screenshot omitted from saved session]"
+                });
+            }
+        }
+    }
+    if let Ok(mut raw) = serde_json::to_vec(&stored) {
         raw.push(b'\n');
         let _ = fs::write(dir.join(format!("{}.json", rec.id)), raw);
     }
