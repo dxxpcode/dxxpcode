@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, FlaskConical, Folder, ListChecks, PenLine, Search, ShieldCheck, TerminalSquare } from "lucide-react";
+import { ChevronDown, ChevronRight, FlaskConical, Folder, ListChecks, MousePointer2, PenLine, Search, ShieldCheck, TerminalSquare } from "lucide-react";
 import type { Item, Plan, Todo } from "./types";
 import { TOOL_DISPLAY } from "./types";
 import { md } from "./lib/markdown";
@@ -36,7 +36,8 @@ function ItemViewImpl({ item, toolCount, tokRate = 0, onCmd }: { item: Item; too
           <UserText text={item.text} />
           {item.annotation && (
             <div className="visual-annotation-ref">
-              <span>visual annotation</span>
+              <MousePointer2 size={10} aria-hidden="true" />
+              <span>Visual annotation</span>
               <strong>{item.annotation.elementName || "selected element"}</strong>
               {item.annotation.selector && <code>{item.annotation.selector}</code>}
             </div>

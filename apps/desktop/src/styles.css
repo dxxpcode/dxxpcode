@@ -8244,11 +8244,19 @@ html[data-theme="dark"] .reply .text pre {
   align-items: baseline;
   gap: 7px;
   max-width: 100%;
-  padding: 5px 7px;
-  border-radius: 7px;
+  padding: 5px 8px;
+  border: 1px solid var(--mac-hairline);
+  border-radius: 8px;
   background: var(--mac-control-fill);
   color: var(--mac-text-muted);
   font-size: 10.5px;
+}
+.visual-annotation-ref span {
+  color: var(--mac-text-tertiary);
+  font-size: 9.5px;
+  font-weight: 560;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
 }
 .visual-annotation-ref strong {
   flex: none;
@@ -8400,70 +8408,100 @@ html[data-theme="dark"] .reply .text pre {
   flex: none;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px;
+  gap: 14px;
+  padding: 12px 12px 12px 14px;
   border: 1px solid var(--mac-hairline);
-  border-radius: 13px;
-  background: var(--mac-surface-card);
-  box-shadow: 0 10px 30px var(--mac-review-card-shadow), inset 0 1px 0 var(--mac-inset-highlight);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--mac-surface-card), var(--mac-control-fill));
+  box-shadow: 0 18px 46px var(--mac-review-card-shadow), inset 0 1px 0 var(--mac-inset-highlight);
+  backdrop-filter: blur(28px) saturate(1.18);
+  -webkit-backdrop-filter: blur(28px) saturate(1.18);
   animation: agent-row-in 160ms var(--ease);
 }
 .annotation-shot {
   flex: none;
-  width: 132px;
-  max-height: 86px;
+  width: 148px;
+  height: 92px;
   object-fit: cover;
   object-position: top left;
   border: 1px solid var(--mac-hairline);
-  border-radius: 8px;
+  border-radius: 10px;
   background: white;
+  box-shadow: 0 5px 16px rgb(0 0 0 / 0.08);
 }
 .annotation-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
+}
+.annotation-kicker {
+  color: var(--mac-text-tertiary);
+  font-size: 9.5px;
+  font-weight: 560;
+  letter-spacing: 0.075em;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 .annotation-summary {
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
   color: var(--mac-text-muted);
   font-size: 11px;
 }
 .annotation-summary strong {
   flex: none;
   color: var(--mac-text-primary);
-  font-size: 12px;
-  font-weight: 560;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .annotation-summary span {
   min-width: 0;
   overflow: hidden;
+  color: var(--mac-text-secondary);
   font-family: var(--font-mono);
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.annotation-summary em {
+  flex: none;
+  max-width: 130px;
+  overflow: hidden;
+  padding: 2px 6px;
+  border: 1px solid var(--mac-hairline);
+  border-radius: 999px;
+  background: var(--mac-control-fill);
+  color: var(--mac-text-muted);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .annotation-input {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   max-height: 110px;
   resize: vertical;
-  border: 1px solid var(--mac-hairline);
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   outline: none;
   padding: 8px 10px;
   background: var(--mac-control-fill);
   color: var(--mac-text-primary);
   font: inherit;
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.42;
+  transition: border-color 130ms var(--ease), box-shadow 130ms var(--ease), background 130ms var(--ease);
 }
 .annotation-input:focus {
   border-color: var(--focus);
+  background: var(--mac-surface-card);
   box-shadow: 0 0 0 3px var(--mac-focus-halo);
 }
 .annotation-details {
@@ -8471,14 +8509,24 @@ html[data-theme="dark"] .reply .text pre {
   font-size: 10.5px;
 }
 .annotation-details summary {
+  width: fit-content;
   cursor: pointer;
+  color: var(--mac-text-secondary);
+  font-weight: 500;
+}
+.annotation-context-hint {
+  margin-top: 3px;
+  color: var(--mac-text-tertiary);
+  font-size: 10px;
+  line-height: 1.35;
 }
 .annotation-details pre {
   max-height: 150px;
   overflow: auto;
-  margin: 6px 0 0;
-  padding: 8px;
-  border-radius: 7px;
+  margin: 7px 0 0;
+  padding: 9px;
+  border: 1px solid var(--mac-hairline);
+  border-radius: 9px;
   background: var(--mac-control-fill);
   color: var(--mac-text-secondary);
   font-family: var(--font-mono);
@@ -8488,9 +8536,19 @@ html[data-theme="dark"] .reply .text pre {
 }
 .annotation-actions {
   flex: none;
+  align-self: center;
   display: flex;
   align-items: center;
   gap: 5px;
+}
+.annotation-cancel {
+  border-radius: 999px;
+  color: var(--mac-text-muted);
+}
+.annotation-send {
+  border-radius: 999px;
+  padding-inline: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
 }
 @media (max-width: 760px) {
   .annotation-composer {

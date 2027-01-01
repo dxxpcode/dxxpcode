@@ -117,6 +117,21 @@ pub(crate) async fn preview_webview_hide(
 }
 
 #[tauri::command]
+pub(crate) async fn preview_webview_set_visible(
+    app: AppHandle,
+    visible: bool,
+) -> Result<(), String> {
+    let webview = app
+        .get_webview(PREVIEW_LABEL)
+        .ok_or_else(|| "preview webview is not open".to_string())?;
+    if visible {
+        webview.show().map_err(|e| e.to_string())
+    } else {
+        webview.hide().map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
 pub(crate) async fn preview_webview_reload(app: AppHandle) -> Result<(), String> {
     let webview = app
         .get_webview(PREVIEW_LABEL)

@@ -504,6 +504,7 @@ fn main() {
             preview::preview_webview_show,
             preview::preview_webview_frame,
             preview::preview_webview_hide,
+            preview::preview_webview_set_visible,
             preview::preview_webview_reload,
             preview::preview_annotation_activate,
             preview::preview_annotation_clear,

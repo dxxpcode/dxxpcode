@@ -42,6 +42,16 @@ function text(value: unknown, fallback = ""): string {
   return typeof value === "string" && value.trim() ? value : fallback;
 }
 
+
+
+function numberValue(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
+}
+
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -106,7 +116,11 @@ export function PreviewPane({
   const syncNative = useCallback(() => {
     if (!native) return;
     const el = stageRef.current;
-    if (!el || !live || obscured || !selected?.url) {
+    if (obscured) {
+      if (nativeVisible.current) void invoke("preview_webview_set_visible", { visible: false }).catch(() => {});
+      return;
+    }
+    if (!el || !live || !selected?.url) {
       hideNative();
       return;
     }
@@ -124,6 +138,7 @@ export function PreviewPane({
     nativeVisible.current = true;
     void invoke("preview_webview_show", { url: selected.url, frame })
       .then(() => invoke("preview_webview_frame", { frame }))
+      .then(() => invoke("preview_webview_set_visible", { visible: true }))
       .catch((e) => {
         nativeVisible.current = false;
         setActionError(String(e));
@@ -166,7 +181,10 @@ export function PreviewPane({
     const startedAt = Date.now();
     void invoke("preview_annotation_activate", { active: true })
       .catch((e) => setActionError(String(e)));
+    let pollInFlight = false;
     const timer = window.setInterval(() => {
+      if (pollInFlight) return;
+      pollInFlight = true;
       void invoke<AnnotationPoll | null>("preview_annotation_poll")
         .then((result) => {
           if (disposed || !result) return;
@@ -190,7 +208,8 @@ export function PreviewPane({
               setScreenshotPending(false);
             });
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { pollInFlight = false; });
     }, 240);
     return () => {
       disposed = true;
@@ -277,6 +296,15 @@ export function PreviewPane({
   const elementName = text(nested(annotation, ["element", "name"]), "selected element");
   const selector = text(annotation?.selector);
   const annotationTitle = text(nested(annotation, ["title"]), "Untitled page");
+  const componentNames = stringList(annotation?.components).slice(0, 3);
+  const viewportWidth = numberValue(nested(annotation, ["viewport", "width"]));
+  const viewportHeight = numberValue(nested(annotation, ["viewport", "height"]));
+  const boxX = numberValue(nested(annotation, ["box", "x"])) ?? 0;
+  const boxY = numberValue(nested(annotation, ["box", "y"])) ?? 0;
+  const boxWidth = numberValue(nested(annotation, ["box", "width"])) ?? 0;
+  const boxHeight = numberValue(nested(annotation, ["box", "height"])) ?? 0;
+  const focusX = viewportWidth ? Math.max(0, Math.min(100, ((boxX + boxWidth / 2) / viewportWidth) * 100)) : 50;
+  const focusY = viewportHeight ? Math.max(0, Math.min(100, ((boxY + boxHeight / 2) / viewportHeight) * 100)) : 35;
 
   return (
     <section className="preview-pane" aria-label="Application preview">
@@ -372,12 +400,14 @@ export function PreviewPane({
       {annotation && (
         <div className="annotation-composer" aria-label="Visual annotation">
           {screenshot?.dataBase64 && (
-            <img className="annotation-shot" src={`data:image/png;base64,${screenshot.dataBase64}`} alt="Selected element screenshot" />
+            <img className="annotation-shot" src={`data:image/png;base64,${screenshot.dataBase64}`} alt="Preview screenshot with the selected element highlighted" style={{ objectPosition: `${focusX}% ${focusY}%` }} />
           )}
           <div className="annotation-main">
+            <div className="annotation-kicker">Visual annotation</div>
             <div className="annotation-summary">
               <strong>{elementName}</strong>
               <span title={selector}>{selector || annotationTitle}</span>
+              {componentNames.map((name) => <em key={name}>{name}</em>)}
             </div>
             <textarea
               className="annotation-input"
@@ -395,12 +425,13 @@ export function PreviewPane({
             />
             <details className="annotation-details">
               <summary>Context sent to the agent</summary>
-              <pre>{JSON.stringify({ element: annotation.element, selector: annotation.selector, xpath: annotation.xpath, box: annotation.box, styles: annotation.styles, components: annotation.components, screenshot: screenshot?.path }, null, 2)}</pre>
+              <div className="annotation-context-hint">Selector, component ancestry, computed styles, bounded DOM excerpt, viewport, and screenshot</div>
+              <pre>{JSON.stringify({ ...annotation, screenshot: screenshot?.path, preview: { name: selected.name, url: selected.url, pid: selected.pid, root: selected.root } }, null, 2)}</pre>
             </details>
           </div>
           <div className="annotation-actions">
-            <Button variant="ghost" size="sm" onClick={clearAnnotation}>Cancel</Button>
-            <Button size="sm" disabled={!instruction.trim() || running || screenshotPending} onClick={submitAnnotation}>
+            <Button className="annotation-cancel" variant="ghost" size="sm" onClick={clearAnnotation}>Cancel</Button>
+            <Button className="annotation-send" size="sm" disabled={!instruction.trim() || running || screenshotPending} onClick={submitAnnotation}>
               <Send size={13} /> Send
             </Button>
           </div>

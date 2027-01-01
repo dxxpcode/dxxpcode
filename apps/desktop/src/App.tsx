@@ -1343,7 +1343,7 @@ export default function App() {
             previews={previewList}
             selectedName={selectedPreview?.name}
             running={running}
-            obscured={settingsOpen || Boolean(docView) || setupOpen}
+            obscured={palOpen || settingsOpen || Boolean(docView) || setupOpen}
             onSelect={setPreviewSelection}
             onClose={() => setPreviewOpen(false)}
             onStop={stopPreview}

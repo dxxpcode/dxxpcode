@@ -94,9 +94,10 @@
         parts.unshift(`${part}#${esc(cur.id)}`);
         break;
       }
-      const dataTest = cur.getAttribute("data-testid") || cur.getAttribute("data-test");
-      if (dataTest) {
-        parts.unshift(`${part}[data-testid=\"${dataTest.replace(/\"/g, "\\\"")}\"]`);
+      const dataAttr = cur.hasAttribute("data-testid") ? "data-testid" : cur.hasAttribute("data-test") ? "data-test" : null;
+      const dataTest = dataAttr ? cur.getAttribute(dataAttr) : null;
+      if (dataAttr && dataTest) {
+        parts.unshift(`${part}[${dataAttr}=\"${dataTest.replace(/\"/g, "\\\"")}\"]`);
         break;
       }
       const parent = cur.parentElement;
@@ -277,7 +278,16 @@
     if (event.key === "Escape") window.__dxxpcodeAnnotation.clear();
   }
 
+  function suppress(event) {
+    if (!state.active) return;
+    event.stopPropagation();
+    if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+  }
+
   document.addEventListener("mousemove", move, true);
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+    document.addEventListener(type, suppress, true);
+  }
   document.addEventListener("click", click, true);
   document.addEventListener("keydown", keydown, true);
 
