@@ -238,20 +238,7 @@ fn log_window(path: &Path, max: u64) -> String {
     if f.take(max).read_to_end(&mut buf).is_err() {
         return String::new();
     }
-    let mut out = String::from_utf8_lossy(&buf).to_string();
-    let max_bytes = usize::try_from(max).unwrap_or(usize::MAX);
-    if out.len() > max_bytes {
-        let excess = out.len() - max_bytes;
-        let mut drop = 0;
-        for ch in out.chars() {
-            if drop >= excess {
-                break;
-            }
-            drop += ch.len_utf8();
-        }
-        out.drain(..drop);
-    }
-    out
+    String::from_utf8_lossy(&buf).to_string()
 }
 
 fn log_preview_urls(log: &str) -> Vec<String> {
@@ -722,7 +709,19 @@ pub fn watch_existing_previews(ctx: &Ctx) {
 /* ------------------------------- background ------------------------------ */
 
 fn log_tail(path: &Path, max: usize) -> String {
-    log_window(path, max as u64)
+    let mut out = log_window(path, max as u64);
+    if out.len() > max {
+        let excess = out.len() - max;
+        let mut drop = 0;
+        for ch in out.chars() {
+            if drop >= excess {
+                break;
+            }
+            drop += ch.len_utf8();
+        }
+        out.drain(..drop);
+    }
+    out
 }
 
 fn proc_alive(p: &BgProc) -> bool {
@@ -1032,6 +1031,28 @@ mod tests {
             .content
             .contains("log output unavailable for an unverified restored process"));
         let _ = std::fs::remove_file(secret);
+    }
+
+    #[test]
+    fn preview_discovery_uses_full_raw_window_despite_later_invalid_utf8() {
+        let path =
+            std::env::temp_dir().join(format!("dxxpcode-log-window-test-{}", std::process::id()));
+        let url = b"Local: http://127.0.0.1:4321/
+";
+        let mut raw = vec![b'x'; 1024];
+        raw.extend_from_slice(url);
+        while raw.len() < 64 * 1024 - 2048 {
+            raw.push(b'a');
+        }
+        while raw.len() < 64 * 1024 {
+            raw.push(0xff);
+            raw.push(b'b');
+        }
+        raw.truncate(64 * 1024);
+        std::fs::write(&path, raw).unwrap();
+        let window = log_window(&path, 64 * 1024);
+        assert!(log_preview_urls(&window).contains(&"http://127.0.0.1:4321/".to_string()));
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

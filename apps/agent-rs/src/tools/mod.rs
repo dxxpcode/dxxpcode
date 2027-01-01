@@ -18,6 +18,8 @@ use crate::perm::{
 };
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
+#[cfg(not(unix))]
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -184,6 +186,29 @@ pub(super) fn pid_alive(pid: u32) -> bool {
     }
 }
 
+#[cfg(not(unix))]
+fn tasklist_pids() -> Option<HashSet<u32>> {
+    let out = Command::new("tasklist")
+        .args(["/FO", "CSV"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut pids = HashSet::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let mut fields = line.split(',');
+        let _image = fields.next();
+        if let Some(pid) = fields
+            .next()
+            .and_then(|field| field.trim().trim_matches('"').parse::<u32>().ok())
+        {
+            pids.insert(pid);
+        }
+    }
+    Some(pids)
+}
+
 pub(super) fn procs_file(root: &str) -> PathBuf {
     Path::new(root).join(".dxxpcode").join("procs.json")
 }
@@ -285,6 +310,7 @@ fn prune_inactive_process_logs(root: &str) {
         return;
     };
     let root_key = canonical_key(Path::new(root));
+    let mut candidates = Vec::new();
     for line in raw.lines() {
         let Ok(rec) = serde_json::from_str::<Value>(line) else {
             continue;
@@ -293,11 +319,37 @@ fn prune_inactive_process_logs(root: &str) {
             continue;
         }
         let pid = rec.get("pid").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-        if pid == 0 || pid_alive(pid) {
+        let Some(log) = rec.get("log_file").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let path = PathBuf::from(log);
+        // Cheap path checks run before any platform process query. Stale rows
+        // whose logs were already reclaimed therefore cost almost nothing.
+        if pid == 0 || !owned_log_path(&path) || fs::symlink_metadata(&path).is_err() {
             continue;
         }
-        if let Some(log) = rec.get("log_file").and_then(|v| v.as_str()) {
-            remove_owned_log(Path::new(log));
+        candidates.push((pid, path));
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    #[cfg(not(unix))]
+    let Some(listed_pids) = tasklist_pids() else {
+        return;
+    };
+    for (pid, path) in candidates {
+        let alive = {
+            #[cfg(unix)]
+            {
+                pid_alive(pid)
+            }
+            #[cfg(not(unix))]
+            {
+                listed_pids.contains(&pid)
+            }
+        };
+        if !alive {
+            remove_owned_log(&path);
         }
     }
 }
