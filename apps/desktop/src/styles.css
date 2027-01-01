@@ -8447,8 +8447,9 @@ html[data-theme="dark"] .reply .text pre {
 .annotation-summary {
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 7px;
+  gap: 3px 7px;
   color: var(--mac-text-muted);
   font-size: 11px;
 }
