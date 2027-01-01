@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, Moon, Sun } from "lucide-react";
 import { DownloadCount } from "./components/DownloadCount";
-import { GitHubStars } from "./components/GitHubStars";
+import { GitHubStars, REPO_URL } from "./components/GitHubStars";
 import { Logo } from "./components/Logo";
 import { PlatformIcon, type Platform } from "./components/PlatformIcon";
 import Changelog from "./Changelog";
+import Landing from "./Landing";
 import Devs from "./Devs";
 import Docs from "./Docs";
 import Notes from "./Notes";
@@ -195,6 +196,16 @@ function LicenseGate({ children }: { children: ReactNode }) {
   );
 }
 
+function LandingDownloadButtons() {
+  return LICENSING_ENABLED ? (
+    <LicenseGate>
+      <DownloadButtons />
+    </LicenseGate>
+  ) : (
+    <DownloadButtons />
+  );
+}
+
 function FreeDownload() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
@@ -216,19 +227,30 @@ function FreeDownload() {
 
 function Header({ dark, setDark }: { dark: boolean; setDark: (d: boolean) => void }) {
   return (
-    <header className="grid h-16 grid-cols-3 items-center px-6">
-      <span />
-      <a href="/" className="justify-self-center" aria-label="DxxpCode">
-        <Logo className="h-[18px] w-auto" />
-      </a>
-      <nav className="flex items-center gap-5 justify-self-end text-[13px] text-muted-foreground">
-        <button
-          onClick={() => setDark(!dark)}
-          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-          className="-mr-2 p-2 transition-colors hover:text-foreground"
-        >
-          {dark ? <Sun strokeWidth={1.5} className="h-4 w-4" /> : <Moon strokeWidth={1.5} className="h-4 w-4" />}
-        </button>
+    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl backdrop-saturate-150">
+      <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
+        <a href="/" className="flex items-center gap-2.5" aria-label="DxxpCode">
+          <Logo className="h-[15px] w-auto" />
+          <span className="text-[14px] font-medium tracking-[-0.01em]">DxxpCode</span>
+        </a>
+        <div className="flex items-center gap-5 text-[13px] text-muted-foreground">
+          <a href="/docs" className="hidden transition-colors hover:text-foreground sm:inline">Docs</a>
+          <a href="/changelog" className="hidden transition-colors hover:text-foreground sm:inline">Changelog</a>
+          <a href={REPO_URL} className="hidden transition-colors hover:text-foreground sm:inline">GitHub</a>
+          <button
+            onClick={() => setDark(!dark)}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            className="-mr-2 p-2 transition-colors hover:text-foreground"
+          >
+            {dark ? <Sun strokeWidth={1.5} className="h-4 w-4" /> : <Moon strokeWidth={1.5} className="h-4 w-4" />}
+          </button>
+          <a
+            href="/#download"
+            className="hidden h-8 items-center rounded-full bg-foreground px-3.5 text-[12.5px] font-medium text-background transition-opacity hover:opacity-85 sm:inline-flex"
+          >
+            Download
+          </a>
+        </div>
       </nav>
     </header>
   );
@@ -270,24 +292,7 @@ export default function App() {
     <div className="flex min-h-[100svh] flex-col bg-background">
       <Header dark={dark} setDark={setDark} />
 
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
-        <h1 className="text-balance text-[28px] font-medium leading-tight tracking-[-0.02em] sm:text-[32px]">
-          The AI coding agent{" "}
-          <span className="bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
-            on your desktop
-          </span>
-        </h1>
-
-        <div className="mt-7">
-          {LICENSING_ENABLED ? (
-            <LicenseGate>
-              <DownloadButtons />
-            </LicenseGate>
-          ) : (
-            <DownloadButtons />
-          )}
-        </div>
-      </main>
+      <Landing DownloadButtons={LandingDownloadButtons} />
     </div>
   );
 }
